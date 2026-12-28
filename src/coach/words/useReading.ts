@@ -15,7 +15,8 @@ export interface PassageWord { n: number; i: number; word: Word; end: boolean }
 
 /** L'écoute mot à mot d'une prise, prête à afficher. */
 export function useReading({ take, surahNumber, verses, auto, direct, onHeard }: {
-  take: Take; surahNumber: number; verses: PassageVerse[]; auto: boolean; direct: boolean; onHeard: (w: TakeWords) => void;
+  take: Take; surahNumber: number; verses: PassageVerse[]; auto: boolean; direct: boolean; /** Les versets entendus, premier et dernier : on peut ne réciter qu'une partie du passage. */
+  onHeard: (w: TakeWords, verses: [number, number]) => void;
 }) {
   const { state, listen, ask, reset, live, open, close } = useWords();
   const words = useMemo<PassageWord[]>(() => verses.flatMap(v => v.words.map((w, i) => ({ n: v.n, i, word: w, end: i === v.words.length - 1 }))), [verses]);
@@ -47,7 +48,10 @@ export function useReading({ take, surahNumber, verses, auto, direct, onHeard }:
   const known = !!reading && reading.recognised;
   const heard = useRef(onHeard);
   heard.current = onHeard;
-  useEffect(() => { if (reading && known) heard.current(takeWords(reading, words.map(w => `${w.n}.${w.i}`))); }, [reading]);
+  useEffect(() => { if (reading && known) {
+    const at = reading.said.map(s => words[s.word].n);
+    heard.current(takeWords(reading, words.map(w => `${w.n}.${w.i}`)), at.length ? [Math.min(...at), Math.max(...at)] : [verses[0].n, verses[verses.length - 1].n]);
+  } }, [reading]);
 
   const phrases = take.result?.phrases;
   return useMemo(() => {
@@ -58,7 +62,10 @@ export function useReading({ take, surahNumber, verses, auto, direct, onHeard }:
       const end = phrases?.find(p => s.b >= p.a - 0.1 && s.b <= p.b + 0.1)?.b, next = reading.said.find(x => x.a > s.a);
       return end !== undefined && (!next || next.a > end) ? { ...s, b: Math.max(s.b, end) } : s;
     });
+    const at = said.map(s => words[s.word].n), first = Math.min(...at), last = Math.max(...at);
     return {
+      /** Ce mot est dans un verset récité ; vrai partout tant que rien n'est reconnu. */
+      recited: (w: PassageWord) => !at.length || (w.n >= first && w.n <= last),
       state, live, start: () => latest.current(), words,
       retry: (c: Check, samples: Float32Array, phrases: Phrase[]) => latestRetry.current(c, samples, phrases), known, unrecognised: !!reading && !known, heardText: reading?.text ?? '', checks, said,
       faults: checks.filter(isFault).sort(inTime), doubts: checks.filter(isDoubt).sort(inTime),

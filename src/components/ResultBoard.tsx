@@ -103,7 +103,7 @@ export const ResultBoard: React.FC<{
   const focus: Span | null = current ? momentOf(current) : plainSpan ? [plainSpan.a, plainSpan.b] : null;
   const types = (Object.keys(TYPE) as Family[]).map(f => ({ f, at: faults.flatMap((c, i) => { const id = ruleOf(c); return id && RULES[id].fam === f ? [i] : []; }) })).filter(x => x.at.length);
   const judged = ear.checks.some(c => KIND_ORDER.includes(c.kind) && c.ok !== null);
-  const size = words.length > 45 ? 'text-[21px]' : words.length > 20 ? 'text-[23px]' : 'text-[27px]';
+  const shown = words.filter(ear.recited).length, size = shown > 45 ? 'text-[21px]' : shown > 20 ? 'text-[23px]' : 'text-[27px]';
   const drift = result.phrases.length > 1 && !Number.isNaN(result.drift) ? result.drift : null;
   const voice: [string, string, string][] = [
     ['Étendue', fr(result.range), 'demi-tons'],
@@ -135,6 +135,7 @@ export const ResultBoard: React.FC<{
       <div ref={text} className="relative overflow-y-auto px-3 pb-2 text-center" style={{ maxHeight: `clamp(118px, calc(100svh - ${chart + 400}px), 40svh)` }}>
         <p className={`ar ${size} !leading-[1.75]`} dir="rtl" lang="ar">
           {words.map((w, i) => {
+            if (!ear.recited(w)) return null;
             const color = colors.get(i), on = current?.word === i || word === i;
             return (
               <React.Fragment key={i}>
@@ -248,9 +249,9 @@ const Detail: React.FC<React.PropsWithChildren<{
 };
 
 /** Sous le tableau : ce qui a été écouté, et les limites de l'écoute. */
-export const ReadingNotes: React.FC<{ ear: Ear }> = ({ ear: { checks, words, heardWords } }) => {
+export const ReadingNotes: React.FC<{ ear: Ear }> = ({ ear: { checks, words, heardWords, recited } }) => {
   const kinds = KIND_ORDER.map(k => ({ k, all: checks.filter(c => c.kind === k && c.ok !== null) })).filter(x => x.all.length);
-  const stops = stopMadds(checks), unmeasured = checks.filter(isUnmeasured).length, missed = words.length - heardWords.size;
+  const stops = stopMadds(checks), unmeasured = checks.filter(isUnmeasured).length, missed = words.filter((w, i) => recited(w) && !heardWords.has(i)).length;
   return (
     <section className="space-y-3">
       <h3 className="font-display text-xl">Ce que le coach a écouté</h3>
@@ -265,7 +266,7 @@ export const ReadingNotes: React.FC<{ ear: Ear }> = ({ ear: { checks, words, hea
       <p className="text-sm text-muted">
         {stops.length > 1 && `Vos madds de l'arrêt durent à peu près ${stops.join(', ')} temps, dans l'ordre du passage${new Set(stops).size > 1 ? ' : choisissez une longueur et gardez-la' : ''}. `}
         {unmeasured > 0 && `${unmeasured} madd${unmeasured > 1 ? 's' : ''} allongé${unmeasured > 1 ? 's' : ''} n'${unmeasured > 1 ? 'ont' : 'a'} pas pu être mesuré${unmeasured > 1 ? 's' : ''} : récitez un verset de plus, le coach a besoin de vos madds naturels pour connaître votre rythme. `}
-        {missed > 0 && `${missed} mot${missed > 1 ? 's' : ''} du passage ${missed > 1 ? "n'ont" : "n'a"} pas été reconnu${missed > 1 ? 's' : ''}. `}
+        {missed > 0 && `${missed} mot${missed > 1 ? 's' : ''} de ces versets ${missed > 1 ? "n'ont" : "n'a"} pas été reconnu${missed > 1 ? 's' : ''}. `}
         {kinds.length > 0 && 'Le coach peut se tromper : réécoutez avant de corriger. '}
         {kinds.some(x => x.k === 'k') && "Il laisse passer beaucoup d'ikhfâ' mal faits. "}
         « À vérifier » : lettres, emphase, voyelles, chaddas, izhâr et arrêts, où le coach n'est pas sûr.

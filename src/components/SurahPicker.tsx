@@ -1,22 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, RotateCcw, Search } from 'lucide-react';
-import { findSurahs, hasText, info, loadText } from '../coach/text';
+import { findSurahs, hasText, info, loadPage, loadText, pageOf } from '../coach/text';
 import { Modal } from './ui';
 
-/** Attend le texte de la sourate avant d'afficher son contenu. */
-export const WithText: React.FC<{ n: number; children: React.ReactNode }> = ({ n, children }) => {
-  const [, refresh] = useState(0), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0);
+/** Attend le texte de ces sourates avant d'afficher son contenu. label : ce qui se charge, « la page 3 ». */
+export const WithText: React.FC<{ surahs: number[]; label: string; children: React.ReactNode }> = ({ surahs, label, children }) => {
+  const [, refresh] = useState(0), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0), key = surahs.join();
   useEffect(() => {
     let alive = true;
     setFailed(false);
-    loadText(n).then(() => { if (alive) refresh(x => x + 1); }, () => { if (alive) setFailed(true); });
+    Promise.all(surahs.map(loadText)).then(() => { if (alive) refresh(x => x + 1); }, () => { if (alive) setFailed(true); });
     return () => { alive = false; };
-  }, [n, attempt]);
-  if (hasText(n)) return <>{children}</>;
-  if (!failed) return <p className="text-center text-muted py-16" role="status">Je charge la sourate {info(n).tr}…</p>;
+  }, [key, attempt]);
+  if (surahs.every(hasText)) return <>{children}</>;
+  if (!failed) return <p className="text-center text-muted py-16" role="status">Je charge {label}…</p>;
   return (
-    <div className="well p-5 space-y-3" role="alert">
-      <p><b>La sourate {info(n).tr} n'a pas pu se charger.</b> Vérifiez votre connexion, puis réessayez.</p>
+    <div className="well p-5 m-4 space-y-3" role="alert">
+      <p><b>Je n'ai pas pu charger {label}.</b> Vérifiez votre connexion, puis réessayez.</p>
       <div className="flex flex-wrap gap-2">
         <button className="btn btn-primary" onClick={() => setAttempt(attempt + 1)}><RotateCcw className="w-4 h-4" />Réessayer</button>
         <button className="btn btn-secondary" onClick={() => location.reload()}>Recharger la page</button>
@@ -33,14 +33,14 @@ export const SurahPicker: React.FC<{ value: number; disabled?: boolean; onPick: 
   const close = () => { setOpen(false); setAsked(''); setLoading(null); setFailed(false); };
   const pick = async (n: number) => {
     setLoading(n); setFailed(false);
-    try { await loadText(n); onPick(n); close(); } catch { setLoading(null); setFailed(true); }
+    try { await loadPage(pageOf(n, 1)); onPick(n); close(); } catch { setLoading(null); setFailed(true); }
   };
   const now = info(value);
   return (
-    <div className="label grid gap-1">Sourate
+    <>
       <button disabled={disabled} aria-haspopup="dialog" onClick={() => setOpen(true)}
-        className="h-11 rounded-xl border border-line bg-card px-3 text-base text-ink flex items-center gap-2 disabled:opacity-50">
-        {now.n}. {now.tr}<ChevronDown className="w-4 h-4 text-muted" aria-hidden="true" />
+        className="h-11 -ml-2 px-2 rounded-xl font-display text-lg flex items-center gap-1.5 min-w-0 disabled:opacity-50">
+        <span className="truncate">{now.n}. {now.tr}</span><ChevronDown className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
       </button>
       <Modal isOpen={open} onClose={close} title="Choisir une sourate" maxWidth="max-w-lg">
         <label className="sticky top-0 z-10 bg-card pb-3 block">
@@ -64,6 +64,6 @@ export const SurahPicker: React.FC<{ value: number; disabled?: boolean; onPick: 
           ))}
         </ul>
       </Modal>
-    </div>
+    </>
   );
 };

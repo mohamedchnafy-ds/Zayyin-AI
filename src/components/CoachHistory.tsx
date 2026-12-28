@@ -154,7 +154,7 @@ export const History: React.FC<{
   [...takes].sort((a, b) => a.t - b.t).forEach(t => { const n = surahOf(t); if (n) groups.set(n, [...(groups.get(n) ?? []), t]); });
   const show = (n: number | null) => { setOpened(n); window.scrollTo({ top: 0 }); };
   if (opened && groups.has(opened)) return (
-    <WithText key={opened} n={opened}><SurahHistory n={opened} takes={groups.get(opened)!} retries={takes.filter(t => t.kind === 'mot')} onBack={() => show(null)} openDrill={openDrill} recite={recite} /></WithText>
+    <WithText key={opened} surahs={[opened]} label={`la sourate ${info(opened).tr}`}><SurahHistory n={opened} takes={groups.get(opened)!} retries={takes.filter(t => t.kind === 'mot')} onBack={() => show(null)} openDrill={openDrill} recite={recite} /></WithText>
   );
   if (!groups.size) return (
     <section className="surface p-6 space-y-3">
