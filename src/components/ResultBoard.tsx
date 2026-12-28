@@ -209,7 +209,14 @@ export const ResultBoard: React.FC<{
               <button className="btn btn-secondary" onClick={ear.start}><RotateCcw className="w-4 h-4" />Réessayer</button>
             </>
           )}
-          {ear.unrecognised && <p>Je n'ai pas reconnu ce passage. Vérifiez la sourate et les versets choisis, puis récitez plus près du téléphone.</p>}
+          {ear.unrecognised && (
+            <div className="space-y-2">
+              <p><b>Je n'ai pas reconnu ce passage.</b> Vérifiez la sourate choisie. Vous pouvez réciter une partie seulement, en commençant au début d'un verset.</p>
+              {ear.heardText
+                ? <p className="text-muted">Ce que j'ai entendu, en phonétique : <span className="ar text-xl text-ink" dir="rtl" lang="ar">{ear.heardText.slice(0, 160)}</span></p>
+                : <p className="text-muted">Je n'ai entendu aucune lettre. Réécoutez-vous : si votre voix est faible ou coupée, rapprochez-vous du micro ou changez de micro dans le navigateur.</p>}
+            </div>
+          )}
           {known && <p className="text-muted">Touchez un mot pour le réécouter et voir ses règles.</p>}
         </div>
       )}

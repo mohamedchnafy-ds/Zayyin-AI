@@ -44,7 +44,7 @@ export function useReading({ take, surahNumber, verses, auto, direct, onHeard }:
 
   const reading = state.step === 'done' ? state.reading : null;
   latestRetry.current = retry;
-  const known = !!reading && reading.coverage >= 0.25;
+  const known = !!reading && reading.recognised;
   const heard = useRef(onHeard);
   heard.current = onHeard;
   useEffect(() => { if (reading && known) heard.current(takeWords(reading, words.map(w => `${w.n}.${w.i}`))); }, [reading]);
@@ -60,7 +60,7 @@ export function useReading({ take, surahNumber, verses, auto, direct, onHeard }:
     });
     return {
       state, live, start: () => latest.current(), words,
-      retry: (c: Check, samples: Float32Array, phrases: Phrase[]) => latestRetry.current(c, samples, phrases), known, unrecognised: !!reading && !known, checks, said,
+      retry: (c: Check, samples: Float32Array, phrases: Phrase[]) => latestRetry.current(c, samples, phrases), known, unrecognised: !!reading && !known, heardText: reading?.text ?? '', checks, said,
       faults: checks.filter(isFault).sort(inTime), doubts: checks.filter(isDoubt).sort(inTime),
       heardWords: new Set(known ? reading.heardWords : []),
       ruleOf: (c: Check) => ruleFor(c.kind, words[c.word]?.word, words[c.word + 1]?.word),

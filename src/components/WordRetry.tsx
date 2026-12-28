@@ -67,7 +67,7 @@ export const WordRetry: React.FC<{
 
         <div className="min-h-[84px]" aria-live="polite">
           {recording ? (
-            <div className="rounded-xl bg-lapis text-lapis-ink p-2"><VoiceLine take={take} height={68} /></div>
+            <div className="rounded-xl bg-lapis text-lapis-ink p-2"><VoiceLine take={take} height={90} /></div>
           ) : waiting ? <p className="text-center text-muted pt-6">J'écoute…</p>
           : said?.verdict === 'ok' ? (
             <div className="rounded-xl bg-good-bg p-4"><b className="text-good">Cette fois, c'est réussi.</b><p className="text-[15px] mt-1">Redites-le encore une ou deux fois, puis récitez le verset entier pour confirmer.</p></div>

@@ -119,7 +119,7 @@ const Recorder: React.FC<{ take: Take; dock?: boolean; beat?: number; slowTail?:
     >
       {recording && children}
       {!recording && !bar && option}
-      {!bar && (recording || !dock) && <VoiceLine take={take} height={dock ? (children ? 48 : 80) : 200} />}
+      {!bar && (recording || !dock) && <VoiceLine take={take} height={dock ? (window.innerWidth >= 640 ? 170 : 110) : 200} />}
       <p className={`text-center text-sm ${bar ? 'hidden' : 'empty:hidden'}`} aria-live="polite">
         {recording ? clock
           : state === 'analysing' ? 'Analyse en cours…'
@@ -232,7 +232,7 @@ const Recite: React.FC<{
   const now = heard && ear.words[heard.at], nowId = now ? `${now.n}.${now.i}` : null;
   useEffect(() => {
     const r = nowId && text.current?.querySelector(`[data-id="${nowId}"]`)?.getBoundingClientRect();
-    if (r && (r.top < 90 || r.bottom > window.innerHeight - 300)) window.scrollBy({ top: r.top - window.innerHeight * 0.3, behavior: 'smooth' });
+    if (r && (r.top < 90 || r.bottom > window.innerHeight - (window.innerWidth >= 640 ? 410 : 350))) window.scrollBy({ top: r.top - window.innerHeight * 0.3, behavior: 'smooth' });
   }, [nowId]);
   const liveOption = (
     <label className="flex items-center justify-between gap-4 cursor-pointer">

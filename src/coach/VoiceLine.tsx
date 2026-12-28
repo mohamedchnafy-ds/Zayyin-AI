@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { med, pct } from './dsp';
 import { LIVE_STEP, Take } from './useTake';
 
+const LIVE_SPAN = 10; // secondes
+
 /** La ligne de la voix : la hauteur au fil du temps, avec les sons tenus en zones claires. */
 export const VoiceLine: React.FC<{ take: Take; height: number }> = ({ take, height }) => {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -17,16 +19,18 @@ export const VoiceLine: React.FC<{ take: Take; height: number }> = ({ take, heig
       const cx = cv.getContext('2d')!;
       cx.setTransform(k, 0, 0, k, 0, 0);
       const color = getComputedStyle(cv).color, accent = getComputedStyle(cv).borderTopColor;
-      const top = 20, area = h - top - 8;
+      const top = result ? 20 : 8, area = h - top - 8; // en haut du résultat : les durées
       const fade = (a: number, fn: () => void) => { cx.globalAlpha = a; fn(); cx.globalAlpha = 1; };
       cx.fillStyle = cx.strokeStyle = color;
       fade(0.2, () => { for (let i = 1; i < 5; i++) cx.fillRect(0, top + (area * i) / 5, w, 1); });
 
-      const line = result ? result.semi : live.current, step = result ? 0.01 : LIVE_STEP;
+      // Pendant la prise, la ligne défile : on ne voit que les dernières secondes, à la même échelle.
+      const line = result ? result.semi : live.current.slice(-LIVE_SPAN / LIVE_STEP), step = result ? 0.01 : LIVE_STEP;
       const voiced = line.filter(v => !Number.isNaN(v));
       if (!voiced.length) return;
-      const c = med(voiced), half = Math.max(5, pct(voiced, 0.98) - c, c - pct(voiced, 0.02)) + 1;
-      const total = result ? result.dur : Math.max(8, line.length * step);
+      const c = med(voiced), edge = result ? 0.02 : 0.08; // en direct, quelques sauts de mesure ne doivent pas écraser la ligne
+      const half = Math.max(result ? 5 : 2.5, pct(voiced, 1 - edge) - c, c - pct(voiced, edge)) + 1;
+      const total = result ? result.dur : LIVE_SPAN;
       const X = (t: number) => (t / total) * w;
       const Y = (p: number) => top + area * (0.5 - Math.max(-half, Math.min(half, p - c)) / (2 * half));
 

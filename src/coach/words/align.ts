@@ -15,8 +15,8 @@ export interface Heard { text: string; probs: number[]; times: number[]; heavy: 
 export interface Check { word: number; kind: Kind; ok: boolean | null; fault?: 'absent' | 'short' | 'clear'; letter: string; t: number; ratio?: number; prob?: number; got?: string }
 /** Un mot tel qu'il a été dit : une lecture, avec son début et sa fin approchés, en secondes. */
 export interface Said { word: number; a: number; b: number }
-/** unit : durée du madd naturel de ce récitateur, en secondes ; NaN s'il en manque pour la mesurer. */
-export interface Reading { checks: Check[]; heardWords: number[]; said: Said[]; coverage: number; unit: number }
+/** recognised : le passage a été reconnu. text : ce que le modèle a écrit. unit : durée du madd naturel de ce récitateur, en secondes ; NaN s'il en manque pour la mesurer. */
+export interface Reading { checks: Check[]; heardWords: number[]; said: Said[]; recognised: boolean; text: string; unit: number }
 
 const MIN_PROB = 0.3;
 /** Un madd allongé dure au moins deux madds naturels du même récitateur ; en dessous de ce rapport, il est trop court. */
@@ -24,7 +24,8 @@ export const SHORT_MADD = 1.85;
 /** Un madd naturel nettement plus bref que les autres a perdu sa longueur. */
 const DROPPED = 0.7;
 const LONG = 'اۥۦ', HARAKAT = 'َُِ', MIN_NATURAL = 2;
-const STOP = 2, JOIN_VERSES = 1, REPEAT = 1, BACK = 4, EXTRA = 0.5, UNREAD = 0.6;
+const STOP = 2, JOIN_VERSES = 1, REPEAT = 1, BACK = 4, EXTRA = 0.5, UNREAD = 0.6, LATE = 3; // LATE : prix fixe pour commencer ou finir ailleurs qu'aux bords du passage
+const WHOLE = 0.5, PART = 0.4; // part des lettres retrouvées, sur tout le passage ou sur les mots parcourus
 const NOT_CORE = new Set('اۥۦَُِںڇ۾ـٲؙ۪ۜ');
 
 /** Chemin le moins coûteux à travers les mots : arrêts, reprises quelques mots plus haut, versets enchaînés ou non. */
@@ -41,7 +42,6 @@ function path(words: WordForms[], verseEnd: boolean[], h: string) {
   const verseStart = verseEnd.map((_, w) => { while (w > 0 && !verseEnd[w - 1]) w--; return w; });
   // Avant le passage (basmala) ou après un arrêt (on continue au-delà du passage choisi), des sons en trop comptent peu.
   const spare = new Uint8Array(S);
-  spare[base[2]] = spare[base[3]] = 1;
   for (let n = 1; n < W * 4; n += 2) if (len[n] >= 0) spare[base[n] + len[n]] = 1;
 
   const relax = (v: Float32Array, j: number) => {
@@ -66,8 +66,11 @@ function path(words: WordForms[], verseEnd: boolean[], h: string) {
       }
     }
   };
-  if (len[2] >= 0) prev[base[2]] = 0;
-  if (len[3] >= 0) prev[base[3]] = 0;
+  // On commence au début du passage, ou plus loin, au début d'un autre verset.
+  for (let w = 0; w < W; w++) if (w === 0 || verseEnd[w - 1]) for (const f of [2, 3]) {
+    const n = w * 4 + f;
+    if (len[n] >= 0) { prev[base[n]] = w ? LATE : 0; spare[base[n]] = 1; }
+  }
   from.fill(-1, 0, S);
   relax(prev, 0);
   for (let j = 1; j <= N; j++) {
@@ -83,7 +86,7 @@ function path(words: WordForms[], verseEnd: boolean[], h: string) {
   // On peut s'arrêter avant la fin du passage choisi.
   let best = Infinity, s = -1, unread = 0;
   for (let w = W - 1; w >= 0; w--) {
-    for (const f of [1, 3]) { const n = w * 4 + f; if (len[n] >= 0) { const e = base[n] + len[n], v = prev[e] + unread * UNREAD; if (v < best) { best = v; s = e; } } }
+    for (const f of [1, 3]) { const n = w * 4 + f; if (len[n] >= 0) { const e = base[n] + len[n], v = prev[e] + Math.min(LATE, unread * UNREAD); if (v < best) { best = v; s = e; } } }
     unread += words[w][3]![0].length;
   }
   const steps: { s: number; j: number; how: number }[] = [];
@@ -98,7 +101,7 @@ function path(words: WordForms[], verseEnd: boolean[], h: string) {
 
 /** known : le madd naturel mesuré dans une prise plus longue, pour juger un mot repris seul. */
 export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, known = NaN): Reading {
-  const h = heard.text, none: Reading = { checks: [], heardWords: [], said: [], coverage: 0, unit: NaN };
+  const h = heard.text, none: Reading = { checks: [], heardWords: [], said: [], recognised: false, text: h, unit: NaN };
   if (!h || !words.length) return none;
   const { steps, sym, owner } = path(words, verseEnd, h);
 
@@ -200,7 +203,7 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
     const vowels = HARAKAT.includes(want) && HARAKAT.includes(got), letters = !NOT_CORE.has(want) && !NOT_CORE.has(got);
     if (vowels || letters) swaps.push({ word: visits[v].word, kind: vowels ? 'v' : 'c', ok: false, letter: want, got, t: heard.times[j - 1], prob: Math.min(p, heard.probs[j - 2] ?? 1, heard.probs[j] ?? 1) });
   }
-  const core = words.reduce((n, w) => n + [...w[3]![0]].filter(c => !NOT_CORE.has(c)).length, 0);
+  const letters = (t: string) => [...t].filter(c => !NOT_CORE.has(c)).length, size = (w: number) => letters(words[w][3]![0]);
   // Un mot dure jusqu'au suivant ; le dernier avant un arrêt s'arrête à son dernier son, l'écran l'étend jusqu'au silence.
   const said = visits.flatMap((v, i): Said[] => {
     if (!clear[i] || Number.isNaN(v.a)) return [];
@@ -209,11 +212,15 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
   });
   const best = new Map<number, number>();
   visits.forEach(v => best.set(v.word, Math.max(best.get(v.word) ?? 0, v.hit)));
+  // On peut n'avoir récité qu'une partie du passage : c'est sur les mots parcourus que l'on se prononce.
+  const sum = (ns: Iterable<number>) => [...ns].reduce((a, n) => a + n, 0), hits = sum(best.values());
+  const whole = hits / Math.max(1, sum(words.map((_, w) => size(w)))), span = hits / Math.max(1, sum([...best.keys()].map(size)));
   return {
     checks: [...last.values(), ...swaps].sort((x, y) => x.word - y.word || x.t - y.t),
     heardWords: [...new Set(visits.filter((_, i) => clear[i]).map(v => v.word))],
     said,
-    coverage: [...best.values()].reduce((a, x) => a + x, 0) / Math.max(1, core),
+    recognised: whole >= WHOLE || (hits >= 5 && span >= PART && (hits >= 8 || hits >= letters(h) * 0.4)),
+    text: h,
     unit: own,
   };
 }
