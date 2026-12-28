@@ -37,9 +37,9 @@ export default defineConfig(({ command }) => ({
             handler: 'CacheFirst',
             options: { cacheName: 'zayyin-ecoute', expiration: { maxEntries: 4 }, cacheableResponse: { statuses: [200] } },
           },
-          // Le texte et la prononciation d'une sourate sont gardés dès qu'on l'ouvre.
+          // Le texte et la prononciation d'une sourate sont gardés dès qu'on l'ouvre, et l'index qui retrouve l'endroit récité.
           {
-            urlPattern: /\/assets\/\d+-[^/]+\.json$/,
+            urlPattern: /\/assets\/(?:\d+-[^/]+\.json|search-[^/]+\.txt)$/,
             handler: 'CacheFirst',
             options: { cacheName: 'zayyin-sourates', expiration: { maxEntries: 300 }, cacheableResponse: { statuses: [200] } },
           },

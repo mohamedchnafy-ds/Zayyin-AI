@@ -2,18 +2,21 @@
 import * as ort from 'onnxruntime-web/wasm';
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import { read, Reading, WordForms } from './align';
+import { Finder, Passage, Place } from './find';
 import { hear, Run } from './hear';
 import { LiveEar, LiveReading } from './live';
 import { refsUrl } from './refsUrl';
+import searchUrl from './search.txt?url&no-inline';
 
-export interface Passage { surah: number; first: number; verseEnd: boolean[] }
-/** unit : le madd naturel déjà mesuré, quand on reprend un mot seul. */
-export interface Job extends Passage { id: number; unit?: number; samples: Float32Array; phrases: { a: number; b: number }[] }
+/** unit : le madd naturel déjà mesuré, quand on reprend un mot seul. anywhere : chercher dans tout le Coran si ce n'est pas ce passage. */
+export interface Job extends Passage { id: number; unit?: number; anywhere?: boolean; samples: Float32Array; phrases: { a: number; b: number }[] }
 /** Pendant la récitation : on ouvre l'écoute, on envoie le son au fil de la voix, on ferme. */
 export type LiveJob = { live: number } & ({ open: Passage } | { sound: Float32Array } | { close: true });
+/** place : la récitation a été retrouvée ailleurs que dans le passage demandé. twin : un autre endroit du Coran dit la même chose. */
+export interface Done { step: 'done'; reading: Reading; place?: Place; twin?: boolean }
 export type Reply = { id: number } & (
   | { step: 'load' | 'listen'; progress: number }
-  | { step: 'done'; reading: Reading }
+  | Done
   | { step: 'live'; reading: LiveReading }
   | { step: 'error'; network: boolean });
 
@@ -54,16 +57,28 @@ async function wordsOf({ surah, first, verseEnd }: Passage) {
   try { return (await mine.words).slice(first, first + verseEnd.length); } catch (e) { if (refs === mine) refs = null; throw e; }
 }
 
+/** Les consonnes de tout le Coran. Sans elles, on suit le passage choisi, comme si de rien n'était. */
+let finder: Finder | null = null, finding: Promise<Finder | null> | null = null;
+const getFinder = () => finding ??= fetch(new URL(searchUrl, self.location.href)).then(async r => {
+  if (!r.ok) throw new Error('search');
+  return finder = new Finder(await r.text());
+}).catch(() => finding = null);
+
 /** Un seul téléchargement ; son avancée va à la dernière demande. */
 let asking = 0;
 function prepare(id: number) { asking = id; return ready ??= load(progress => send({ id: asking, step: 'load', progress })); }
 
-async function handle({ id, samples, phrases, unit, ...passage }: Job) {
+async function handle({ id, samples, phrases, unit, anywhere, ...passage }: Job) {
   let loaded = false;
   try {
     const words = await wordsOf(passage), session = await prepare(id); loaded = true;
     send({ id, step: 'listen', progress: 0 });
     const heard = await hear(samples, phrases, run(session), progress => send({ id, step: 'listen', progress }));
+    const { place, sure } = (anywhere && (await getFinder())?.find(heard.text, passage, true)) || { place: undefined, sure: true };
+    if (place) {
+      const reading = read(await wordsOf(place), place.verseEnd, heard);
+      if (reading.recognised) { send({ id, step: 'done', reading, place, twin: !sure }); return; }
+    }
     send({ id, step: 'done', reading: read(words, passage.verseEnd, heard, unit) });
   } catch {
     if (!loaded && !(await ready?.then(() => true, () => false))) ready = null;
@@ -93,7 +108,8 @@ function onLive(m: LiveJob) {
   if ('open' in m) {
     const id = m.live;
     const session = prepare(id), words = wordsOf(m.open);
-    live = { id, ear: new LiveEar(words, m.open.verseEnd, async (mel, frames) => run(await session)(mel, frames)) };
+    void getFinder();
+    live = { id, ear: new LiveEar(m.open, wordsOf, async (mel, frames) => run(await session)(mel, frames), () => finder) };
     // Sans modèle, la prise continue ; l'écoute complète dira ce qui a manqué.
     session.catch(() => { ready = null; });
     Promise.all([session, words]).catch(() => { if (live?.id === id) live = null; send({ id, step: 'error', network: true }); });

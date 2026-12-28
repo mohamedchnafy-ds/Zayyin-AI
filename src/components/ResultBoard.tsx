@@ -132,6 +132,7 @@ export const ResultBoard: React.FC<{
         {change && change.fixed.length > 0 && <span className="ml-auto text-[13px] font-semibold text-good shrink-0">{change.fixed.length} corrigée{change.fixed.length > 1 ? 's' : ''}</span>}
       </div>
 
+      {ear.twin && <p className="px-3 pt-1 text-[13px] text-muted">Ces mots existent à plusieurs endroits du Coran. Pour un autre endroit, ouvrez sa page avant de réciter.</p>}
       <div ref={text} className="relative overflow-y-auto px-3 pb-2 text-center" style={{ maxHeight: `clamp(118px, calc(100svh - ${chart + 400}px), 40svh)` }}>
         <p className={`ar ${size} !leading-[1.75]`} dir="rtl" lang="ar">
           {words.map((w, i) => {
@@ -212,7 +213,7 @@ export const ResultBoard: React.FC<{
           )}
           {ear.unrecognised && (
             <div className="space-y-2">
-              <p><b>Je n'ai pas reconnu ce passage.</b> Vérifiez la sourate choisie. Vous pouvez réciter une partie seulement, en commençant au début d'un verset.</p>
+              <p><b>Je n'ai pas reconnu ce que vous récitez.</b> Récitez au moins un verset entier, en commençant à son début, ou ouvrez d'abord la bonne page.</p>
               {ear.heardText
                 ? <p className="text-muted">Ce que j'ai entendu, en phonétique : <span className="ar text-xl text-ink" dir="rtl" lang="ar">{ear.heardText.slice(0, 160)}</span></p>
                 : <p className="text-muted">Je n'ai entendu aucune lettre. Réécoutez-vous : si votre voix est faible ou coupée, rapprochez-vous du micro ou changez de micro dans le navigateur.</p>}

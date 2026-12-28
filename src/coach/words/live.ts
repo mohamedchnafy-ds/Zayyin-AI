@@ -1,12 +1,15 @@
 /* Écoute pendant la récitation : on réécoute sans cesse les dernières secondes, et on ne juge que les mots déjà dépassés.
    Le résultat complet, après « Terminer », reste la référence. */
 import { Check, Heard, read, WordForms } from './align';
+import type { Finder, Passage, Place } from './find';
 import { decode, join, LEAD, part, RATE, Run, SILENCE } from './hear';
 import { MelStream } from './mel';
 import { isFault } from './remarks';
 
-/** at : le mot en cours, ou -1 ; faults : les erreurs affirmées jusqu'ici. */
-export interface LiveReading { at: number; heardWords: number[]; faults: Check[] }
+/** at : le mot en cours, ou -1 ; faults : les erreurs affirmées jusqu'ici.
+    lost : ce n'est pas le passage choisi, et on ne sait pas encore où c'est. place : retrouvé ailleurs, les rangs des mots sont ceux de ce passage. */
+export interface LiveReading { at: number; heardWords: number[]; faults: Check[]; lost?: boolean; place?: Place }
+export const NOTHING: LiveReading = { at: -1, heardWords: [], faults: [] };
 
 const WINDOW = 6, KEEP = 3, CONTEXT = 2; // secondes : au-delà de WINDOW, on fige ce qui a plus de KEEP et on garde CONTEXT avant la coupe
 const EDGE = 0.25;    // au bord du son, le dernier signe est souvent faux
@@ -23,7 +26,15 @@ export class LiveEar {
   private past: Heard = SILENCE;
   private before = new Set<string>();
 
-  constructor(private words: Promise<WordForms[]>, private verseEnd: boolean[], private run: Run) {}
+  private words: Promise<WordForms[]>;
+  private place?: Place;
+  private settled = false;    // on sait où il récite : on ne cherche plus
+
+  /** finder : absent tant que l'index du Coran n'est pas chargé ; on suit alors le passage choisi. */
+  constructor(private passage: Passage, private load: (p: Passage) => Promise<WordForms[]>, private run: Run, private finder: () => Finder | null) {
+    this.words = load(passage);
+    this.words.catch(() => undefined);
+  }
 
   push(x: Float32Array) {
     if (this.size + x.length > this.buf.length) {
@@ -35,7 +46,6 @@ export class LiveEar {
   get waiting() { return this.size / RATE - this.heardTo >= MIN_NEW; }
 
   async step(): Promise<LiveReading> {
-    const words = await this.words;
     // En retard (modèle encore en chargement), on rattrape fenêtre par fenêtre.
     const end = Math.min(this.size / RATE, this.from + WINDOW + CONTEXT);
     this.heardTo = end;
@@ -48,7 +58,22 @@ export class LiveEar {
     const fresh = part(all, first, last);
     const heard = join(this.past, fresh);
     if (end - this.from > WINDOW) this.freeze(fresh, end);
-    return this.judge(words, heard, end);
+    if (!(await this.locate(heard.text))) return { ...NOTHING, lost: true };
+    return { ...this.judge(await this.words, heard, end), place: this.place };
+  }
+
+  /** Faux tant qu'il récite ailleurs que dans le passage choisi sans que l'on sache où. */
+  private async locate(text: string) {
+    const finder = this.settled ? null : this.finder();
+    if (!finder) return true;
+    const found = finder.find(text, this.passage);
+    if (found.place) {
+      const words = this.load(found.place);
+      try { await words; } catch { return false; } // hors connexion : on réessaiera à la prochaine écoute
+      this.words = words; this.passage = this.place = found.place; this.before.clear();
+    }
+    this.settled = found.sure;
+    return found.here || !!found.place;
   }
 
   /** Coupe dans le plus grand creux entre deux sons différents, jamais au milieu d'un madd. */
@@ -65,10 +90,9 @@ export class LiveEar {
   }
 
   private judge(words: WordForms[], heard: Heard, end: number): LiveReading {
-    const none: LiveReading = { at: -1, heardWords: [], faults: [] };
-    if (heard.text.length < MIN_COVER) return none;
-    const r = read(words, this.verseEnd, heard), now = r.said[r.said.length - 1];
-    if (!now) return none;
+    if (heard.text.length < MIN_COVER) return NOTHING;
+    const r = read(words, this.passage.verseEnd, heard), now = r.said[r.said.length - 1];
+    if (!now) return NOTHING;
     const paused = end - heard.times[heard.times.length - 1] > PAUSE;
     // Un madd naturel se compare à tous les autres : il attend le résultat complet.
     const wrong = r.checks.filter(c => isFault(c) && c.kind !== 'n' && (paused || (c.word !== now.word && c.t < now.a)));
