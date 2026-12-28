@@ -1,10 +1,10 @@
 /* Écoute mot à mot, hors du fil de l'interface. Le son ne quitte jamais l'appareil. */
 import * as ort from 'onnxruntime-web/wasm';
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
-import refs from './refs.json';
 import { read, Reading, WordForms } from './align';
 import { hear, Run } from './hear';
 import { LiveEar, LiveReading } from './live';
+import { refsUrl } from './refsUrl';
 
 export interface Passage { surah: number; first: number; verseEnd: boolean[] }
 /** unit : le madd naturel déjà mesuré, quand on reprend un mot seul. */
@@ -46,7 +46,13 @@ const run = (s: ort.InferenceSession): Run => async (mel, frames) => {
   return r;
 };
 
-const wordsOf = ({ surah, first, verseEnd }: Passage) => (refs as unknown as Record<string, WordForms[]>)[surah].slice(first, first + verseEnd.length);
+/** La dernière sourate demandée reste en mémoire. */
+let refs: { surah: number; words: Promise<WordForms[]> } | null = null;
+async function wordsOf({ surah, first, verseEnd }: Passage) {
+  if (refs?.surah !== surah) refs = { surah, words: fetch(new URL(refsUrl(surah), self.location.href)).then(r => { if (!r.ok) throw new Error('refs'); return r.json(); }) };
+  const mine = refs;
+  try { return (await mine.words).slice(first, first + verseEnd.length); } catch (e) { if (refs === mine) refs = null; throw e; }
+}
 
 /** Un seul téléchargement ; son avancée va à la dernière demande. */
 let asking = 0;
@@ -55,12 +61,12 @@ function prepare(id: number) { asking = id; return ready ??= load(progress => se
 async function handle({ id, samples, phrases, unit, ...passage }: Job) {
   let loaded = false;
   try {
-    const session = await prepare(id); loaded = true;
+    const words = await wordsOf(passage), session = await prepare(id); loaded = true;
     send({ id, step: 'listen', progress: 0 });
     const heard = await hear(samples, phrases, run(session), progress => send({ id, step: 'listen', progress }));
-    send({ id, step: 'done', reading: read(wordsOf(passage), passage.verseEnd, heard, unit) });
+    send({ id, step: 'done', reading: read(words, passage.verseEnd, heard, unit) });
   } catch {
-    if (!loaded) ready = null;
+    if (!loaded && !(await ready?.then(() => true, () => false))) ready = null;
     send({ id, step: 'error', network: !loaded });
   }
 }
@@ -86,10 +92,11 @@ async function follow() {
 function onLive(m: LiveJob) {
   if ('open' in m) {
     const id = m.live;
-    const session = prepare(id);
-    live = { id, ear: new LiveEar(wordsOf(m.open), m.open.verseEnd, async (mel, frames) => run(await session)(mel, frames)) };
+    const session = prepare(id), words = wordsOf(m.open);
+    live = { id, ear: new LiveEar(words, m.open.verseEnd, async (mel, frames) => run(await session)(mel, frames)) };
     // Sans modèle, la prise continue ; l'écoute complète dira ce qui a manqué.
-    session.catch(() => { ready = null; if (live?.id === id) live = null; send({ id, step: 'error', network: true }); });
+    session.catch(() => { ready = null; });
+    Promise.all([session, words]).catch(() => { if (live?.id === id) live = null; send({ id, step: 'error', network: true }); });
   } else if (live?.id === m.live) {
     if ('close' in m) { live = null; return; }
     live.ear.push(m.sound);

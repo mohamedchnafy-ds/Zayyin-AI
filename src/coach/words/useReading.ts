@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { TakeWords } from '../../types/tajweed';
 import { takeWords } from '../history';
-import { surah, Word } from '../text';
+import { verses as versesOf, Word } from '../text';
 import type { Phrase } from '../dsp';
 import type { Take } from '../useTake';
 import type { Check, Said } from './align';
@@ -21,7 +21,7 @@ export function useReading({ take, surahNumber, verses, auto, direct, onHeard }:
   const words = useMemo<PassageWord[]>(() => verses.flatMap(v => v.words.map((w, i) => ({ n: v.n, i, word: w, end: i === v.words.length - 1 }))), [verses]);
   const passage = () => ({
     surah: surahNumber, verseEnd: words.map(w => w.end),
-    first: surah(surahNumber).v.filter(v => v[0] < verses[0].n).reduce((n, v) => n + v[1].split(' ').length, 0),
+    first: versesOf(surahNumber).filter(v => v[0] < verses[0].n).reduce((n, v) => n + v[1].split(' ').length, 0),
   });
   const start = () => {
     const samples = take.samples.current, result = take.result;

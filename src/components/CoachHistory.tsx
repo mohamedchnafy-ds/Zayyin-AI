@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, Minus, RotateCcw, X } from 'lucide-react';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
-import { surah, toWords, Word, arabicNumber } from '../coach/text';
+import { arabicNumber, info, toWords, verses, Word } from '../coach/text';
 import { fr } from '../coach/feedback';
 import { Change, dayTime, Outcome, surahOf, track, Tracked, versesOf, wordAt } from '../coach/history';
 import { doubtName, remark, ruleFor } from '../coach/words/remarks';
+import { WithText } from './SurahPicker';
 import type { CoachTake, WordNote } from '../types/tajweed';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
@@ -85,7 +86,7 @@ const PastTake: React.FC<{ n: number; t: CoachTake }> = ({ n, t }) => {
   return (
     <div className="px-4 pb-4 space-y-3">
       <p className="ar text-[26px] !leading-[2.2] text-center" dir="rtl" lang="ar">
-        {surah(n).v.filter(v => v[0] >= from && v[0] <= to).map(v => (
+        {verses(n).filter(v => v[0] >= from && v[0] <= to).map(v => (
           <React.Fragment key={v[0]}>
             {toWords(v).map((x, i) => {
               const at = `${v[0]}.${i}`, tone = sure.some(s => s.at === at) ? 'word-fault rounded-lg px-1' : doubts.some(s => s.at === at) ? 'word-doubt rounded-lg px-1' : at in w.ok ? '' : 'opacity-40';
@@ -95,7 +96,7 @@ const PastTake: React.FC<{ n: number; t: CoachTake }> = ({ n, t }) => {
           </React.Fragment>
         ))}
       </p>
-      {surah(n).v.some(v => v[0] >= from && v[0] <= to && toWords(v).some((_, i) => !(`${v[0]}.${i}` in w.ok))) && <p className="text-sm text-muted">En gris : les mots que le coach n'a pas reconnus.</p>}
+      {verses(n).some(v => v[0] >= from && v[0] <= to && toWords(v).some((_, i) => !(`${v[0]}.${i}` in w.ok))) && <p className="text-sm text-muted">En gris : les mots que le coach n'a pas reconnus.</p>}
       {sure.length > 0 && <ul className="divide-y divide-line border-t border-line">{sure.map(line)}</ul>}
       {doubts.length > 0 && <><h5 className="font-semibold text-sm">À vérifier à l'oreille</h5><ul className="divide-y divide-line border-t border-line">{doubts.map(line)}</ul></>}
     </div>
@@ -111,7 +112,7 @@ const SurahHistory: React.FC<{ n: number; takes: CoachTake[]; retries: CoachTake
       <button className="btn btn-ghost -ml-3" onClick={onBack}><ArrowLeft className="w-4 h-4" />Toutes les sourates</button>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-[28px] leading-tight">{surah(n).tr}</h2>
+          <h2 className="font-display text-[28px] leading-tight">{info(n).tr}</h2>
           <p className="text-sm text-muted">{plural(takes.length, 'récitation')}{listened > 0 && `, ${todo.length} à reprendre, ${plural(fixed.length, 'corrigée')}`}</p>
         </div>
         <button className="btn btn-primary" onClick={() => recite(n, from, to)}><RotateCcw className="w-4 h-4" />Réciter à nouveau</button>
@@ -152,7 +153,9 @@ export const History: React.FC<{
   const groups = new Map<number, CoachTake[]>();
   [...takes].sort((a, b) => a.t - b.t).forEach(t => { const n = surahOf(t); if (n) groups.set(n, [...(groups.get(n) ?? []), t]); });
   const show = (n: number | null) => { setOpened(n); window.scrollTo({ top: 0 }); };
-  if (opened && groups.has(opened)) return <SurahHistory key={opened} n={opened} takes={groups.get(opened)!} retries={takes.filter(t => t.kind === 'mot')} onBack={() => show(null)} openDrill={openDrill} recite={recite} />;
+  if (opened && groups.has(opened)) return (
+    <WithText key={opened} n={opened}><SurahHistory n={opened} takes={groups.get(opened)!} retries={takes.filter(t => t.kind === 'mot')} onBack={() => show(null)} openDrill={openDrill} recite={recite} /></WithText>
+  );
   if (!groups.size) return (
     <section className="surface p-6 space-y-3">
       <h2 className="font-display text-2xl">Vos récitations apparaîtront ici</h2>
@@ -172,7 +175,7 @@ export const History: React.FC<{
           return (
             <li key={n}>
               <button className="w-full p-4 flex items-center justify-between gap-4 text-left" onClick={() => show(n)}>
-                <span><b className="block font-display text-[17px] font-normal">{n}. {surah(n).tr}</b>
+                <span><b className="block font-display text-[17px] font-normal">{n}. {info(n).tr}</b>
                   <span className="text-sm text-muted">{plural(g.length, 'récitation')}, {dayTime(last(g))}</span></span>
                 <span className="text-sm text-right shrink-0">
                   {todo > 0 && <span className="block text-bad">{todo} à reprendre</span>}

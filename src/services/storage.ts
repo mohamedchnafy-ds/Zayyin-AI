@@ -10,8 +10,14 @@ const load = (): Book => {
   try { return JSON.parse(localStorage.getItem(KEY) || '{}') ?? {}; } catch { return {}; }
 };
 const store = (book: Book, takes: CoachTake[]) => {
-  const kept = [...new Map(takes.map(t => [t.t, t])).values()].sort((a, b) => a.t - b.t).slice(-MAX_TAKES);
-  try { localStorage.setItem(KEY, JSON.stringify({ ...book, coachTakes: kept, lastActive: Date.now() })); } catch { /* stockage plein ou refusé */ }
+  let kept = [...new Map(takes.map(t => [t.t, t])).values()].sort((a, b) => a.t - b.t).slice(-MAX_TAKES);
+  // Stockage plein : les prises les plus anciennes laissent la place, jamais la dernière.
+  for (;;) {
+    try { localStorage.setItem(KEY, JSON.stringify({ ...book, coachTakes: kept, lastActive: Date.now() })); break; } catch (e) {
+      if (kept.length < 2 || !(e instanceof DOMException && e.name === 'QuotaExceededError')) break;
+      kept = kept.slice(Math.ceil(kept.length / 10));
+    }
+  }
   // Demande au navigateur de ne pas effacer ces données de lui-même.
   void navigator.storage?.persist?.().catch(() => undefined);
   return kept;

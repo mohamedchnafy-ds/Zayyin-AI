@@ -2,7 +2,7 @@
 import type { CoachTake, TakeWords, WordNote } from '../types/tajweed';
 import type { Kind, Reading } from './words/align';
 import { isDoubt, isFault } from './words/remarks';
-import { surah, toWords, Word } from './text';
+import { toWords, verses as textOf, Word } from './text';
 
 /** miss : erreur affirmée. ok : règle entendue et réussie. none : le coach n'a pas pu se prononcer. */
 export type Outcome = 'miss' | 'ok' | 'none';
@@ -65,7 +65,7 @@ export function changeSince(takes: CoachTake[], current: CoachTake): Change | nu
 
 /** Le mot à cet endroit, et celui qui le suit. */
 export function wordAt(n: number, at: string): { word?: Word; next?: Word } {
-  const [v, i] = at.split('.').map(Number), verses = surah(n).v;
+  const [v, i] = at.split('.').map(Number), verses = textOf(n);
   const words = [v, v + 1].flatMap(x => { const y = verses.find(z => z[0] === x); return y ? toWords(y) : []; });
   return { word: words[i], next: words[i + 1] };
 }

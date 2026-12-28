@@ -23,7 +23,7 @@ export class LiveEar {
   private past: Heard = SILENCE;
   private before = new Set<string>();
 
-  constructor(private words: WordForms[], private verseEnd: boolean[], private run: Run) {}
+  constructor(private words: Promise<WordForms[]>, private verseEnd: boolean[], private run: Run) {}
 
   push(x: Float32Array) {
     if (this.size + x.length > this.buf.length) {
@@ -35,6 +35,7 @@ export class LiveEar {
   get waiting() { return this.size / RATE - this.heardTo >= MIN_NEW; }
 
   async step(): Promise<LiveReading> {
+    const words = await this.words;
     // En retard (modèle encore en chargement), on rattrape fenêtre par fenêtre.
     const end = Math.min(this.size / RATE, this.from + WINDOW + CONTEXT);
     this.heardTo = end;
@@ -47,7 +48,7 @@ export class LiveEar {
     const fresh = part(all, first, last);
     const heard = join(this.past, fresh);
     if (end - this.from > WINDOW) this.freeze(fresh, end);
-    return this.judge(heard, end);
+    return this.judge(words, heard, end);
   }
 
   /** Coupe dans le plus grand creux entre deux sons différents, jamais au milieu d'un madd. */
@@ -63,10 +64,10 @@ export class LiveEar {
     this.from = Math.max(this.from, this.cut - CONTEXT);
   }
 
-  private judge(heard: Heard, end: number): LiveReading {
+  private judge(words: WordForms[], heard: Heard, end: number): LiveReading {
     const none: LiveReading = { at: -1, heardWords: [], faults: [] };
     if (heard.text.length < MIN_COVER) return none;
-    const r = read(this.words, this.verseEnd, heard), now = r.said[r.said.length - 1];
+    const r = read(words, this.verseEnd, heard), now = r.said[r.said.length - 1];
     if (!now) return none;
     const paused = end - heard.times[heard.times.length - 1] > PAUSE;
     // Un madd naturel se compare à tous les autres : il attend le résultat complet.
