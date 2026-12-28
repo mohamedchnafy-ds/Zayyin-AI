@@ -1,4 +1,4 @@
-# Tartîl
+# Zayyin AI
 
 Corriger son tajwid et embellir sa voix, en français. Lecture de Hafs, sourates 1 et 93 à 114.
 

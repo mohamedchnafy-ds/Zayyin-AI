@@ -8,13 +8,13 @@ export const Backup: React.FC<{ onClose: () => void; onImported: () => void }> =
   const [text, setText] = useState(''), [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(exportBook()); setNote({ ok: true, text: 'Historique copié. Ouvrez l’autre Tartîl et collez-le ici.' }); }
+    try { await navigator.clipboard.writeText(exportBook()); setNote({ ok: true, text: 'Historique copié. Ouvrez Zayyin AI de l’autre côté et collez-le ici.' }); }
     catch { setNote({ ok: false, text: 'La copie a été refusée. Enregistrez plutôt le fichier.' }); }
   };
   const download = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([exportBook()], { type: 'application/json' }));
-    a.download = `tartil-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `zayyin-${new Date().toISOString().slice(0, 10)}.json`;
     a.click(); URL.revokeObjectURL(a.href);
   };
   const restore = (s: string) => {

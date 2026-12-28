@@ -15,7 +15,7 @@ import { History, SinceLast } from './CoachHistory';
 import { RuleCard } from './CoachParts';
 import { ReadingNotes, ResultBoard } from './ResultBoard';
 
-const PREFS_KEY = 'tartil_prefs_v1', OLD_PREFS = 'tajweed_coach_prefs_v1';
+const PREFS_KEY = 'zayyin_prefs_v1', OLD_PREFS = 'tajweed_coach_prefs_v1';
 interface Prefs { surah: number; from: number; to: number; beginner: boolean; beat: number; words: boolean; live: boolean }
 const DEFAULT_PREFS: Prefs = { surah: 1, from: 1, to: 7, beginner: true, beat: 0.45, words: true, live: true };
 const loadPrefs = (): Prefs => {

@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // L'adresse suit le nom du dépôt : le renommer sur GitHub suffit.
-const site = process.env.GITHUB_REPOSITORY?.split('/')[1] ?? 'tartil';
+const site = process.env.GITHUB_REPOSITORY?.split('/')[1] ?? 'zayyin-ai';
 
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? `/${site}/` : '/',
@@ -14,8 +14,8 @@ export default defineConfig(({ command }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Tartîl, tajwid et voix',
-        short_name: 'Tartîl',
+        name: 'Zayyin AI, tajwid et voix',
+        short_name: 'Zayyin AI',
         description: 'Corrigez votre tajwid et embellissez votre voix (Hafs)',
         lang: 'fr',
         theme_color: '#24366f',
@@ -35,12 +35,12 @@ export default defineConfig(({ command }) => ({
           {
             urlPattern: /\.(?:onnx|wasm)$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'tartil-ecoute', expiration: { maxEntries: 4 }, cacheableResponse: { statuses: [200] } },
+            options: { cacheName: 'zayyin-ecoute', expiration: { maxEntries: 4 }, cacheableResponse: { statuses: [200] } },
           },
           {
             urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\//,
             handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'tartil-polices', cacheableResponse: { statuses: [0, 200] } },
+            options: { cacheName: 'zayyin-polices', cacheableResponse: { statuses: [0, 200] } },
           },
         ],
       },
