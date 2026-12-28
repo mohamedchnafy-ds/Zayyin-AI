@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Reading } from './align';
+import type { Passage } from './find';
 import type { LiveReading } from './live';
-import type { Job, LiveJob, Passage, Reply } from './worker';
+import type { Done, Job, LiveJob, Reply } from './worker';
 
 export type WordsState =
   | { step: 'idle' }
   | { step: 'load' | 'listen'; progress: number }
-  | { step: 'done'; reading: Reading }
+  | Done
   | { step: 'error'; network: boolean };
 
 /** Ce que l'écoute en direct sait : le modèle se prépare, ou les mots déjà entendus. */

@@ -29,7 +29,7 @@ const WHOLE = 0.5, PART = 0.4; // part des lettres retrouvées, sur tout le pass
 // Dans un long passage, quelques mots courants se retrouvent toujours : MINE est la part de ce qui a été dit qui doit venir du passage.
 // Si l'on a surtout récité autre chose après, il faut BEYOND lettres retrouvées, sans trous (SURE).
 const MINE = 0.45, BEYOND = 20, SURE = 0.7;
-const NOT_CORE = new Set('اۥۦَُِںڇ۾ـٲؙ۪ۜ');
+export const NOT_CORE = new Set('اۥۦَُِںڇ۾ـٲؙ۪ۜ');
 
 /** Chemin le moins coûteux à travers les mots : arrêts, reprises quelques mots plus haut, versets enchaînés ou non. */
 function path(words: WordForms[], verseEnd: boolean[], h: string) {

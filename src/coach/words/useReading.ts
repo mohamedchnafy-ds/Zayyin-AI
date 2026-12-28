@@ -1,32 +1,47 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TakeWords } from '../../types/tajweed';
 import { takeWords } from '../history';
 import { verses as versesOf, Word } from '../text';
 import type { Phrase } from '../dsp';
 import type { Take } from '../useTake';
 import type { Check, Said } from './align';
+import type { Place } from './find';
+import { NOTHING } from './live';
 import { around, judge } from './retry';
 import { isDoubt, isFault, ruleFor } from './remarks';
-import { useWords } from './useWords';
+import { LiveState, useWords, WordsState } from './useWords';
 
 export interface PassageVerse { n: number; words: Word[] }
 /** Un mot du passage : verset, rang dans le verset, et s'il termine le verset. */
 export interface PassageWord { n: number; i: number; word: Word; end: boolean }
 
 /** L'écoute mot à mot d'une prise, prête à afficher. */
-export function useReading({ take, surahNumber, verses, auto, direct, onHeard }: {
+export function useReading({ take, surahNumber, verses, auto, direct, onHeard, onPlace }: {
   take: Take; surahNumber: number; verses: PassageVerse[]; auto: boolean; direct: boolean; /** Les versets entendus, premier et dernier : on peut ne réciter qu'une partie du passage. */
   onHeard: (w: TakeWords, verses: [number, number]) => void;
+  /** La récitation est ailleurs : aller à ce passage, sans arrêter la prise. Faux si son texte n'a pas pu se charger. */
+  onPlace: (p: Place) => Promise<boolean>;
 }) {
-  const { state, listen, ask, reset, live, open, close } = useWords();
+  const { state: heardState, listen, ask, reset, live: heardLive, open, close } = useWords();
   const words = useMemo<PassageWord[]>(() => verses.flatMap(v => v.words.map((w, i) => ({ n: v.n, i, word: w, end: i === v.words.length - 1 }))), [verses]);
+  // Une écoute qui a trouvé la récitation ailleurs ne vaut qu'une fois l'écran arrivé à ce passage.
+  const [unreachable, setUnreachable] = useState(false);
+  const arrived = (p?: Place) => !p || (p.surah === surahNumber && p.from === verses[0].n && p.to === verses[verses.length - 1].n);
+  const go = useRef(onPlace);
+  go.current = onPlace;
+  const livePlace = heardLive?.step === 'live' ? heardLive.reading.place : undefined, donePlace = heardState.step === 'done' ? heardState.place : undefined;
+  const liveHere = arrived(livePlace), doneHere = arrived(donePlace);
+  useEffect(() => { if (livePlace && !liveHere) void go.current(livePlace); }, [heardLive]);
+  useEffect(() => { if (donePlace && !doneHere) void go.current(donePlace).then(ok => { if (!ok) setUnreachable(true); }); }, [heardState]);
+  const live = useMemo<LiveState>(() => (liveHere ? heardLive : { step: 'live', reading: NOTHING }), [heardLive, liveHere]);
+  const state = useMemo<WordsState>(() => (doneHere ? heardState : unreachable ? { step: 'error', network: true } : { step: 'listen', progress: 1 }), [heardState, doneHere, unreachable]);
   const passage = () => ({
     surah: surahNumber, verseEnd: words.map(w => w.end),
     first: versesOf(surahNumber).filter(v => v[0] < verses[0].n).reduce((n, v) => n + v[1].split(' ').length, 0),
   });
   const start = () => {
     const samples = take.samples.current, result = take.result;
-    if (samples && result) listen({ samples, phrases: result.phrases, ...passage() });
+    if (samples && result) { setUnreachable(false); listen({ samples, phrases: result.phrases, anywhere: true, ...passage() }); }
   };
   /** Juge un mot repris seul, avec le rythme mesuré dans la prise entière. */
   const retry = async (c: Check, samples: Float32Array, phrases: Phrase[]) => {
@@ -66,7 +81,7 @@ export function useReading({ take, surahNumber, verses, auto, direct, onHeard }:
     return {
       /** Ce mot est dans un verset récité ; vrai partout tant que rien n'est reconnu. */
       recited: (w: PassageWord) => !at.length || (w.n >= first && w.n <= last),
-      state, live, start: () => latest.current(), words,
+      state, live, start: () => latest.current(), words, twin: state.step === 'done' && !!state.twin,
       retry: (c: Check, samples: Float32Array, phrases: Phrase[]) => latestRetry.current(c, samples, phrases), known, unrecognised: !!reading && !known, heardText: reading?.text ?? '', checks, said,
       faults: checks.filter(isFault).sort(inTime), doubts: checks.filter(isDoubt).sort(inTime),
       heardWords: new Set(known ? reading.heardWords : []),

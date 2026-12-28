@@ -5,6 +5,7 @@ import { info, juzOf, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageE
 import { fr, passageFeedback, soundWarning } from '../coach/feedback';
 import { Take, useTake } from '../coach/useTake';
 import type { Check as WordCheck } from '../coach/words/align';
+import type { Place } from '../coach/words/find';
 import { remark } from '../coach/words/remarks';
 import { Ear as EarState, useReading } from '../coach/words/useReading';
 import { changeSince } from '../coach/history';
@@ -31,8 +32,9 @@ const LiveNote: React.FC<{ ear: EarState }> = ({ ear: { live, words, ruleOf } })
   const plain = (t: string) => <p className="h-14 flex items-center justify-center text-center text-sm">{t}</p>;
   if (!live) return plain('Je vous écoute.');
   if (live.step !== 'live') return plain(live.progress < 1 ? `Je prépare l'écoute, ${Math.round(live.progress * 100)} %. Vous pouvez réciter.` : 'Je vous écoute.');
-  const { faults } = live.reading, c = faults.reduce<(typeof faults)[number] | null>((a, b) => (!a || b.t >= a.t ? b : a), null);
-  if (!c) return plain('Je vous écoute.');
+  const { faults, at, lost, place } = live.reading, c = faults.reduce<(typeof faults)[number] | null>((a, b) => (!a || b.t >= a.t ? b : a), null);
+  if (lost) return plain('Je cherche ce que vous récitez.');
+  if (!c) return plain(place && at >= 0 ? `${info(place.surah).tr}, verset ${words[at].n}` : 'Je vous écoute.');
   const rule = ruleOf(c);
   return (
     <div className="h-14 rounded-xl bg-card text-ink px-3 flex items-center gap-3 overflow-hidden">
@@ -59,7 +61,19 @@ export const Recite: React.FC<{
     update(t);
   });
   const { reset, result } = take, recording = take.state === 'recording', busy = recording || take.state === 'analysing';
-  useEffect(() => { setFocus(null); setPicked(null); reset(); }, [key, reset]);
+  // Changer de passage arrête la prise, sauf quand c'est la récitation elle-même qui y a mené.
+  const foundAt = useRef(''), takeState = useRef(take.state);
+  takeState.current = take.state;
+  useEffect(() => { if (foundAt.current === key) return; foundAt.current = ''; setFocus(null); setPicked(null); reset(); }, [key, reset]);
+  const onPlace = async (p: Place) => {
+    const before = takeState.current;
+    try { await loadPage(pageOf(p.surah, p.from)); } catch { return false; }
+    // La prise s'est arrêtée entre-temps : l'écoute complète dira où aller.
+    if (takeState.current !== before) return false;
+    foundAt.current = `${p.surah}:${p.from}-${p.to}`;
+    setPrefs({ surah: p.surah, from: p.from, to: p.to });
+    return true;
+  };
   useEffect(() => { window.scrollTo({ top: 0 }); }, [result]);
 
   const verses = useMemo(() => all.filter(v => v[0] >= from && v[0] <= to).map(v => ({ n: v[0], words: toWords(v) })), [all, from, to]);
@@ -70,7 +84,7 @@ export const Recite: React.FC<{
   }, [verses]);
   const direct = prefs.words && prefs.live;
   const ear = useReading({
-    take, surahNumber: surah, verses, auto: prefs.words, direct,
+    take, surahNumber: surah, verses, auto: prefs.words, direct, onPlace,
     onHeard: (w, [a, b]) => { if (latest.current) update({ ...latest.current, passage: `${surah}:${a}-${b}`, words: w }); },
   });
 
@@ -81,8 +95,8 @@ export const Recite: React.FC<{
 
   // La page suit le verset récité, ou celui d'Al-Husary, quand le passage en couvre plusieurs.
   const [sheikhAt, setSheikhAt] = useState<number | null>(null), [reached, setReached] = useState<number | null>(null);
-  useEffect(() => { if (now) setReached(now.n); }, [now?.n]);
   useEffect(() => { setReached(null); }, [recording, key]);
+  useEffect(() => { if (now) setReached(now.n); }, [now?.n, key]);
   const home = pageOf(surah, from), page = pageOf(surah, (recording ? reached : sheikhAt) ?? from);
 
   const wanted = useRef(home), [failed, setFailed] = useState(false);

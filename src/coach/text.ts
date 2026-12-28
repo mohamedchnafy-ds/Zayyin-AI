@@ -5,6 +5,7 @@ import s102 from './quran/102.json';
 import s108 from './quran/108.json';
 import s110 from './quran/110.json';
 import s112 from './quran/112.json';
+import { MAX_WORDS } from './words/find';
 import { refsUrl } from './words/refsUrl';
 import { PRIORITY, RULES, Family } from './rules';
 
@@ -49,8 +50,6 @@ export function loadText(n: number): Promise<void> {
 
 export const BASMALA = verses(1)[0][1];
 
-/** Une prise couvre au plus MAX_WORDS mots, soit la page la plus longue du mushaf ; un verset seul passe toujours. */
-export const MAX_WORDS = 161;
 const size = (v: Verse) => v[1].split(' ').length;
 const reach = (all: Verse[], from: number, words: number, verses: number, step: 1 | -1) => {
   let to = from, total = size(all[from - 1]);

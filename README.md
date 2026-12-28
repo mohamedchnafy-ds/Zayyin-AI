@@ -4,6 +4,7 @@ Corriger son tajwid et embellir sa voix, en français. Lecture de Hafs, tout le 
 
 - **La page** : l'app s'ouvre sur une page du mushaf de Médine (604 pages, mêmes lignes que l'imprimé), qui tient à l'écran. On l'agrandit en écartant deux doigts : le texte se recompose à la largeur et suit la récitation. Les réglages et les autres rubriques sont dans l'engrenage.
 - **Réciter** : les erreurs se colorent sur la page pendant la récitation, puis un écran réunit le verset, la ligne de la voix et le conseil.
+- **Retrouver la récitation** : on peut réciter sans choisir la sourate, l'app trouve l'endroit et ouvre la page.
 - **Reprendre un mot** : on redit le mot raté avec ses voisins et le coach répond tout de suite.
 - **Exercices** : note droite, souffle, ancrage, montée douce, durées des madds et de la ghunna.
 - **Historique** : chaque mot raté est suivi jusqu'à sa correction.
@@ -22,6 +23,7 @@ npm run build
 - `src/coach/words/retry.ts` juge un mot repris seul, avec le madd naturel mesuré dans la récitation entière.
 - `src/services/storage.ts` : le carnet est partagé avec Tajwīd Mastery, publiée à la même adresse. Ne pas changer sa clé.
 - `src/coach/quran/` (texte) et `src/coach/words/refs/` (prononciation attendue), une sourate par fichier, chargés à la demande, se reconstruisent avec `scripts/build_coach_data.py` et `scripts/build_word_refs.py`.
+- `src/coach/words/find.ts` retrouve l'endroit récité avec `search.txt`, qui se reconstruit avec `scripts/build_search.py` (à relancer si `refs/` change).
 - `src/coach/quran/pages.json` donne les mots de chaque ligne ; il se reconstruit avec `scripts/build_pages.py`. `src/components/MushafPage.tsx` ajuste la page à l'écran.
 
 ## Mettre en ligne
