@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, Mic, Settings as Gear, Square, X } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, Mic, Settings as Gear, Square, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { DRILLS, FAMILY_COLOR, PRIORITY, RULES } from '../coach/rules';
 import { info, juzOf, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
 import { fr, passageFeedback, soundWarning } from '../coach/feedback';
@@ -94,7 +94,8 @@ export const Recite: React.FC<{
     wanted.current = p; setFailed(false);
     try { await loadPage(p); } catch { if (wanted.current === p) { wanted.current = home; setFailed(true); } return false; }
     if (wanted.current !== p) return false;
-    const first = pageParts(p)[0];
+    // Une page peut finir une sourate en une ligne et en ouvrir une autre : on prend celle qui y occupe le plus de versets.
+    const first = pageParts(p).reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));
     setPrefs({ surah: first.s, from: first.from, to: first.to });
     return true;
   };
@@ -118,15 +119,14 @@ export const Recite: React.FC<{
   const look = (w: PageWord) => {
     const id = wordId(w.s, w.n, w.i), wrong = missed.get(id);
     return {
-      dim: !inPassage(w) || (!!focus && !w.word.rules.includes(focus)),
+      dim: !!focus && !(inPassage(w) && w.word.rules.includes(focus)),
+      out: !inPassage(w), // seul le numéro du verset le dit : toute la page reste lisible
       lit: nowId === id || (!recording && sheikhAt === w.n && w.s === surah),
       style: wrong ? missedStyle(ear.ruleOf(wrong)) : undefined,
     };
   };
-  const onWord = (w: PageWord) => {
-    if (busy) return;
-    if (w.s !== surah) setPrefs({ surah: w.s, ...range(pageParts(page).find(p => p.s === w.s)!) }); else setPicked(w);
-  };
+  const onWord = (w: PageWord) => { if (!busy) setPicked(w); };
+  const follow = nowId ?? (!recording && sheikhAt ? wordId(surah, sheikhAt, 0) : null);
   const firstUse = !takes.some(t => t.words);
   const gear = <button className="btn btn-ghost btn-icon !w-11 !h-11 shrink-0" aria-label="Réglages" disabled={busy} onClick={() => setSettings(true)}><Gear className="w-[22px] h-[22px]" /></button>;
   const header = (
@@ -134,7 +134,10 @@ export const Recite: React.FC<{
       <div className="max-w-5xl mx-auto pl-4 pr-1.5 sm:px-6 h-12 flex items-center justify-between gap-2">
         <h1 className="min-w-0"><SurahPicker value={surah} disabled={busy} onPick={n => setPrefs(toPageEnd(n, 1))} /></h1>
         <div className="flex items-center gap-1 shrink-0">
-          <span className="text-[13px] text-muted tabular-nums">Page {page}, juz {juzOf(page)}</span>{gear}
+          <span className="text-[13px] text-muted tabular-nums">Page {page}<span className="max-[430px]:hidden">, juz {juzOf(page)}</span></span>
+          {!result && <button className="btn btn-ghost btn-icon !w-11 !h-11 shrink-0" aria-label={prefs.zoom > 1 ? 'Voir la page entière' : 'Agrandir le texte'} onClick={() => setPrefs({ zoom: prefs.zoom > 1 ? 1 : 1.5 })}>
+            {prefs.zoom > 1 ? <ZoomOut className="w-[22px] h-[22px]" /> : <ZoomIn className="w-[22px] h-[22px]" />}</button>}
+          {gear}
         </div>
       </div>
     </header>
@@ -149,7 +152,7 @@ export const Recite: React.FC<{
             <p className="ar text-4xl text-center" dir="rtl" lang="ar"><Arabic word={picked.word} /></p>
             <div className="flex flex-wrap gap-2">
               <button className="btn btn-primary" onClick={() => { setPrefs(toPageEnd(picked.s, picked.n)); setPicked(null); }}>Réciter à partir d'ici</button>
-              <button className="btn btn-secondary" onClick={() => { setPrefs({ from: picked.n, to: picked.n }); setPicked(null); }}>Ce verset seul</button>
+              <button className="btn btn-secondary" onClick={() => { setPrefs({ surah: picked.s, from: picked.n, to: picked.n }); setPicked(null); }}>Ce verset seul</button>
             </div>
             {picked.word.rules.length
               ? picked.word.rules.map(r => <RuleCard key={r} id={r} beginner={prefs.beginner} openDrill={openDrill} />)
@@ -163,7 +166,7 @@ export const Recite: React.FC<{
   if (!result) return (
     <div className="h-dvh min-h-[480px] flex flex-col overflow-hidden">
       {recording ? <div className="pt-[env(safe-area-inset-top)] bg-paper" /> : header}
-      <main className="flex-1 min-h-0 w-full max-w-3xl mx-auto px-2 py-1 touch-pan-y"
+      <main className="flex-1 min-h-0 w-full max-w-3xl mx-auto px-1 sm:px-2 touch-pan-y"
         onTouchStart={e => { touch.current = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }}
         onTouchEnd={e => {
           const a = touch.current, b = e.changedTouches[0]; touch.current = null;
@@ -172,12 +175,12 @@ export const Recite: React.FC<{
           if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) turn(dx > 0 ? 1 : -1);
         }}>
         <WithText surahs={pageParts(page).map(p => p.s)} label={`la page ${page}`}>
-          <MushafPage page={page} plain={!prefs.colors} onWord={onWord} look={look} />
+          <MushafPage page={page} plain={!prefs.colors} zoom={prefs.zoom} setZoom={zoom => setPrefs({ zoom })} onWord={onWord} look={look} follow={follow} />
         </WithText>
       </main>
       <PageDock take={take} note={direct && <LiveNote ear={ear} />}
         caption={failed ? "Cette page n'a pas pu se charger. Vérifiez votre connexion."
-          : <>{from === to ? `Verset ${from}` : `Versets ${from} à ${to}`}{direct && firstUse && '. Premier usage : 40 Mo, en Wi-Fi'}</>}
+          : <>{info(surah).tr}, {from === to ? `verset ${from}` : `versets ${from} à ${to}`}{direct && firstUse && '. 40 Mo à charger, en Wi-Fi'}</>}
         focus={focus} clearFocus={() => setFocus(null)}>
         <button className="btn btn-ghost !w-12 !h-12 !p-0" aria-label="Page suivante" disabled={busy || home === PAGE_COUNT} onClick={() => turn(1)}><ChevronLeft className="w-6 h-6" /></button>
         <Sheikh s={surah} from={from} to={to} stopWhen={busy} icon onVerse={setSheikhAt} />
@@ -240,8 +243,6 @@ export const Recite: React.FC<{
     </>
   );
 };
-
-const range = ({ from, to }: { from: number; to: number }) => ({ from, to });
 
 /** Sous la page : les commandes, puis pendant la prise la dernière erreur, la ligne de la voix et le bouton d'arrêt. */
 const PageDock: React.FC<{ take: Take; note: React.ReactNode; caption: React.ReactNode; focus: string | null; clearFocus: () => void; children: React.ReactNode }> = ({ take, note, caption, focus, clearFocus, children }) => {
