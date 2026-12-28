@@ -26,6 +26,9 @@ const DROPPED = 0.7;
 const LONG = 'اۥۦ', HARAKAT = 'َُِ', MIN_NATURAL = 2;
 const STOP = 2, JOIN_VERSES = 1, REPEAT = 1, BACK = 4, EXTRA = 0.5, UNREAD = 0.6, LATE = 3; // LATE : prix fixe pour commencer ou finir ailleurs qu'aux bords du passage
 const WHOLE = 0.5, PART = 0.4; // part des lettres retrouvées, sur tout le passage ou sur les mots parcourus
+// Dans un long passage, quelques mots courants se retrouvent toujours : MINE est la part de ce qui a été dit qui doit venir du passage.
+// Si l'on a surtout récité autre chose après, il faut BEYOND lettres retrouvées, sans trous (SURE).
+const MINE = 0.45, BEYOND = 20, SURE = 0.7;
 const NOT_CORE = new Set('اۥۦَُِںڇ۾ـٲؙ۪ۜ');
 
 /** Chemin le moins coûteux à travers les mots : arrêts, reprises quelques mots plus haut, versets enchaînés ou non. */
@@ -213,13 +216,13 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
   const best = new Map<number, number>();
   visits.forEach(v => best.set(v.word, Math.max(best.get(v.word) ?? 0, v.hit)));
   // On peut n'avoir récité qu'une partie du passage : c'est sur les mots parcourus que l'on se prononce.
-  const sum = (ns: Iterable<number>) => [...ns].reduce((a, n) => a + n, 0), hits = sum(best.values());
+  const sum = (ns: Iterable<number>) => [...ns].reduce((a, n) => a + n, 0), hits = sum(best.values()), again = sum(visits.map(v => v.hit));
   const whole = hits / Math.max(1, sum(words.map((_, w) => size(w)))), span = hits / Math.max(1, sum([...best.keys()].map(size)));
   return {
     checks: [...last.values(), ...swaps].sort((x, y) => x.word - y.word || x.t - y.t),
     heardWords: [...new Set(visits.filter((_, i) => clear[i]).map(v => v.word))],
     said,
-    recognised: whole >= WHOLE || (hits >= 5 && span >= PART && (hits >= 8 || hits >= letters(h) * 0.4)),
+    recognised: whole >= WHOLE || (hits >= 5 && span >= PART && again >= letters(h) * MINE) || (hits >= BEYOND && span >= SURE),
     text: h,
     unit: own,
   };

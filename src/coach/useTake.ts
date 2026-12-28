@@ -3,7 +3,7 @@ import { analyse, pitch, Analysis, SR } from './dsp';
 import { tapMic } from './tap';
 
 export type TakeState = 'idle' | 'recording' | 'analysing' | 'done';
-const MAX_RECORD_SEC = 180;
+const MAX_RECORD_SEC = 300;
 const MAX_IMPORT_SEC = 300;
 export const LIVE_STEP = 0.05;
 

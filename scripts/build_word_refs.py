@@ -1,6 +1,6 @@
-"""Construit src/coach/words/refs.json : ce que l'on doit entendre, mot par mot, pour chaque sourate du coach.
+"""Construit src/coach/words/refs/ : ce que l'on doit entendre, mot par mot, une sourate par fichier. Environ deux minutes.
 
-Usage : build_word_refs.py imam.py src/coach/quran.json src/coach/words/refs.json
+Usage : build_word_refs.py imam.py src/coach/quran src/coach/words/refs
   1. imam.py : https://huggingface.co/Hisnlabs/tajweed-v2 (Apache-2.0)
   2. pip install quran-transcript==0.6.4 levenshtein
      Attention : à partir de quran-transcript 0.7.1, la qalqala et les madds disparaissent sans aucune erreur.
@@ -11,6 +11,7 @@ Une forme : [écriture phonétique, [[règle, début, fin, mot concerné (0 ou -
 S'arrête en erreur si les formes mises bout à bout ne redonnent pas la phonétique du passage entier.
 """
 import importlib.util, json, os, random, sys
+from multiprocessing import Pool
 
 KINDS = {'qalqalah': 'q', 'ghunnah': 'g', 'idgham_ghunnah': 'd', 'idgham': 'l', 'ikhfa': 'k', 'iqlab': 'b', 'shadda': 'h'}
 # n : madd naturel, l'étalon de durée ; s, t, z : munfasil, muttasil, lâzim. a : madd de l'arrêt, 2, 4 ou 6 temps au choix.
@@ -80,29 +81,47 @@ def check(imam, words, fs, ranges):
     return bad
 
 
+def spelled(s, n, w):
+    """Deux mots portent un petit sîn qui décale les repères : on les écrit comme ils sonnent, la phonétique du verset reste la même."""
+    if (s, n) == (7, 69): return [x.replace('ص', 'س').replace('ۜ', '') if 'ۜ' in x else x for x in w]
+    if (s, n) == (52, 37): return [x.replace('ۣ', '') for x in w]
+    return w
+
+
+def one(s):
+    """Une sourate. Contrôle chaque verset, chaque paire de versets voisins et des passages au hasard."""
+    from quran_transcript import Aya
+    random.seed(s); words, lens = [], []
+    for v in json.load(open(f'{quran}/{s}.json', encoding='utf-8')):
+        w = Aya(s, v[0]).get().uthmani.split(' ')
+        if len(w) != len(v[1].split(' ')): sys.exit(f'{s}:{v[0]} : nombre de mots différent')
+        v2 = spelled(s, v[0], w)
+        if v2 != w and IMAM.expected(v2).phonemes != IMAM.expected(w).phonemes: sys.exit(f'{s}:{v[0]} : phonétique changée')
+        words += v2; lens.append(len(w))
+    fs, at, ranges = forms(IMAM, words), 0, []
+    for i, k in enumerate(lens):
+        ranges.append((at, at + k))
+        if i + 1 < len(lens): ranges.append((at, at + k + lens[i + 1]))
+        at += k
+    for _ in range(25 + len(words) // 40):
+        a = random.randrange(len(words)); ranges.append((a, min(len(words), a + random.randint(1, 14))))
+    bad = check(IMAM, words, fs, ranges)
+    with open(f'{out}/{s}.json', 'w', encoding='utf-8') as f: f.write(json.dumps(fs, ensure_ascii=False, separators=(',', ':')) + '\n')
+    return bad, len(words), os.path.getsize(f'{out}/{s}.json')
+
+
 def main():
     from quran_transcript import Aya
-    imam_py, quran, out = sys.argv[1:4]
-    imam = load_imam(imam_py); random.seed(1); res, bad = {}, 0
-    probe = imam.expected(Aya(112, 1).get().uthmani.split(' '))
+    probe = IMAM.expected(Aya(112, 1).get().uthmani.split(' '))
     if not any(u.kind == 'qalqalah' for u in probe.units): sys.exit('quran-transcript ne repère plus la qalqala : installer la version 0.6.4')
-    for s in json.load(open(quran, encoding='utf-8')):
-        words, lens = [], []
-        for n, text, _ in s['v']:
-            w = Aya(s['n'], n).get().uthmani.split(' ')
-            if len(w) != len(text.split(' ')): sys.exit(f"{s['n']}:{n} : nombre de mots différent")
-            words += w; lens.append(len(w))
-        fs = forms(imam, words)
-        ranges, at = [], 0
-        for k in lens: ranges.append((at, at + k)); at += k
-        for _ in range(25):
-            a = random.randrange(len(words)); ranges.append((a, min(len(words), a + random.randint(1, 14))))
-        bad += check(imam, words, fs, ranges)
-        res[s['n']] = fs
-    if bad: sys.exit(f'{bad} écarts')
-    with open(out, 'w', encoding='utf-8') as f:
-        f.write('{' + ',\n'.join(f'"{k}":' + json.dumps(v, ensure_ascii=False, separators=(',', ':')) for k, v in res.items()) + '}\n')
-    print('sourates', len(res), 'octets', os.path.getsize(out))
+    os.makedirs(out, exist_ok=True)
+    with Pool() as pool: res = pool.map(one, sorted(range(1, 115), key=lambda s: -os.path.getsize(f'{quran}/{s}.json')), 1)
+    bad, words, size = map(sum, zip(*res))
+    print('mots', words, 'octets', size, 'écarts', bad)
+    if bad: sys.exit(1)
 
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    imam_py, quran, out = sys.argv[1:4]
+    IMAM = load_imam(imam_py)
+    main()

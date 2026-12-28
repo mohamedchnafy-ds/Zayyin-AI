@@ -141,7 +141,7 @@ export const ResultBoard: React.FC<{
                 <span role="button" tabIndex={0} data-word={i} aria-label={color ? `${spelled(w.word)}, à revoir, verset ${w.n}` : undefined}
                   className={`inline-block !leading-[1.75] my-[3px] cursor-pointer rounded-md px-0.5 ${spoken === i ? 'bg-gilt-soft' : on && !color ? 'bg-soft' : ''} ${on ? 'outline outline-2 outline-ink' : ''}`}
                   style={color ? tint(color) : undefined} onClick={() => touch(i)}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); touch(i); } }}>{spelled(w.word)}</span>{' '}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); touch(i); } }}>{spelled(w.word)}{w.word.stop}</span>{' '}
                 {w.end && <span className="text-[0.62em] text-gilt">﴿{arabicNumber(w.n)}﴾ </span>}
               </React.Fragment>
             );

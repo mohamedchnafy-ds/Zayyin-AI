@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, BookOpen, Check, Headphones, Mic, Minus, Pause, Play, Plus, RotateCcw, Snail, Square, Upload, Ear } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, Headphones, Mic, Minus, Pause, Play, Plus, RotateCcw, Snail, Square, Upload, Ear } from 'lucide-react';
 import { DRILLS, Drill, FAMILY_COLOR, PRIORITY, RULES } from '../coach/rules';
-import { arabicNumber, BASMALA, fragment, husaryUrl, surah, SURAHS, toWords, Word } from '../coach/text';
+import { arabicNumber, BASMALA, fragment, furthest, husaryUrl, info, opensWithBasmala, passageBefore, passageFrom, toWords, verses as textOf, Word } from '../coach/text';
 import { drillFeedback, Feedback, fr, passageFeedback, soundWarning, Stat } from '../coach/feedback';
 import { Take, useTake } from '../coach/useTake';
 import type { Check as WordCheck } from '../coach/words/align';
@@ -14,6 +14,7 @@ import { CoachTake } from '../types/tajweed';
 import { History, SinceLast } from './CoachHistory';
 import { RuleCard } from './CoachParts';
 import { ReadingNotes, ResultBoard } from './ResultBoard';
+import { SurahPicker, WithText } from './SurahPicker';
 
 const PREFS_KEY = 'zayyin_prefs_v1', OLD_PREFS = 'tajweed_coach_prefs_v1';
 interface Prefs { surah: number; from: number; to: number; beginner: boolean; beat: number; words: boolean; live: boolean }
@@ -56,7 +57,7 @@ export const VocalCoach: React.FC<Props> = ({ takes, setTakes, onBackup }) => {
           <button key={id} aria-pressed={view === id} onClick={() => { setView(id); setDrill(null); setOpened(null); }}>{label}</button>
         ))}
       </nav>
-      {view === 'recite' && <Recite prefs={prefs} setPrefs={setPrefs} takes={takes} save={save} openDrill={openDrill} openHistory={openHistory} />}
+      {view === 'recite' && <WithText n={prefs.surah}><Recite prefs={prefs} setPrefs={setPrefs} takes={takes} save={save} openDrill={openDrill} openHistory={openHistory} /></WithText>}
       {view === 'drills' && (drill
         ? <DrillView key={drill.id} drill={drill} prefs={prefs} setPrefs={setPrefs} save={save} onBack={() => setDrill(null)} />
         : <DrillList openDrill={openDrill} />)}
@@ -194,7 +195,7 @@ const Recite: React.FC<{
   prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; takes: CoachTake[]; save: (t: CoachTake) => void;
   openDrill: (id: string) => void; openHistory: (n: number) => void;
 }> = ({ prefs, setPrefs, takes, save, openDrill, openHistory }) => {
-  const s = surah(prefs.surah), key = `${prefs.surah}:${prefs.from}-${prefs.to}`;
+  const all = textOf(prefs.surah), key = `${prefs.surah}:${prefs.from}-${prefs.to}`;
   const [focus, setFocus] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [current, setCurrent] = useState<CoachTake | null>(null);
@@ -214,7 +215,7 @@ const Recite: React.FC<{
   const { reset } = take;
   useEffect(() => { setFocus(null); setPicked(null); reset(); }, [key, reset]);
 
-  const verses = useMemo(() => s.v.filter(v => v[0] >= prefs.from && v[0] <= prefs.to).map(v => ({ n: v[0], words: toWords(v) })), [s, prefs.from, prefs.to]);
+  const verses = useMemo(() => all.filter(v => v[0] >= prefs.from && v[0] <= prefs.to).map(v => ({ n: v[0], words: toWords(v) })), [all, prefs.from, prefs.to]);
   const rules = useMemo(() => {
     const m = new Map<string, Set<number>>();
     verses.forEach(v => v.words.forEach(w => w.rules.forEach(r => m.set(r, (m.get(r) ?? new Set()).add(v.n)))));
@@ -242,6 +243,7 @@ const Recite: React.FC<{
     </label>
   );
   const change = current?.words ? changeSince(takes, current) : null;
+  const move = (p: { from: number; to: number }) => { setPrefs(p); setTimeout(() => text.current?.scrollIntoView({ block: 'start' }), 50); };
   const again = () => { setTimeout(() => text.current?.scrollIntoView({ block: 'start' }), 50); };
   const feedback = take.result ? passageFeedback(take.result) : null, warning = take.result && soundWarning(take.result);
   const pick = (id: string) => { setFocus(null); setPicked(picked === id ? null : id); };
@@ -250,19 +252,15 @@ const Recite: React.FC<{
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="label grid gap-1">Sourate
-          <select className={select} value={prefs.surah} onChange={e => { const n = +e.target.value; setPrefs({ surah: n, from: 1, to: Math.min(7, surah(n).v.length) }); }}>
-            {SURAHS.map(x => <option key={x.n} value={x.n}>{x.n}. {x.tr}</option>)}
-          </select>
-        </label>
+        <SurahPicker value={prefs.surah} disabled={take.state === 'recording'} onPick={n => setPrefs({ surah: n, from: 1, to: info(n).first })} />
         <label className="label grid gap-1">Du verset
-          <select className={select} value={prefs.from} onChange={e => setPrefs({ from: +e.target.value, to: Math.max(prefs.to, +e.target.value) })}>
-            {s.v.map(v => <option key={v[0]}>{v[0]}</option>)}
+          <select className={select} value={prefs.from} onChange={e => { const from = +e.target.value; setPrefs(prefs.to < from || prefs.to > furthest(prefs.surah, from) ? passageFrom(prefs.surah, from) : { from }); }}>
+            {all.map(v => <option key={v[0]}>{v[0]}</option>)}
           </select>
         </label>
         <label className="label grid gap-1">au verset
           <select className={select} value={prefs.to} onChange={e => setPrefs({ to: +e.target.value })}>
-            {s.v.filter(v => v[0] >= prefs.from).map(v => <option key={v[0]}>{v[0]}</option>)}
+            {all.slice(prefs.from - 1, furthest(prefs.surah, prefs.from)).map(v => <option key={v[0]}>{v[0]}</option>)}
           </select>
         </label>
         <Sheikh s={prefs.surah} from={prefs.from} to={prefs.to} stopWhen={take.state === 'recording'} />
@@ -288,7 +286,7 @@ const Recite: React.FC<{
       </div>
 
       <div ref={text} className="text-center scroll-mt-20">
-        {prefs.surah !== 1 && prefs.from === 1 && <p className="ar text-2xl text-muted" dir="rtl" lang="ar">{BASMALA}</p>}
+        {opensWithBasmala(prefs.surah) && prefs.from === 1 && <p className="ar text-2xl text-muted" dir="rtl" lang="ar">{BASMALA}</p>}
         <div className="ar text-[30px] sm:text-[40px] !leading-[2.2]" dir="rtl" lang="ar">
           {verses.map(v => (
             <React.Fragment key={v.n}>
@@ -301,7 +299,7 @@ const Recite: React.FC<{
                       className={`cursor-pointer rounded-lg px-0.5 transition-opacity ${picked === id || nowId === id ? 'bg-lapis-bg' : ''} ${focus && !w.rules.includes(focus) ? 'opacity-30' : ''}`}
                       onClick={() => pick(id)}
                       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(id); } }}>
-                      <Arabic word={w} />
+                      <Arabic word={w} />{w.stop && <span className="text-muted">{w.stop}</span>}
                     </span>{' '}
                   </React.Fragment>
                 );
@@ -310,6 +308,12 @@ const Recite: React.FC<{
             </React.Fragment>
           ))}
         </div>
+        {!recording && (prefs.from > 1 || prefs.to < all.length) && (
+          <div className="mt-4 flex justify-between gap-3">
+            <button className="btn btn-secondary" disabled={prefs.from === 1} onClick={() => move(passageBefore(prefs.surah, prefs.from))}><ArrowLeft className="w-4 h-4" />Avant</button>
+            <button className="btn btn-secondary" disabled={prefs.to === all.length} onClick={() => move(passageFrom(prefs.surah, prefs.to + 1))}>Passage suivant<ArrowRight className="w-4 h-4" /></button>
+          </div>
+        )}
       </div>
 
       {(pickedWord || focus) && (
