@@ -1,4 +1,5 @@
 import index from './quran/index.json';
+import layout from './quran/pages.json';
 import s1 from './quran/1.json';
 import s102 from './quran/102.json';
 import s108 from './quran/108.json';
@@ -10,8 +11,8 @@ import { PRIORITY, RULES, Family } from './rules';
 type Annotation = [number, number, string];
 /** Numéro, texte, règles, puis les signes d'arrêt s'il y en a : [rang du mot, signe]. */
 export type Verse = [number, string, Annotation[], [number, string][]?];
-/** count : nombre de versets. first : dernier verset du passage proposé à l'ouverture. */
-export interface SurahInfo { n: number; ar: string; tr: string; fr: string; count: number; first: number }
+/** count : nombre de versets. */
+export interface SurahInfo { n: number; ar: string; tr: string; fr: string; count: number }
 /** stop : signe d'arrêt du mushaf, à la fin du mot. */
 export interface Word { parts: { t: string; fam: Family | null }[]; rules: string[]; stop?: string }
 
@@ -47,12 +48,9 @@ export function loadText(n: number): Promise<void> {
 }
 
 export const BASMALA = verses(1)[0][1];
-/** La sourate s'ouvre par la basmala, sauf At-Tawba ; dans Al-Fâtiha, c'est le verset 1. */
-export const opensWithBasmala = (n: number) => n !== 1 && n !== 9;
 
-/** Une prise couvre au plus MAX_WORDS mots, soit environ une page du mushaf ; un verset seul passe toujours. */
-export const MAX_WORDS = 150;
-const SHORT = { verses: 7, words: 45 }; // passage proposé
+/** Une prise couvre au plus MAX_WORDS mots, soit la page la plus longue du mushaf ; un verset seul passe toujours. */
+export const MAX_WORDS = 161;
 const size = (v: Verse) => v[1].split(' ').length;
 const reach = (all: Verse[], from: number, words: number, verses: number, step: 1 | -1) => {
   let to = from, total = size(all[from - 1]);
@@ -61,9 +59,37 @@ const reach = (all: Verse[], from: number, words: number, verses: number, step: 
 };
 /** Dernier verset que l'on peut réciter d'une prise à partir de celui-ci. */
 export const furthest = (n: number, from: number) => reach(verses(n), from, MAX_WORDS, Infinity, 1);
-/** Le passage proposé à partir de ce verset, ou celui qui finit juste avant. */
-export const passageFrom = (n: number, from: number) => ({ from, to: reach(verses(n), from, SHORT.words, SHORT.verses, 1) });
-export const passageBefore = (n: number, from: number) => ({ from: reach(verses(n), from - 1, SHORT.words, SHORT.verses, -1), to: from - 1 });
+
+/* Les 604 pages du mushaf de Médine. Chaque page commence et finit avec un verset entier. */
+const PAGES = layout as [number, number, number[]][];
+/* Première page qui s'ouvre dans chaque juz : trois juz commencent au milieu d'une page. */
+const JUZ = [1, 22, 42, 62, 82, 102, 122, 142, 162, 182, 202, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 503, 522, 542, 562, 582];
+export const PAGE_COUNT = PAGES.length;
+export const juzOf = (page: number) => JUZ.filter(p => p <= page).length;
+export const pageOf = (s: number, v: number) => {
+  let lo = 0, hi = PAGES.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1, [a, b] = PAGES[m]; if (a < s || (a === s && b <= v)) lo = m; else hi = m - 1; }
+  return lo + 1;
+};
+/** Ce que la page contient de chaque sourate, versets compris. */
+export const pageParts = (page: number): { s: number; from: number; to: number }[] => {
+  const [s, v] = PAGES[page - 1], next = PAGES[page] ?? [115, 1], parts = [];
+  for (let n = s; n < next[0] || (n === next[0] && next[1] > 1); n++) parts.push({ s: n, from: n === s ? v : 1, to: n === next[0] ? next[1] - 1 : info(n).count });
+  return parts;
+};
+/** Le passage récité à partir de ce verset : jusqu'à la fin de la page, sans changer de sourate. */
+export const toPageEnd = (s: number, from: number) => ({ surah: s, from, to: pageParts(pageOf(s, from)).find(p => p.s === s)!.to });
+export const loadPage = (page: number) => Promise.all(pageParts(page).map(p => loadText(p.s)));
+
+export interface PageWord { s: number; n: number; i: number; word: Word; end: boolean }
+export type PageLine = { title: number } | { basmala: true } | { words: PageWord[] };
+/** Les lignes d'une page dont les sourates sont chargées, comme dans le mushaf imprimé. */
+export function pageLines(page: number): PageLine[] {
+  const parts = pageParts(page), first = parts[0].from === 1 ? parts[0].s : parts[0].s + 1;
+  const all = parts.flatMap(({ s, from, to }) => verses(s).slice(from - 1, to).flatMap(v => toWords(v).map((word, i, w) => ({ s, n: v[0], i, word, end: i === w.length - 1 }))));
+  let at = 0, title = first;
+  return PAGES[page - 1][2].map(c => (c < 0 ? { title: title++ } : c === 0 ? { basmala: true } : { words: all.slice(at, at += c) }));
+}
 
 /** Compare des noms écrits à la française ou à l'anglaise : Yassine et Ya-Sin, Ar-Rahmane et Ar-Rahman, Al-Kahf et kahf. */
 const plain = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')

@@ -2,7 +2,8 @@
 
 Corriger son tajwid et embellir sa voix, en français. Lecture de Hafs, tout le Coran.
 
-- **Réciter** : les erreurs se colorent dans le verset pendant la récitation, puis un écran réunit le verset, la ligne de la voix et le conseil.
+- **La page** : l'app s'ouvre sur une page du mushaf de Médine (604 pages, mêmes lignes que l'imprimé), qui tient à l'écran. Les réglages et les autres rubriques sont dans l'engrenage.
+- **Réciter** : les erreurs se colorent sur la page pendant la récitation, puis un écran réunit le verset, la ligne de la voix et le conseil.
 - **Reprendre un mot** : on redit le mot raté avec ses voisins et le coach répond tout de suite.
 - **Exercices** : note droite, souffle, ancrage, montée douce, durées des madds et de la ghunna.
 - **Historique** : chaque mot raté est suivi jusqu'à sa correction.
@@ -21,6 +22,7 @@ npm run build
 - `src/coach/words/retry.ts` juge un mot repris seul, avec le madd naturel mesuré dans la récitation entière.
 - `src/services/storage.ts` : le carnet est partagé avec Tajwīd Mastery, publiée à la même adresse. Ne pas changer sa clé.
 - `src/coach/quran/` (texte) et `src/coach/words/refs/` (prononciation attendue), une sourate par fichier, chargés à la demande, se reconstruisent avec `scripts/build_coach_data.py` et `scripts/build_word_refs.py`.
+- `src/coach/quran/pages.json` donne les mots de chaque ligne ; il se reconstruit avec `scripts/build_pages.py`. `src/components/MushafPage.tsx` ajuste la page à l'écran.
 
 ## Mettre en ligne
 
@@ -28,5 +30,5 @@ Chaque envoi sur `main` publie le site. Dans Settings > Pages, la source doit ê
 
 ## Sources
 
-Texte : [Tanzil](https://tanzil.net). Règles : [quran-tajweed](https://github.com/cpfair/quran-tajweed) (CC BY 4.0).
+Texte : [Tanzil](https://tanzil.net). Pages et lignes : [quran-qcf4](https://github.com/MohamadHajjRabee/quran-qcf4) (MIT), vérifiées avec [quran-text](https://www.npmjs.com/package/@quran.ws/text) (CC BY 4.0). Règles : [quran-tajweed](https://github.com/cpfair/quran-tajweed) (CC BY 4.0).
 Modèle : [HisnLabs Tajweed v2](https://huggingface.co/Hisnlabs/tajweed-v2) (Apache-2.0). Récitation : Al-Husary, par [EveryAyah](https://everyayah.com).

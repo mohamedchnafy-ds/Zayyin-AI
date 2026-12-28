@@ -16,7 +16,6 @@ from tree import json2tree
 
 LETTER = {'g': 'ghunnah', 'h': 'hamzat_wasl', 'd': 'idghaam_ghunnah', 'j': 'idghaam_mutajanisayn', 'b': 'idghaam_mutaqaribayn', 'n': 'idghaam_no_ghunnah', 'f': 'idghaam_shafawi', 'k': 'ikhfa', 'w': 'ikhfa_shafawi', 'i': 'iqlab', 'l': 'lam_shamsiyyah', 'o': 'madd_2', 'm': 'madd_246', 'x': 'madd_6', 's': 'madd_munfasil', 't': 'madd_muttasil', 'q': 'qalqalah', 'e': 'silent'}
 STOPS = 'ۖۗۘۚۛ'
-FIRST = 7, 45  # passage proposé à l'ouverture d'une sourate : versets et mots au plus
 TREE = {}
 for f in glob.glob(f'{trees}/rule_trees/*.start.json'):
     TREE[os.path.basename(f).split('.')[0]] = {'start': json2tree(json.load(open(f))), 'end': json2tree(json.load(open(f.replace('.start.', '.end.'))))}
@@ -81,12 +80,7 @@ def main():
             st = stops(v['text'], words)
             if st is None: bad += 1; print('LETTRES', k, t, v['text']); st = []
             ay.append([k[1], t, notes[k], st] if st else [k[1], t, notes[k]])
-        last = total = 0
-        for v in ay:
-            total += len(v[1].split(' '))
-            if last and (last >= FIRST[0] or total > FIRST[1]): break
-            last = v[0]
-        index.append({'n': n, 'ar': s['name'], 'tr': s['transliteration'], 'fr': {3: "La famille d'Imran"}.get(n, s['translation']), 'count': len(ay), 'first': last})
+        index.append({'n': n, 'ar': s['name'], 'tr': s['transliteration'], 'fr': {3: "La famille d'Imran"}.get(n, s['translation']), 'count': len(ay)})
         with open(f'{out}/{n}.json', 'w', encoding='utf-8') as f: f.write(json.dumps(ay, ensure_ascii=False, separators=(',', ':')) + '\n')
     print('versets', len(T), 'règles', sum(map(len, notes.values())), 'anomalies', bad)
     with open(f'{out}/index.json', 'w', encoding='utf-8') as f: f.write(json.dumps(index, ensure_ascii=False, separators=(',', ':')).replace('},{', '},\n{') + '\n')

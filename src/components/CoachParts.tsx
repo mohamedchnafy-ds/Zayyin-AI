@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, Headphones, Pause } from 'lucide-react';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
+import type { Stat } from '../coach/feedback';
 import { husaryUrl } from '../coach/text';
 
 /** Les cours restent dans Tajwīd Mastery. */
@@ -43,3 +44,21 @@ export const HusaryVerse: React.FC<{ s: number; v: number; short?: boolean }> = 
     </button>
   );
 };
+
+export const Stats: React.FC<{ stats: Stat[] }> = ({ stats }) => (
+  <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8">
+    {stats.map(s => (
+      <div key={s.label} className="border-t border-line py-3.5">
+        <dt className="text-sm text-muted">{s.label}</dt>
+        <dd><span className="block font-display text-2xl tabular-nums">{s.value}</span><span className="text-sm text-muted">{s.note}</span></dd>
+      </div>
+    ))}
+  </dl>
+);
+
+export const SelfCheck: React.FC<{ value?: boolean; onChange: (v: boolean) => void; label: string }> = ({ value, onChange, label }) => (
+  <div className="segmented" role="group" aria-label={label}>
+    <button aria-pressed={value === true} onClick={() => onChange(true)}>Réussi</button>
+    <button aria-pressed={value === false} onClick={() => onChange(false)}>À revoir</button>
+  </div>
+);
