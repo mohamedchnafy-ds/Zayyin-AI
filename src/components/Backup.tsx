@@ -34,10 +34,10 @@ export const Backup: React.FC<{ onClose: () => void; onImported: () => void }> =
             <button className="btn btn-secondary" onClick={download}><Download className="w-4 h-4" />Enregistrer un fichier</button>
           </div>
         </section>
-        <section className="space-y-3 border-t border-line pt-5">
+        <section className="space-y-3 pt-2">
           <h3 className="font-semibold">Retrouver</h3>
           <textarea aria-label="Coller l'historique copié" placeholder="Collez ici l'historique copié" value={text} onChange={e => { setText(e.target.value); setNote(null); }}
-            className="w-full h-20 p-3 rounded-xl border border-line bg-soft text-base text-ink placeholder:text-muted" />
+            className="w-full h-20 p-3 rounded-2xl bg-soft text-base text-ink placeholder:text-muted" />
           <div className="flex flex-wrap gap-2">
             <button className="btn btn-primary" disabled={!text.trim()} onClick={() => restore(text)}>Ajouter</button>
             <button className="btn btn-secondary" onClick={() => file.current?.click()}><Upload className="w-4 h-4" />Choisir un fichier</button>

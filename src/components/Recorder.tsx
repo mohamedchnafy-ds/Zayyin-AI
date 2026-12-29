@@ -19,25 +19,25 @@ export const ImportButton: React.FC<{ take: Take; className: string; onPicked?: 
 /** Panneau d'enregistrement d'un exercice. Sous le résultat d'une récitation (dock), une simple barre collée en bas ; pendant la récitation, c'est PageDock. */
 export const Recorder: React.FC<{ take: Take; dock?: boolean; beat?: number; slowTail?: boolean; startLabel: string; children?: React.ReactNode }> = ({ take, dock, beat, slowTail, startLabel, children }) => {
   const { state, result, seconds } = take, recording = state === 'recording', bar = dock;
-  const light = `btn border border-lapis-ink opacity-90 text-lapis-ink ${bar ? 'btn-icon' : ''}`;
+  const light = `btn btn-stage-quiet ${bar ? 'btn-icon shrink-0' : ''}`;
   const hide = bar ? 'sr-only' : '';
   const clock = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
   const tail = () => (result!.phrases[result!.phrases.length - 1]?.b ?? result!.dur) - 1.3;
   return (
     <section
       aria-label="Enregistrement"
-      className={`bg-lapis text-lapis-ink rounded-card scroll-mt-20 ${bar ? 'p-2' : 'p-4 space-y-3'} ${dock ? 'sticky bottom-[calc(8px+env(safe-area-inset-bottom))] z-20 shadow-2xl' : ''}`}
+      className={`bg-stage text-stage-ink scroll-mt-20 ${bar ? 'rounded-[30px] p-1.5' : 'rounded-[28px] p-5 space-y-4'} ${dock ? 'sticky bottom-[calc(8px+env(safe-area-inset-bottom))] z-20 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)]' : ''}`}
     >
       {!bar && <VoiceLine take={take} height={200} />}
-      <p className={`text-center text-sm ${bar ? 'hidden' : ''}`} aria-live="polite">
+      <p className={`text-center text-sm opacity-80 ${bar ? 'hidden' : ''}`} aria-live="polite">
         {recording ? clock
           : state === 'analysing' ? 'Analyse en cours…'
           : result ? 'Touchez la ligne pour réécouter un endroit précis. Les zones claires sont les sons tenus.'
           : "La ligne de votre voix se dessinera ici, du grave en bas à l'aigu en haut."}
       </p>
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className={`flex ${bar ? '' : 'flex-wrap'} items-center justify-center ${bar ? 'gap-1.5' : 'gap-2'}`}>
         {recording && beat && <span aria-hidden="true" className="w-3.5 h-3.5 rounded-full bg-current" style={{ opacity: seconds % beat < 0.14 ? 1 : 0.25 }} />}
-        <button className={`btn h-11 bg-gilt text-white dark:text-paper ${bar ? 'px-4 mr-auto' : 'px-6'}`} disabled={state === 'analysing'} onClick={recording ? take.stop : () => void take.start()}>
+        <button className={`btn btn-stage ${bar ? 'mr-auto !px-4' : '!h-12 !px-7'}`} disabled={state === 'analysing'} onClick={recording ? take.stop : () => void take.start()}>
           {recording ? <Square className="w-4 h-4 fill-current" /> : result ? <RotateCcw className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           {recording ? 'Terminer' : result ? 'Recommencer' : startLabel}
         </button>
@@ -46,7 +46,7 @@ export const Recorder: React.FC<{ take: Take; dock?: boolean; beat?: number; slo
         {!recording && !bar && <ImportButton take={take} className={light} />}
         {children}
       </div>
-      {take.error && <p role="alert" className="rounded-xl bg-card text-ink text-sm p-3">{take.error}</p>}
+      {take.error && <p role="alert" className="mt-1.5 rounded-2xl bg-card text-ink text-sm p-3">{take.error}</p>}
     </section>
   );
 };
@@ -63,7 +63,7 @@ export const Sheikh: React.FC<{ s: number; from: number; to: number; stopWhen: b
   useEffect(() => onVerse?.(now), [now]);
   const start = () => { setFailed(false); halt.current = playVerses(v => clip(s, v), from, to, setNow, () => setFailed(true)); };
   if (icon) return (
-    <button className="btn btn-secondary !w-12 !h-12 !p-0" disabled={stopWhen} onClick={now ? stop : start} aria-label={now ? `Arrêter ${short}, verset ${now}` : failed ? 'Écoute indisponible, réessayer' : `Écouter ${short}`}>
+    <button className="btn btn-ghost !w-12 !h-12 !p-0" disabled={stopWhen} onClick={now ? stop : start} aria-label={now ? `Arrêter ${short}, verset ${now}` : failed ? 'Écoute indisponible, réessayer' : `Écouter ${short}`}>
       {now ? <Pause className="w-5 h-5" /> : <Headphones className={`w-5 h-5 ${failed ? 'text-bad' : ''}`} />}
     </button>
   );

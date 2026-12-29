@@ -11,7 +11,9 @@ const App: React.FC = () => {
     return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
   const [takes, setTakes] = useState(loadTakes), [backup, setBackup] = useState(false);
-  useEffect(() => { document.documentElement.classList.toggle('dark', dark); }, [dark]);
+  useEffect(() => { document.documentElement.classList.toggle('dark', dark);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b0c10' : '#ffffff');
+  }, [dark]);
   const toggle = () => { setDark(!dark); localStorage.setItem(THEME, dark ? 'light' : 'dark'); };
 
   return (
