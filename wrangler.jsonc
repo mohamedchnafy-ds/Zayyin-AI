@@ -1,0 +1,9 @@
+// Publication sur Cloudflare (Workers, fichiers statiques seulement : aucun code ne tourne côté serveur).
+// Cloudflare lance « npm run build » puis « npx wrangler deploy », qui envoie le dossier dist.
+{
+  "name": "zayyin-ai",
+  "compatibility_date": "2026-12-29",
+  "assets": {
+    "directory": "./dist"
+  }
+}

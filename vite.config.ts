@@ -4,9 +4,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // L'adresse suit le nom du dépôt : le renommer sur GitHub suffit.
 const site = process.env.GITHUB_REPOSITORY?.split('/')[1] ?? 'zayyin-ai';
+// GitHub Pages publie sous /<nom du dépôt>/ ; Cloudflare publie à la racine de son adresse.
+// WORKERS_CI est posée par Cloudflare pendant son build ; BASE_PATH permet de forcer un chemin à la main.
+const published = process.env.BASE_PATH ?? (process.env.WORKERS_CI ? '/' : `/${site}/`);
 
 export default defineConfig(({ command }) => ({
-  base: command === 'build' ? `/${site}/` : '/',
+  base: command === 'build' ? published : '/',
   worker: { format: 'es' },
   plugins: [
     react(),
