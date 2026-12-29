@@ -112,7 +112,7 @@ const SurahHistory: React.FC<{ n: number; takes: CoachTake[]; retries: CoachTake
       <button className="btn btn-ghost -ml-4 !text-muted" onClick={onBack}><ArrowLeft className="w-4 h-4" />Toutes les sourates</button>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-[28px] leading-tight">{info(n).tr}</h2>
+          <h2 className="zy-title">{info(n).tr}</h2>
           <p className="text-sm text-muted">{plural(takes.length, 'récitation')}{listened > 0 && `, ${todo.length} à reprendre, ${plural(fixed.length, 'corrigée')}`}</p>
         </div>
         <button className="btn btn-primary" onClick={() => recite(n, from, to)}><RotateCcw className="w-4 h-4" />Réciter à nouveau</button>
@@ -169,12 +169,12 @@ export const History: React.FC<{
   const last = (g: CoachTake[]) => g[g.length - 1].t;
   return (
     <div className="space-y-5">
-      <ul className="surface overflow-hidden divide-y divide-line">
+      <ul className="grid min-[760px]:grid-cols-2 gap-[var(--zy-gap)]">
         {[...groups].sort((a, b) => last(b[1]) - last(a[1])).map(([n, g]) => {
           const words = track(g, n), todo = words.filter(x => !x.fixed).length, fixed = words.length - todo;
           return (
             <li key={n}>
-              <button className="row justify-between" onClick={() => show(n)}>
+              <button className="zy-card zy-press !flex h-full items-center justify-between gap-4" onClick={() => show(n)}>
                 <span><b className="block font-display text-[17px]">{n}. {info(n).tr}</b>
                   <span className="text-sm text-muted">{plural(g.length, 'récitation')}, {dayTime(last(g))}</span></span>
                 <span className="text-sm text-right shrink-0">

@@ -1,0 +1,65 @@
+/*
+ * Système visuel « sombre et doré » de Zayyin AI.
+ * Toute couleur, taille ou forme d'un composant vient d'ici ; aucune valeur en dur ailleurs.
+ */
+:root {
+  /* Fonds */
+  --zy-bg: #0a0a0a;
+  --zy-card: #161616;
+  --zy-inset: #1f1f1f;
+  --zy-off: #292929;
+  --zy-track: #2d2d2d;
+  --zy-switch-off: #6b6b69; /* 3:1 sur les fonds de carte */
+  --zy-chip: rgba(255, 255, 255, 0.08);
+  --zy-border: rgba(255, 255, 255, 0.1);
+  --zy-hero: linear-gradient(155deg, #303030 0%, #121212 90%);
+  --zy-bar: rgba(24, 24, 24, 0.8);
+  --zy-veil: rgba(0, 0, 0, 0.6);
+
+  /* Textes */
+  --zy-text: #ffffff;
+  --zy-text-2: #dededc;
+  --zy-text-3: #a8a8a5;
+
+  /* Action forte, un seul accent */
+  --zy-strong: #ffffff;
+  --zy-on-strong: #0a0a0a;
+  --zy-gold: #c9a86a;
+  --zy-on-gold: #14100a;
+  --zy-gold-link: #d2b47c;
+  --zy-gold-hero: #dfc590;
+  --zy-gold-soft: #282219;
+
+  /* États, jamais pour décorer */
+  --zy-doing: #86cfa0;
+  --zy-review: #e0a93a;
+  --zy-done: #8c9bf2;
+  --zy-error: #f28b82;
+
+  /* Typographie : graisse taille/interligne police */
+  --zy-font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --zy-t-screen: 700 32px/1.15 var(--zy-font);
+  --zy-t-hero: 800 29px/1.14 var(--zy-font);
+  --zy-t-card: 700 21px/1.25 var(--zy-font);
+  --zy-t-body: 500 15px/1.4 var(--zy-font);
+  --zy-t-lead: 500 16px/1.4 var(--zy-font);
+  --zy-t-label: 700 11.5px/1.3 var(--zy-font);
+  --zy-t-key: 800 26px/1.1 var(--zy-font);
+  --zy-t-button: 700 16.5px/1 var(--zy-font);
+  --zy-t-small: 600 13px/1.35 var(--zy-font);
+
+  /* Formes et espaces */
+  --zy-gutter: 16px;
+  --zy-gap: 14px;
+  --zy-pad: 20px;
+  --zy-r-card: 26px;
+  --zy-r-hero: 30px;
+  --zy-r-icon: 15px;
+  --zy-r-bar: 28px;
+  --zy-r-sheet: 32px;
+  --zy-float: 0 14px 40px rgba(0, 0, 0, 0.55);
+
+  /* Mouvement */
+  --zy-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --zy-out: cubic-bezier(0.22, 0.8, 0.24, 1);
+}

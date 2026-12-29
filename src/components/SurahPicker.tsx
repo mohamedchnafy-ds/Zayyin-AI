@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, RotateCcw, Search } from 'lucide-react';
 import { findSurahs, hasText, info, loadPage, loadText, pageOf } from '../coach/text';
-import { Modal } from './ui';
+import { Sheet } from '../design/components';
 
 /** Attend le texte de ces sourates avant d'afficher son contenu. label : ce qui se charge, « la page 3 ». */
 export const WithText: React.FC<{ surahs: number[]; label: string; children: React.ReactNode }> = ({ surahs, label, children }) => {
@@ -25,25 +25,18 @@ export const WithText: React.FC<{ surahs: number[]; label: string; children: Rea
   );
 };
 
-/** Les 114 sourates, par numéro ou par nom. place : l'endroit ouvert, écrit sous le nom. La sourate choisie est chargée avant que la liste se ferme. */
-export const SurahPicker: React.FC<{ value: number; place: string; disabled?: boolean; onPick: (n: number) => void }> = ({ value, place, disabled, onPick }) => {
-  const [open, setOpen] = useState(false), [asked, setAsked] = useState('');
-  const [loading, setLoading] = useState<number | null>(null), [failed, setFailed] = useState(false);
+/** Les 114 sourates, par numéro ou par nom. La sourate choisie est chargée avant que la feuille se ferme. */
+export const SurahSheet: React.FC<{ value: number; onPick: (n: number) => void; onClose: () => void }> = ({ value, onPick, onClose }) => {
+  const [asked, setAsked] = useState(''), [loading, setLoading] = useState<number | null>(null), [failed, setFailed] = useState(false);
   const list = useMemo(() => findSurahs(asked), [asked]);
-  const close = () => { setOpen(false); setAsked(''); setLoading(null); setFailed(false); };
+  const open = useRef(true);
+  useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
   const pick = async (n: number) => {
     setLoading(n); setFailed(false);
-    try { await loadPage(pageOf(n, 1)); onPick(n); close(); } catch { setLoading(null); setFailed(true); }
+    try { await loadPage(pageOf(n, 1)); if (open.current) { onPick(n); onClose(); } } catch { setLoading(null); setFailed(true); }
   };
-  const now = info(value);
   return (
-    <>
-      <button disabled={disabled} aria-haspopup="dialog" onClick={() => setOpen(true)}
-        className="h-12 -ml-2 px-2 rounded-xl block w-full text-left disabled:opacity-50">
-        <span className="flex items-center gap-1 font-display text-lg leading-6"><span className="truncate">{now.n}. {now.tr}</span><ChevronDown className="w-4 h-4 text-muted shrink-0" strokeWidth={2.4} aria-hidden="true" /></span>
-        <span className="block whitespace-nowrap text-[13px] leading-4 text-muted font-normal tabular-nums">{place}</span>
-      </button>
-      <Modal isOpen={open} onClose={close} title="Choisir une sourate" maxWidth="max-w-lg">
+      <Sheet onClose={onClose} title="Choisir une sourate">
         <label className="sticky top-0 z-10 bg-card pb-3 block">
           <span className="sr-only">Chercher une sourate</span>
           <span className="field flex items-center gap-2"><Search className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
@@ -54,7 +47,7 @@ export const SurahPicker: React.FC<{ value: number; place: string; disabled?: bo
         <ul className="-mx-2">
           {list.map(s => (
             <li key={s.n}>
-              <button className={`row !px-3 !py-2.5 rounded-2xl ${s.n === value ? 'bg-soft' : ''}`} aria-current={s.n === value || undefined}
+              <button className={`row !px-3 !py-2.5 rounded-2xl ${s.n === value ? 'bg-gilt-soft' : ''}`} aria-current={s.n === value || undefined}
                 ref={el => { if (s.n === value && !asked) el?.scrollIntoView({ block: 'center' }); }} disabled={loading !== null} onClick={() => void pick(s.n)}>
                 <span className="w-7 shrink-0 text-sm tabular-nums text-muted">{s.n}</span>
                 <span className="flex-1 min-w-0"><b className="block font-display text-[17px]">{s.tr}</b>
@@ -64,7 +57,20 @@ export const SurahPicker: React.FC<{ value: number; place: string; disabled?: bo
             </li>
           ))}
         </ul>
-      </Modal>
+      </Sheet>
+  );
+};
+
+/** Le nom de la sourate ouverte, qui ouvre la liste. place : l'endroit ouvert, écrit sous le nom. */
+export const SurahPicker: React.FC<{ value: number; place: string; disabled?: boolean; onPick: (n: number) => void }> = ({ value, place, disabled, onPick }) => {
+  const [open, setOpen] = useState(false), now = info(value);
+  return (
+    <>
+      <button disabled={disabled} aria-haspopup="dialog" onClick={() => setOpen(true)} className="h-12 px-2 rounded-xl block w-full text-left disabled:opacity-50">
+        <span className="flex items-center gap-1 font-display text-lg leading-6"><span className="truncate">{now.n}. {now.tr}</span><ChevronDown className="w-4 h-4 text-muted shrink-0" strokeWidth={2.4} aria-hidden="true" /></span>
+        <span className="block whitespace-nowrap text-[13px] leading-4 text-muted font-normal tabular-nums">{place}</span>
+      </button>
+      {open && <SurahSheet value={value} onPick={onPick} onClose={() => setOpen(false)} />}
     </>
   );
 };

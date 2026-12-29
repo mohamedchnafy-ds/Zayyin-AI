@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Mic, Settings as Gear, Square, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, House, Mic, Settings as Gear, Square, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { DRILLS, FAMILY_COLOR, PRIORITY, RULES } from '../coach/rules';
 import { info, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
 import { fr, passageFeedback, soundWarning } from '../coach/feedback';
@@ -19,8 +19,7 @@ import { Recorder, Sheikh } from './Recorder';
 import { ReadingNotes, ResultBoard } from './ResultBoard';
 import { Settings } from './Settings';
 import { SurahPicker, WithText } from './SurahPicker';
-import { Modal } from './ui';
-import type { View } from './VocalCoach';
+import { Sheet } from '../design/components';
 
 const missedStyle = (rule: string | null): React.CSSProperties => {
   const color = rule ? FAMILY_COLOR[RULES[rule].fam] : 'var(--gold)';
@@ -37,7 +36,7 @@ const LiveNote: React.FC<{ ear: EarState }> = ({ ear: { live, words, ruleOf } })
   if (!c) return plain(place && at >= 0 ? `${info(place.surah).tr}, verset ${words[at].n}` : 'Je vous écoute.');
   const rule = ruleOf(c);
   return (
-    <div className="h-14 rounded-2xl bg-paper text-ink px-3 flex items-center gap-3 overflow-hidden">
+    <div className="h-14 rounded-2xl bg-[var(--zy-inset)] text-ink px-3 flex items-center gap-3 overflow-hidden">
       <p className="ar text-2xl !leading-[1.7] shrink-0 rounded-lg px-1" dir="rtl" lang="ar" style={missedStyle(rule)}><Arabic word={words[c.word].word} /></p>
       <p className="text-[13px] leading-tight line-clamp-3"><b>{rule && RULES[rule].n}</b> <span className="text-muted">{faults.length > 1 ? `(${faults.length} erreurs)` : ''}</span> {remark(c).heard}</p>
     </div>
@@ -46,8 +45,10 @@ const LiveNote: React.FC<{ ear: EarState }> = ({ ear: { live, words, ruleOf } })
 
 export const Recite: React.FC<{
   prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; takes: CoachTake[]; save: (t: CoachTake) => void;
-  openDrill: (id: string) => void; go: (v: View) => void; onBackup: () => void; dark: boolean; onTheme: () => void;
-}> = ({ prefs, setPrefs, takes, save, openDrill, go, onBackup, dark, onTheme }) => {
+  openDrill: (id: string) => void; onHome: () => void; onBackup: () => void; onBusy: (busy: boolean) => void;
+  /** Vrai quand on arrive par « Réciter » : la prise commence aussitôt. */
+  begin: React.RefObject<boolean>;
+}> = ({ prefs, setPrefs, takes, save, openDrill, onHome, onBackup, onBusy, begin }) => {
   const { surah, from, to } = prefs, all = textOf(surah), key = `${surah}:${from}-${to}`;
   const [settings, setSettings] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
@@ -87,6 +88,10 @@ export const Recite: React.FC<{
     take, surahNumber: surah, verses, auto: prefs.words, direct, onPlace,
     onHeard: (w, [a, b]) => { if (latest.current) update({ ...latest.current, passage: `${surah}:${a}-${b}`, words: w }); },
   });
+
+  useEffect(() => { onBusy(busy); return () => onBusy(false); }, [busy]);
+  // Après les autres effets : l'écoute en direct doit déjà être branchée sur la prise.
+  useEffect(() => { if (begin.current) { begin.current = false; void take.start(); } }, []);
 
   // Pendant la récitation : les mots manqués, en couleur, et le mot en cours.
   const heard = ear.live?.step === 'live' ? ear.live.reading : null;
@@ -143,20 +148,21 @@ export const Recite: React.FC<{
   const follow = nowId ?? (!recording && sheikhAt ? wordId(surah, sheikhAt, 0) : null);
   const firstUse = !takes.some(t => t.words);
   const header = (
-    <header className={`pt-[env(safe-area-inset-top)] bg-paper ${result ? 'sticky top-0 z-40' : ''}`}>
-      <div className="max-w-3xl mx-auto pl-4 pr-2 h-14 flex items-center justify-between gap-2">
+    <header className={`zy-band ${result ? 'sticky top-0 z-[19]' : ''}`}>
+      <div>
+        <button className="btn btn-ghost btn-icon shrink-0 zy-phone" aria-label="Accueil" disabled={busy} onClick={onHome}><House className="w-[22px] h-[22px]" strokeWidth={1.7} /></button>
         <h1 className="flex-1 min-w-0"><SurahPicker value={surah} disabled={busy} onPick={n => setPrefs(toPageEnd(n, 1))}
           place={`${from === to ? `Verset ${from}` : `Versets ${from} à ${to}`}, page ${page}`} /></h1>
-        <button className="btn btn-ghost btn-icon shrink-0" aria-label="Réglages" disabled={busy} onClick={() => setSettings(true)}><Gear className="w-[22px] h-[22px]" /></button>
+        <button className="btn btn-secondary btn-icon shrink-0" aria-label="Réglages" disabled={busy} onClick={() => setSettings(true)}><Gear className="w-[21px] h-[21px]" strokeWidth={1.7} /></button>
       </div>
     </header>
   );
   const dialogs = (
     <>
-      {settings && <Settings onClose={() => setSettings(false)} prefs={prefs} setPrefs={setPrefs} page={home} goPage={goPage} take={take}
-        rules={rules.map(r => r.id)} focus={focus} setFocus={setFocus} firstUse={firstUse} go={go} onBackup={onBackup} dark={dark} onTheme={onTheme} />}
+      {settings && <Settings onClose={() => setSettings(false)} prefs={prefs} setPrefs={setPrefs} firstUse={firstUse} onBackup={onBackup}
+        onPage={{ page: home, goPage, take, rules: rules.map(r => r.id), focus, setFocus }} />}
       {picked && (
-        <Modal isOpen onClose={() => setPicked(null)} title={`Verset ${picked.n}`} subtitle={info(picked.s).tr} maxWidth="max-w-lg">
+        <Sheet onClose={() => setPicked(null)} title={`Verset ${picked.n}`} subtitle={info(picked.s).tr}>
           <div className="space-y-5">
             <p className="ar text-4xl text-center" dir="rtl" lang="ar"><Arabic word={picked.word} /></p>
             <div className="flex flex-wrap gap-2">
@@ -167,13 +173,13 @@ export const Recite: React.FC<{
               ? picked.word.rules.map(r => <RuleCard key={r} id={r} beginner={prefs.beginner} openDrill={openDrill} />)
               : <p>Aucune règle particulière repérée sur ce mot. Soignez la sortie de chaque lettre.</p>}
           </div>
-        </Modal>
+        </Sheet>
       )}
     </>
   );
 
   if (!result) return (
-    <div className="h-dvh min-h-[480px] flex flex-col overflow-hidden">
+    <div className="zy-read">
       {recording ? <div className="pt-[env(safe-area-inset-top)] bg-paper" /> : header}
       <main className="flex-1 min-h-0 w-full max-w-3xl mx-auto px-1 sm:px-2 touch-pan-y"
         onTouchStart={e => { touch.current = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }}
@@ -208,20 +214,20 @@ export const Recite: React.FC<{
   return (
     <>
       {header}
-      <main className="max-w-3xl mx-auto px-4 pt-1 pb-16 space-y-6 animate-enter">
+      <main className="max-w-3xl mx-auto px-4 pt-1 pb-8 space-y-6 animate-enter">
         <ResultBoard take={take} result={result} ear={ear} surahNumber={surah} change={change} auto={prefs.words} beginner={prefs.beginner}
           onEnable={() => setPrefs({ words: true })} openDrill={openDrill} save={save} />
-        <Recorder take={take} dock startLabel="Réciter">
+        <Recorder take={take} dock quiet={ear.faults.length > 0 || ear.doubts.length > 0} startLabel="Réciter">
           <button className="btn btn-stage-quiet !px-3.5" onClick={reset}>Page</button>
         </Recorder>
         {current && (
           <div className="space-y-10 pt-4">
             {warning && <p className="well p-4 text-sm">{warning}</p>}
             <h2 className="font-display text-[28px] leading-tight">{feedback.title}</h2>
-            <section className="rounded-card bg-gilt-soft p-5 space-y-3 !mt-5">
-              <h3 className="font-display text-[17px]">Votre priorité pour la prochaine prise</h3>
+            <section className="surface p-5 space-y-3 !mt-5">
+              <h3 className="label !text-gilt">Votre priorité pour la prochaine prise</h3>
               <p className="leading-relaxed">{feedback.advice}</p>
-              <button className="btn btn-primary" onClick={() => openDrill(feedback.drill)}>{DRILLS.find(d => d.id === feedback.drill)!.n}</button>
+              <button className="btn btn-secondary" onClick={() => openDrill(feedback.drill)}>{DRILLS.find(d => d.id === feedback.drill)!.n}</button>
             </section>
             <section>
               <h3 className="font-display text-xl mb-3">Votre voix, mesurée</h3>
@@ -258,7 +264,7 @@ export const Recite: React.FC<{
 const PageDock: React.FC<{ take: Take; note: React.ReactNode; caption: React.ReactNode; focus: string | null; clearFocus: () => void; children: React.ReactNode }> = ({ take, note, caption, focus, clearFocus, children }) => {
   const { seconds } = take;
   if (take.state === 'recording') return (
-    <section aria-label="Enregistrement" className="bg-stage text-stage-ink rounded-t-[28px] px-4 pt-3 animate-enter pb-[max(10px,env(safe-area-inset-bottom))]">
+    <section aria-label="Enregistrement" className="bg-stage text-stage-ink border-t border-line rounded-t-[32px] px-4 pt-3 animate-enter pb-[max(10px,env(safe-area-inset-bottom))]">
       <div className="max-w-3xl mx-auto space-y-1.5">
         {note}
         <div className="flex items-center gap-3">
@@ -274,14 +280,14 @@ const PageDock: React.FC<{ take: Take; note: React.ReactNode; caption: React.Rea
   return (
     <section aria-label="Commandes" className="relative px-3 pt-1 pb-[max(10px,env(safe-area-inset-bottom))]">
       {focus && (
-        <button className="btn !bg-paper shadow-[0_6px_24px_-6px_rgba(0,0,0,0.3)] absolute -top-12 left-1/2 -translate-x-1/2 z-10" style={{ color: FAMILY_COLOR[RULES[focus].fam] }} onClick={clearFocus} aria-label={`Ne plus suivre : ${RULES[focus].n}`}>
+        <button className="btn !bg-[var(--zy-inset)] border border-line shadow-[var(--zy-float)] absolute -top-12 left-1/2 -translate-x-1/2 z-10" style={{ color: FAMILY_COLOR[RULES[focus].fam] }} onClick={clearFocus} aria-label={`Ne plus suivre : ${RULES[focus].n}`}>
           {RULES[focus].n}<X className="w-4 h-4" />
         </button>
       )}
       {take.error
         ? <p role="alert" className="text-center text-[13px] leading-tight text-bad mb-1.5">{take.error}</p>
         : <p aria-live="polite" className="text-center text-[13px] leading-tight text-muted mb-1.5 empty:hidden">{caption}</p>}
-      <div className="max-w-[400px] mx-auto flex items-center justify-between rounded-full bg-soft p-1.5">{children}</div>
+      <div className="max-w-[400px] mx-auto flex items-center justify-between rounded-full bg-soft border border-line p-1.5">{children}</div>
     </section>
   );
 };

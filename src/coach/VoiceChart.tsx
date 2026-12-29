@@ -114,19 +114,19 @@ export const VoiceChart: React.FC<{
             if (d && !d.moved) take.play(a + ((e.clientX - e.currentTarget.getBoundingClientRect().left) / w) * (b - a));
           }}>
           <rect width={w} height={height} fill="transparent" />
-          {focus && seen(focus) && <rect x={X(focus[0])} width={Math.max(3, X(focus[1]) - X(focus[0]))} y={TOP - 4} height={area + 8} rx="6" fill="var(--soft)" />}
+          {focus && seen(focus) && <rect x={X(focus[0])} width={Math.max(3, X(focus[1]) - X(focus[0]))} y={TOP - 4} height={area + 8} rx="6" fill="var(--zy-inset)" />}
           {pins.map((p, i) => seen(p.span) && (
             <rect key={i} x={X(p.span[0])} width={Math.max(3, X(p.span[1]) - X(p.span[0]))} y={TOP - 4} height={area + 8} rx="4" fill={p.color} opacity={i === active ? 0.24 : 0.12} />
           ))}
           {!Number.isNaN(start) && <line x1="0" x2={w} y1={Y(start)} y2={Y(start)} stroke="var(--muted)" strokeDasharray="2 5" opacity="0.7" />}
-          <g fontSize="11" fill="var(--muted)" className="font-sans" stroke="var(--card)" strokeWidth="4" strokeLinejoin="round" paintOrder="stroke">
+          <g fontSize="11" fill="var(--muted)" className="font-sans" stroke="var(--paper)" strokeWidth="4" strokeLinejoin="round" paintOrder="stroke">
             <text x="2" y={TOP + 8}>aigu</text>
             <text x="2" y={TOP + area}>grave</text>
             {!Number.isNaN(start) && <text x={w - 2} y={TOP + 8} textAnchor="end">┄ note de départ</text>}
           </g>
           <path d={line(a, b)} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           {pins.map((p, i) => seen(p.span) && <path key={i} d={line(Math.max(a, p.span[0]), Math.min(b, p.span[1]))} fill="none" stroke={p.color} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />)}
-          <g fontSize="12" fontWeight="600" textAnchor="middle" className="font-sans" stroke="var(--card)" strokeWidth="4" paintOrder="stroke">
+          <g fontSize="12" fontWeight="600" textAnchor="middle" className="font-sans" stroke="var(--paper)" strokeWidth="4" paintOrder="stroke">
             {beatLabels.map(({ x, item }) => <text key={item.t} x={x} y={TOP + area - 12} fill={item.color ?? 'var(--ink)'}>{item.text}</text>)}
           </g>
           {wordLabels.map(({ x, item }) => (
@@ -135,7 +135,7 @@ export const VoiceChart: React.FC<{
           {verseLabels.map(({ x, item }) => (
             <g key={item.verse}>
               <line x1={X(item.span[0])} x2={X(item.span[0])} y1={TOP} y2={height - 20} stroke="var(--gilt)" opacity="0.5" />
-              <text x={x} y={height - 24} textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--gold)">v. {item.verse}</text>
+              <text x={x} y={height - 24} textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--gilt)">v. {item.verse}</text>
             </g>
           ))}
           {result.phrases.filter(p => seen([p.a, p.b])).map(p => {
@@ -153,7 +153,7 @@ export const VoiceChart: React.FC<{
       {spots.map(({ i, p, x }) => (
         <button key={i} onClick={() => onPin(i)} aria-label={p.name} aria-pressed={i === active}
           className="absolute top-0 w-[26px] h-[32px] -ml-[13px] flex items-center justify-center" style={{ left: x }}>
-          <span className={`w-[22px] h-[22px] rounded-full text-[12px] font-bold flex items-center justify-center text-card ${i === active ? 'ring-2 ring-offset-1 ring-ink ring-offset-card' : ''}`} style={{ background: p.color }}>{p.label}</span>
+          <span className={`w-[22px] h-[22px] rounded-full text-[12px] font-bold flex items-center justify-center text-paper ${i === active ? 'ring-2 ring-offset-1 ring-ink ring-offset-paper' : ''}`} style={{ background: p.color }}>{p.label}</span>
         </button>
       ))}
     </div>

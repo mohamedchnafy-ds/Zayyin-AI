@@ -2,7 +2,8 @@
 
 Corriger son tajwid et embellir sa voix, en français. Lecture de Hafs, tout le Coran.
 
-- **La page** : l'app s'ouvre sur une page du mushaf de Médine (604 pages, mêmes lignes que l'imprimé), qui tient à l'écran. On l'agrandit en écartant deux doigts : le texte se recompose à la largeur et suit la récitation. Les réglages et les autres rubriques sont dans l'engrenage.
+- **La page** : l'app s'ouvre sur une page du mushaf de Médine (604 pages, mêmes lignes que l'imprimé), qui tient à l'écran. On l'agrandit en écartant deux doigts : le texte se recompose à la largeur et suit la récitation. Les réglages sont dans l'engrenage ; l'accueil, les exercices et le suivi sont des onglets.
+- **Le style** : sombre et doré. Couleurs, textes et formes dans `src/design/tokens.css`, composants communs dans `src/design/components.tsx`.
 - **Réciter** : les erreurs se colorent sur la page pendant la récitation, puis un écran réunit le verset, la ligne de la voix et le conseil.
 - **Retrouver la récitation** : on peut réciter sans choisir la sourate, l'app trouve l'endroit et ouvre la page.
 - **Reprendre un mot** : on redit le mot raté avec ses voisins et le coach répond tout de suite.

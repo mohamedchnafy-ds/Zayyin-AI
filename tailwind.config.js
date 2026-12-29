@@ -8,8 +8,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Instrument Sans"', '"Amiri"', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Instrument Sans"', '"Amiri"', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', '"Amiri"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', '"Amiri"', 'system-ui', '-apple-system', 'sans-serif'],
         ar: ['"Amiri Quran"', '"Amiri"', '"Noto Naskh Arabic"', 'serif'],
         'ui-ar': ['"Amiri"', '"Noto Naskh Arabic"', 'serif'],
       },

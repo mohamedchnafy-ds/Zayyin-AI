@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Archive, Check, ChevronRight, Dumbbell, History as HistoryIcon, TrendingUp } from 'lucide-react';
+import { Archive, Check } from 'lucide-react';
 import { RECITERS } from '../coach/reciters';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
 import { furthest, info, loadPage, PAGE_COUNT, toPageEnd, verses } from '../coach/text';
@@ -7,8 +7,8 @@ import type { Take } from '../coach/useTake';
 import type { Prefs } from '../services/prefs';
 import { cleanZoom, MAX_ZOOM } from './MushafPage';
 import { ImportButton } from './Recorder';
-import { Logo, Modal } from './ui';
-import type { View } from './VocalCoach';
+import { Sheet } from '../design/components';
+import { Logo } from './ui';
 
 const Toggle: React.FC<{ label: string; note?: string; on: boolean; set: (on: boolean) => void }> = ({ label, note, on, set }) => (
   <label className="flex items-center justify-between gap-4 px-[18px] py-3 min-h-[52px] cursor-pointer">
@@ -38,46 +38,46 @@ const PageJump: React.FC<{ page: number; goPage: (p: number) => Promise<boolean>
 
 const SELECT = 'field';
 
-/** L'engrenage : tout ce qui n'est pas la page du Coran. */
-export const Settings: React.FC<{
-  onClose: () => void; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; page: number; goPage: (p: number) => Promise<boolean>; take: Take;
-  rules: string[]; focus: string | null; setFocus: (r: string | null) => void; firstUse: boolean;
-  go: (v: View) => void; onBackup: () => void; dark: boolean; onTheme: () => void;
-}> = ({ onClose, prefs, setPrefs, page, goPage, take, rules, focus, setFocus, firstUse, go, onBackup, dark, onTheme }) => {
+/** Ce que l'écran du Coran ajoute aux réglages : la page ouverte, la prise et les règles du passage. */
+export interface OnPage { page: number; goPage: (p: number) => Promise<boolean>; take: Take; rules: string[]; focus: string | null; setFocus: (r: string | null) => void }
+
+const Passage: React.FC<{ prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; onPage: OnPage; onClose: () => void }> = ({ prefs, setPrefs, onPage: { page, goPage }, onClose }) => {
   const { surah, from, to } = prefs, all = verses(surah), whole = toPageEnd(surah, from);
   return (
-    <Modal isOpen onClose={onClose} title="Réglages" maxWidth="max-w-lg">
-      <div className="space-y-7">
-        <ul className="surface overflow-hidden divide-y divide-line">
-          {([['drills', 'Exercices', Dumbbell], ['history', 'Historique', HistoryIcon], ['progress', 'Progrès', TrendingUp]] as const).map(([id, label, Icon]) => (
-            <li key={id}><button className="row" onClick={() => go(id)}>
-              <Icon className="w-5 h-5" aria-hidden="true" /><span className="flex-1 font-medium">{label}</span><ChevronRight className="w-4 h-4 text-muted" aria-hidden="true" /></button></li>
-          ))}
-        </ul>
+    <Group title="Passage à réciter">
+      <div className="flex flex-wrap items-end gap-2 px-[18px] py-4">
+        <span className="basis-full font-display text-[17px] mb-1">{info(surah).tr}</span>
+        <label className="grid gap-1 text-sm text-muted">Du verset
+          <select className={SELECT} value={from} onChange={async e => { const v = +e.target.value; const next = toPageEnd(surah, v); try { await loadPage(page); setPrefs(next); } catch { /* le passage ne change pas */ } }}>
+            {all.map(v => <option key={v[0]}>{v[0]}</option>)}
+          </select>
+        </label>
+        <label className="grid gap-1 text-sm text-muted">au verset
+          <select className={SELECT} value={to} onChange={e => setPrefs({ to: +e.target.value })}>
+            {all.slice(from - 1, Math.max(to, furthest(surah, from))).map(v => <option key={v[0]}>{v[0]}</option>)}
+          </select>
+        </label>
+        {to !== whole.to && <button className="btn btn-secondary " onClick={() => setPrefs(whole)}>Jusqu'en bas de la page</button>}
+      </div>
+      <PageJump key={page} page={page} goPage={goPage} onDone={onClose} />
+    </Group>
+  );
+};
 
-        <Group title="Passage à réciter">
-          <div className="flex flex-wrap items-end gap-2 px-[18px] py-4">
-            <span className="basis-full font-display text-[17px] mb-1">{info(surah).tr}</span>
-            <label className="grid gap-1 text-sm text-muted">Du verset
-              <select className={SELECT} value={from} onChange={async e => { const v = +e.target.value; const next = toPageEnd(surah, v); try { await loadPage(page); setPrefs(next); } catch { /* le passage ne change pas */ } }}>
-                {all.map(v => <option key={v[0]}>{v[0]}</option>)}
-              </select>
-            </label>
-            <label className="grid gap-1 text-sm text-muted">au verset
-              <select className={SELECT} value={to} onChange={e => setPrefs({ to: +e.target.value })}>
-                {all.slice(from - 1, Math.max(to, furthest(surah, from))).map(v => <option key={v[0]}>{v[0]}</option>)}
-              </select>
-            </label>
-            {to !== whole.to && <button className="btn btn-secondary " onClick={() => setPrefs(whole)}>Jusqu'en bas de la page</button>}
-          </div>
-          <PageJump key={page} page={page} goPage={goPage} onDone={onClose} />
-        </Group>
+/** L'engrenage, ouvert depuis l'accueil ou depuis une page du Coran. */
+export const Settings: React.FC<{
+  onClose: () => void; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; onPage?: OnPage; firstUse: boolean; onBackup: () => void;
+}> = ({ onClose, prefs, setPrefs, onPage, firstUse, onBackup }) => {
+  return (
+    <Sheet onClose={onClose} title="Réglages">
+      <div className="space-y-7">
+        {onPage && <Passage prefs={prefs} setPrefs={setPrefs} onPage={onPage} onClose={onClose} />}
 
         <Group title="Cheikh à écouter">
           <div className="divide-y divide-line" role="radiogroup" aria-label="Cheikh à écouter">
             {RECITERS.map(r => (
               <label key={r.id} className="flex items-center justify-between gap-4 px-[18px] py-3 min-h-[52px] cursor-pointer">{r.name}
-                <input type="radio" name="reciter" className="w-5 h-5 accent-[var(--accent)]" checked={prefs.reciter === r.id} onChange={() => setPrefs({ reciter: r.id })} />
+                <input type="radio" name="reciter" className="w-5 h-5 accent-[var(--zy-gold)]" checked={prefs.reciter === r.id} onChange={() => setPrefs({ reciter: r.id })} />
               </label>
             ))}
           </div>
@@ -92,29 +92,28 @@ export const Settings: React.FC<{
           <div className="divide-y divide-line">
             <label className="block px-[18px] py-3.5">Taille du texte
               <span className="block text-[13px] text-muted">{prefs.zoom > 1 ? `${Math.round(prefs.zoom * 100)} %` : 'Page entière'}. Sur la page, écartez deux doigts pour agrandir.</span>
-              <input type="range" className="w-full mt-2 accent-[var(--accent)]" min={1} max={MAX_ZOOM} step={0.1} value={prefs.zoom} onChange={e => setPrefs({ zoom: cleanZoom(+e.target.value) })} />
+              <input type="range" className="w-full mt-2 accent-[var(--zy-gold)]" min={1} max={MAX_ZOOM} step={0.1} value={prefs.zoom} onChange={e => setPrefs({ zoom: cleanZoom(+e.target.value) })} />
             </label>
             <Toggle label="Couleurs du tajwid" on={prefs.colors} set={colors => setPrefs({ colors })} />
-            <Toggle label="Mode sombre" on={dark} set={onTheme} />
             <Toggle label="Expliquer les règles depuis le début" on={prefs.beginner} set={beginner => setPrefs({ beginner })} />
           </div>
         </Group>
 
-        {rules.length > 0 && (
+        {onPage && onPage.rules.length > 0 && (
           <Group title="Suivre une règle sur la page" plain>
             <div className="flex flex-wrap gap-2">
-              {rules.map(r => (
-                <button key={r} className="btn btn-secondary" aria-pressed={focus === r} style={{ color: FAMILY_COLOR[RULES[r].fam], boxShadow: focus === r ? 'inset 0 0 0 1.5px currentColor' : undefined }}
-                  onClick={() => { setFocus(focus === r ? null : r); onClose(); }}>{focus === r && <Check className="w-4 h-4" />}{RULES[r].n}</button>
+              {onPage.rules.map(r => (
+                <button key={r} className="btn btn-secondary" aria-pressed={onPage.focus === r} style={{ color: FAMILY_COLOR[RULES[r].fam], boxShadow: onPage.focus === r ? 'inset 0 0 0 1.5px currentColor' : undefined }}
+                  onClick={() => { onPage.setFocus(onPage.focus === r ? null : r); onClose(); }}>{onPage.focus === r && <Check className="w-4 h-4" />}{RULES[r].n}</button>
               ))}
             </div>
           </Group>
         )}
 
-        <Group title="Mes enregistrements" plain>
+        <Group title="Mon historique" plain>
           <div className="flex flex-wrap gap-2">
-            <ImportButton take={take} className="btn btn-secondary" onPicked={onClose} />
-            <button className="btn btn-secondary" onClick={() => { onClose(); onBackup(); }}><Archive className="w-4 h-4" />Sauvegarder mon historique</button>
+            {onPage && <ImportButton take={onPage.take} className="btn btn-secondary" onPicked={onClose} />}
+            <button className="btn btn-secondary" onClick={() => { onClose(); onBackup(); }}><Archive className="w-4 h-4" />Sauvegarder ou retrouver</button>
           </div>
         </Group>
 
@@ -127,6 +126,6 @@ export const Settings: React.FC<{
           Le coach aide à s'entraîner ; il ne remplace pas l'oreille d'un professeur.
         </footer>
       </div>
-    </Modal>
+    </Sheet>
   );
 };
