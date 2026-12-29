@@ -1,6 +1,6 @@
 /* Du son à l'écriture phonétique, morceau par morceau. */
 import type { Heard } from './align';
-import { logMel } from './mel';
+import { Front, logMel, Mel } from './mel';
 
 export const RATE = 16000;
 export const LEAD = 0.4;               // le modèle a appris sur des sons entourés de silence
@@ -8,7 +8,10 @@ const JOINED = 20, LONGEST = 26; // secondes ; le modèle s'arrête à 30
 /** Symboles du modèle, dans l'ordre de son config.json. 0 est le blanc. */
 export const SYMBOLS = 'ءبتثجحخدذرزسشصضطظعغفقكلمنهويا' + 'ۦۥَُِ۪ـٲڇں۾ؙۜ';
 
-export type Run = (mel: Float32Array, frames: number) => Promise<{ data: Float32Array; steps: number; size: number; weight: Float32Array }>;
+/** weight : lettres lourdes et légères, quand le modèle sait les entendre. */
+export type Run = (mel: Float32Array, frames: number) => Promise<{ data: Float32Array; steps: number; size: number; weight: Float32Array | null }>;
+/** Un modèle prêt à écouter. */
+export interface Model { front: Front; run: Run }
 
 /** Regroupe les phrases en morceaux que le modèle peut entendre d'un coup, coupés dans les silences. */
 export function chunks(x: Float32Array, phrases: { a: number; b: number }[]): [number, number][] {
@@ -34,7 +37,7 @@ export function chunks(x: Float32Array, phrases: { a: number; b: number }[]): [n
 }
 
 /** Ce que le modèle entend dans un morceau entouré de LEAD secondes de silence. a : début du morceau, seconds : durée avec les silences. */
-export async function decode(mel: { data: Float32Array; frames: number }, a: number, seconds: number, run: Run): Promise<Heard> {
+export async function decode(mel: Mel, a: number, seconds: number, run: Run): Promise<Heard> {
   const res: Heard = { text: '', probs: [], times: [], heavy: [], light: [] };
   const { data, steps, size, weight } = await run(mel.data, mel.frames), step = seconds / steps;
   const spikes: number[] = [];
@@ -47,6 +50,7 @@ export async function decode(mel: { data: Float32Array; frames: number }, a: num
   }
   // Pour chaque son, la plus forte probabilité « lourd » et « léger » entre ses deux voisins.
   spikes.forEach((t, i) => {
+    if (!weight) { res.heavy.push(NaN); res.light.push(NaN); return; }
     const lo = i ? Math.floor((spikes[i - 1] + t) / 2) + 1 : 0, hi = i + 1 < spikes.length ? Math.floor((t + spikes[i + 1]) / 2) + 1 : steps;
     let heavy = -Infinity, light = -Infinity;
     for (let k = lo; k < hi; k++) { heavy = Math.max(heavy, weight[k * 4 + 1], weight[k * 4 + 3]); light = Math.max(light, weight[k * 4 + 2]); }
@@ -63,13 +67,13 @@ export const part = (h: Heard, from: number, to?: number): Heard => ({
 });
 export const SILENCE: Heard = { text: '', probs: [], times: [], heavy: [], light: [] };
 
-export async function hear(x: Float32Array, phrases: { a: number; b: number }[], run: Run, onProgress?: (p: number) => void): Promise<Heard> {
+export async function hear(x: Float32Array, phrases: { a: number; b: number }[], { front, run }: Model, onProgress?: (p: number) => void): Promise<Heard> {
   const parts = chunks(x, phrases);
   let res = SILENCE;
   for (let k = 0; k < parts.length; k++) {
     const [a, b] = parts[k], lead = Math.floor(LEAD * RATE), piece = x.subarray(Math.floor(a * RATE), Math.floor(b * RATE));
     const padded = new Float32Array(piece.length + 2 * lead); padded.set(piece, lead);
-    res = join(res, await decode(logMel(padded), a, padded.length / RATE, run));
+    res = join(res, await decode(logMel(padded, front), a, padded.length / RATE, run));
     onProgress?.((k + 1) / parts.length);
   }
   return res;

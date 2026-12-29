@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Reading } from './align';
 import type { Passage } from './find';
 import type { LiveReading } from './live';
-import type { Done, Job, LiveJob, Reply } from './worker';
+import type { Choice, Done, Job, LiveJob, Reply } from './worker';
 
 export type WordsState =
   | { step: 'idle' }
@@ -14,15 +14,21 @@ export type WordsState =
 export type LiveState = { step: 'load' | 'listen'; progress: number } | { step: 'live'; reading: LiveReading } | null;
 
 /** Lance l'écoute mot à mot. Le modèle n'est téléchargé qu'à la première demande. */
-export function useWords() {
+export function useWords(precise: boolean) {
   const [state, setState] = useState<WordsState>({ step: 'idle' });
   const [live, setLive] = useState<LiveState>(null);
   const worker = useRef<Worker | null>(null), job = useRef(0), liveJob = useRef(0), ids = useRef(0);
+  const choice = useRef(precise);
+  choice.current = precise;
   const asked = useRef(new Map<number, { done: (r: Reading) => void; fail: (e: Error) => void }>());
 
-  useEffect(() => () => { worker.current?.terminate(); worker.current = null; }, []);
-
   const failAll = () => { asked.current.forEach(a => a.fail(new Error('worker'))); asked.current.clear(); };
+  // Changer de modèle, c'est repartir d'un worker neuf ; une écoute en cours s'arrête.
+  useEffect(() => () => {
+    worker.current?.terminate(); worker.current = null; failAll(); liveJob.current = 0; setLive(null);
+    setState(s => (s.step === 'load' || s.step === 'listen' ? { step: 'idle' } : s));
+  }, [precise]);
+
   const reset = useCallback(() => { job.current = ++ids.current; setState({ step: 'idle' }); }, []);
   const ready = () => {
     if (!worker.current) {
@@ -36,6 +42,7 @@ export function useWords() {
         else if (data.id === job.current && data.step !== 'live') setState(data);
       };
       w.onerror = () => { w.terminate(); worker.current = null; failAll(); setLive(null); setState({ step: 'error', network: true }); };
+      w.postMessage({ precise: choice.current } satisfies Choice);
       worker.current = w;
     }
     return worker.current;

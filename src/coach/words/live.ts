@@ -2,7 +2,7 @@
    Le résultat complet, après « Terminer », reste la référence. */
 import { Check, Heard, read, WordForms } from './align';
 import type { Finder, Passage, Place } from './find';
-import { decode, join, LEAD, part, RATE, Run, SILENCE } from './hear';
+import { decode, join, LEAD, Model, part, RATE, SILENCE } from './hear';
 import { MelStream } from './mel';
 import { isFault } from './remarks';
 
@@ -17,7 +17,7 @@ const PAUSE = 0.9;    // après ce silence, le dernier mot est fini
 const MIN_NEW = 0.45, MIN_COVER = 4; // il faut quelques sons reconnus avant de se prononcer
 
 export class LiveEar {
-  private mel = new MelStream();
+  private mel: MelStream;
   private buf = new Float32Array(RATE * 30);
   private size = 0;
   private heardTo = 0;
@@ -31,7 +31,8 @@ export class LiveEar {
   private settled = false;    // on sait où il récite : on ne cherche plus
 
   /** finder : absent tant que l'index du Coran n'est pas chargé ; on suit alors le passage choisi. */
-  constructor(private passage: Passage, private load: (p: Passage) => Promise<WordForms[]>, private run: Run, private finder: () => Finder | null) {
+  constructor(private passage: Passage, private load: (p: Passage) => Promise<WordForms[]>, private model: Model, private finder: () => Finder | null) {
+    this.mel = new MelStream(model.front);
     this.words = load(passage);
     this.words.catch(() => undefined);
   }
@@ -51,7 +52,7 @@ export class LiveEar {
     this.heardTo = end;
     const a = Math.round(this.from * 100), ready = this.mel.grow(this.buf.subarray(0, this.size));
     const n = Math.floor((Math.min(ready, Math.round(end * 100)) - a) / 2) * 2;
-    const all = await decode(this.mel.window(a, a + n, LEAD * 100), a / 100, n / 100 + 2 * LEAD, this.run);
+    const all = await decode(this.mel.window(a, a + n, LEAD * 100), a / 100, n / 100 + 2 * LEAD, this.model.run);
     let first = all.times.findIndex(t => t > this.cut), last = all.times.length;
     if (first < 0) first = last;
     while (last > first && all.times[last - 1] > end - EDGE) last--;

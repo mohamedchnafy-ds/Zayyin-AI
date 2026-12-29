@@ -10,7 +10,7 @@ import { remark } from '../coach/words/remarks';
 import { Ear as EarState, useReading } from '../coach/words/useReading';
 import { changeSince } from '../coach/history';
 import { VoiceLine } from '../coach/VoiceLine';
-import type { Prefs } from '../services/prefs';
+import { LIGHT_MB, PRECISE_MB, type Prefs } from '../services/prefs';
 import type { CoachTake } from '../types/tajweed';
 import { SinceLast } from './CoachHistory';
 import { RuleCard, SelfCheck, Stats } from './CoachParts';
@@ -85,7 +85,7 @@ export const Recite: React.FC<{
   }, [verses]);
   const direct = prefs.words && prefs.live;
   const ear = useReading({
-    take, surahNumber: surah, verses, auto: prefs.words, direct, onPlace,
+    take, surahNumber: surah, verses, auto: prefs.words, direct, precise: prefs.precise, onPlace,
     onHeard: (w, [a, b]) => { if (latest.current) update({ ...latest.current, passage: `${surah}:${a}-${b}`, words: w }); },
   });
 
@@ -194,7 +194,7 @@ export const Recite: React.FC<{
         </WithText>
       </main>
       <PageDock take={take} note={direct && <LiveNote ear={ear} />}
-        caption={failed ? "Cette page n'a pas pu se charger. Vérifiez votre connexion." : direct && firstUse ? '40 Mo à charger au premier essai, de préférence en Wi-Fi' : null}
+        caption={failed ? "Cette page n'a pas pu se charger. Vérifiez votre connexion." : direct && firstUse ? `${prefs.precise ? PRECISE_MB : LIGHT_MB} Mo à charger au premier essai, de préférence en Wi-Fi` : null}
         focus={focus} clearFocus={() => setFocus(null)}>
         <button className="btn btn-ghost !w-12 !h-12 !p-0" aria-label="Page suivante" disabled={busy || home === PAGE_COUNT} onClick={() => turn(1)}><ChevronLeft className="w-6 h-6" /></button>
         <Sheikh s={surah} from={from} to={to} stopWhen={busy} icon onVerse={setSheikhAt} />

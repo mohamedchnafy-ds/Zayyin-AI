@@ -16,13 +16,13 @@ export interface PassageVerse { n: number; words: Word[] }
 export interface PassageWord { n: number; i: number; word: Word; end: boolean }
 
 /** L'écoute mot à mot d'une prise, prête à afficher. */
-export function useReading({ take, surahNumber, verses, auto, direct, onHeard, onPlace }: {
-  take: Take; surahNumber: number; verses: PassageVerse[]; auto: boolean; direct: boolean; /** Les versets entendus, premier et dernier : on peut ne réciter qu'une partie du passage. */
+export function useReading({ take, surahNumber, verses, auto, direct, precise, onHeard, onPlace }: {
+  take: Take; surahNumber: number; verses: PassageVerse[]; auto: boolean; direct: boolean; precise: boolean; /** Les versets entendus, premier et dernier : on peut ne réciter qu'une partie du passage. */
   onHeard: (w: TakeWords, verses: [number, number]) => void;
   /** La récitation est ailleurs : aller à ce passage, sans arrêter la prise. Faux si son texte n'a pas pu se charger. */
   onPlace: (p: Place) => Promise<boolean>;
 }) {
-  const { state: heardState, listen, ask, reset, live: heardLive, open, close } = useWords();
+  const { state: heardState, listen, ask, reset, live: heardLive, open, close } = useWords(precise);
   const words = useMemo<PassageWord[]>(() => verses.flatMap(v => v.words.map((w, i) => ({ n: v.n, i, word: w, end: i === v.words.length - 1 }))), [verses]);
   // Une écoute qui a trouvé la récitation ailleurs ne vaut qu'une fois l'écran arrivé à ce passage.
   const [unreachable, setUnreachable] = useState(false);

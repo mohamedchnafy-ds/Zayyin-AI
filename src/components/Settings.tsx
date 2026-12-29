@@ -4,7 +4,7 @@ import { RECITERS } from '../coach/reciters';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
 import { furthest, info, loadPage, PAGE_COUNT, toPageEnd, verses } from '../coach/text';
 import type { Take } from '../coach/useTake';
-import type { Prefs } from '../services/prefs';
+import { LIGHT_MB, PRECISE_MB, type Prefs } from '../services/prefs';
 import { cleanZoom, MAX_ZOOM } from './MushafPage';
 import { ImportButton } from './Recorder';
 import { Sheet } from '../design/components';
@@ -84,8 +84,14 @@ export const Settings: React.FC<{
         </Group>
 
         <Group title="Pendant la récitation">
-          <Toggle label="Montrer mes erreurs pendant que je récite" note={firstUse ? 'Premier usage : 40 Mo à télécharger, mieux vaut être en Wi-Fi.' : undefined}
+          <Toggle label="Montrer mes erreurs pendant que je récite" note={firstUse ? `Premier usage : ${prefs.precise ? PRECISE_MB : LIGHT_MB} Mo à télécharger, mieux vaut être en Wi-Fi.` : undefined}
             on={prefs.words && prefs.live} set={on => setPrefs(on ? { words: true, live: true } : { live: false })} />
+          <Toggle label="Écoute plus précise (essai)" note={`Trouve plus d'erreurs, mais répond moins vite. ${PRECISE_MB} Mo à télécharger une fois, de préférence en Wi-Fi.`}
+            on={prefs.precise} set={precise => setPrefs({ precise })} />
+          <div className="px-[18px] py-3.5 space-y-2 leading-snug">
+            <p>Cet Enseignant du Coran est un modèle d'intelligence artificielle qui peut commettre des erreurs. Il n'est destiné qu'à l'assistance et ne doit pas être considéré comme fiable. Il ne remplace pas un enseignant compétent et dûment autorisé, car le Coran n'est reçu que par transmission orale (mushafahah).</p>
+            <p dir="rtl" lang="ar">هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</p>
+          </div>
         </Group>
 
         <Group title="Affichage">
@@ -122,7 +128,7 @@ export const Settings: React.FC<{
           Texte coranique : <a className="underline" href="https://tanzil.net">Tanzil Project</a>, édition uthmani. Pages et lignes du mushaf de Médine :{' '}
           <a className="underline" href="https://github.com/MohamadHajjRabee/quran-qcf4">quran-qcf4</a> (MIT). Repérage des règles :{' '}
           <a className="underline" href="https://github.com/cpfair/quran-tajweed">quran-tajweed</a> (CC BY 4.0). Écoute mot à mot :{' '}
-          <a className="underline" href="https://huggingface.co/Hisnlabs/tajweed-v2">HisnLabs Tajweed v2</a> (Apache-2.0). Récitations : <a className="underline" href="https://everyayah.com">EveryAyah</a> et <a className="underline" href="https://www.mp3quran.net">MP3Quran</a>. Le son est analysé sur votre appareil, il n'est ni envoyé ni gardé.
+          <a className="underline" href="https://huggingface.co/Hisnlabs/tajweed-v2">HisnLabs Tajweed v2</a> (Apache-2.0) ; écoute plus précise : <a className="underline" href="https://huggingface.co/obadx/muaalem-fastconformer-base-v1">Quran Muaalem</a> (<a className="underline" href={`${import.meta.env.BASE_URL}models/MUAALEM-LICENSE.txt`}>QML 1.1</a>). Récitations : <a className="underline" href="https://everyayah.com">EveryAyah</a> et <a className="underline" href="https://www.mp3quran.net">MP3Quran</a>. Le son est analysé sur votre appareil, il n'est ni envoyé ni gardé.
           Le coach aide à s'entraîner ; il ne remplace pas l'oreille d'un professeur.
         </footer>
       </div>

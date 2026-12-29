@@ -201,7 +201,7 @@ export const ResultBoard: React.FC<{
         <div className="surface p-4 mt-1 text-sm space-y-3 empty:hidden">
           {state.step === 'idle' && (
             <>
-              <p>Au premier usage, votre téléphone télécharge environ 40 Mo ; mieux vaut être en Wi-Fi. Votre voix reste sur l'appareil.</p>
+              <p>Au premier usage, votre téléphone télécharge l'écoute mot à mot ; mieux vaut être en Wi-Fi. Votre voix reste sur l'appareil.</p>
               <button className="btn btn-primary" onClick={() => { if (auto) ear.start(); else onEnable(); }}><EarIcon className="w-4 h-4" />Trouver mes erreurs</button>
             </>
           )}

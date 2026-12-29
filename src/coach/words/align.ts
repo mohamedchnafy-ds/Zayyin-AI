@@ -164,6 +164,7 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
     const extraNun = count(h.slice(Math.max(0, hs - 2), he), 'ن') > count(ref.slice(Math.max(0, u.s - 2), u.e), 'ن');
     // Un madd naturel est lui-même dans l'étalon : il en faut un de plus pour le juger.
     const ratio = !'stzna'.includes(u.kind) ? undefined : u.kind !== 'n' ? vowel(u) / unit : !Number.isNaN(known) ? vowel(u) / known : natural.length <= MIN_NATURAL ? NaN : vowel(u) / unit;
+    const deaf = 'ef'.includes(u.kind) && Number.isNaN(heard.heavy[Math.min(hs, h.length - 1)]); // ce modèle n'entend pas l'emphase
     let fault: Check['fault'];
     if (ratio !== undefined) { if (ratio < ('na'.includes(u.kind) ? DROPPED : SHORT_MADD)) fault = 'short'; }
     else if (u.kind === 'e' || u.kind === 'f') {
@@ -192,7 +193,7 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
     // Un mot repris remplace sa première lecture ; deux fois la même règle dans un mot font deux remarques.
     const rank = units.filter(x => x.visit === u.visit && x.word === u.word && x.kind === u.kind).indexOf(u);
     last.set(`${u.kind}${u.word}.${rank}`, {
-      word: u.word, kind: u.kind, ok: !sound || Number.isNaN(ratio) || (fault && !sure) ? null : !fault, fault: sound && sure ? fault : undefined,
+      word: u.word, kind: u.kind, ok: !sound || deaf || Number.isNaN(ratio) || (fault && !sure) ? null : !fault, fault: sound && sure ? fault : undefined,
       letter: u.kind === 'q' ? ref[u.s - 1] : c, t: heard.times[Math.min(hs, h.length - 1)], ratio, prob: seg.length ? Math.min(...seg) : 0,
     });
   });
