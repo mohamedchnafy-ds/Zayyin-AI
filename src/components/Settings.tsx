@@ -122,7 +122,7 @@ export const Settings: React.FC<{
           Texte coranique : <a className="underline" href="https://tanzil.net">Tanzil Project</a>, édition uthmani. Pages et lignes du mushaf de Médine :{' '}
           <a className="underline" href="https://github.com/MohamadHajjRabee/quran-qcf4">quran-qcf4</a> (MIT). Repérage des règles :{' '}
           <a className="underline" href="https://github.com/cpfair/quran-tajweed">quran-tajweed</a> (CC BY 4.0). Écoute mot à mot :{' '}
-          <a className="underline" href="https://huggingface.co/Hisnlabs/tajweed-v2">HisnLabs Tajweed v2</a> (Apache-2.0). Récitations : <a className="underline" href="https://everyayah.com">EveryAyah</a>. Le son est analysé sur votre appareil, il n'est ni envoyé ni gardé.
+          <a className="underline" href="https://huggingface.co/Hisnlabs/tajweed-v2">HisnLabs Tajweed v2</a> (Apache-2.0). Récitations : <a className="underline" href="https://everyayah.com">EveryAyah</a> et <a className="underline" href="https://www.mp3quran.net">MP3Quran</a>. Le son est analysé sur votre appareil, il n'est ni envoyé ni gardé.
           Le coach aide à s'entraîner ; il ne remplace pas l'oreille d'un professeur.
         </footer>
       </div>

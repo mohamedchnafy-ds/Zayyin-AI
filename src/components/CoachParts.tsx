@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, Headphones, Pause } from 'lucide-react';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
 import type { Stat } from '../coach/feedback';
+import { playVerses } from '../coach/player';
 import { useReciter } from '../coach/reciters';
 
 /** Les cours restent dans Tajwīd Mastery. */
@@ -28,17 +29,13 @@ export const RuleCard: React.FC<{ id: string; beginner: boolean; openDrill?: (id
 
 /** Un seul verset, par le cheikh choisi. */
 export const SheikhVerse: React.FC<{ s: number; v: number; short?: boolean }> = ({ s, v, short }) => {
-  const sheikh = useReciter(), src = sheikh.url(s, v);
-  const audio = useRef<HTMLAudioElement | null>(null);
+  const sheikh = useReciter(), halt = useRef<() => void>(undefined);
   const [playing, setPlaying] = useState(false), [failed, setFailed] = useState(false);
-  useEffect(() => () => { audio.current?.pause(); audio.current = null; setPlaying(false); setFailed(false); }, [src]);
+  useEffect(() => () => { halt.current?.(); setFailed(false); }, [sheikh, s, v]);
   const toggle = () => {
-    if (playing) { audio.current?.pause(); return; }
-    const a = audio.current ?? new Audio(src);
-    audio.current = a; a.currentTime = 0; setFailed(false);
-    a.onplay = () => setPlaying(true);
-    a.onpause = a.onended = () => { if (audio.current === a) setPlaying(false); };
-    a.play().catch(() => { if (audio.current === a) { setPlaying(false); setFailed(true); } });
+    if (playing) { halt.current?.(); return; }
+    setFailed(false);
+    halt.current = playVerses(n => sheikh.clip(s, n), v, v, n => setPlaying(n !== null), () => setFailed(true));
   };
   return (
     <button className={`btn btn-secondary ${short ? '!px-3' : ''}`} onClick={toggle}>

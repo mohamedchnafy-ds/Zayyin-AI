@@ -6,7 +6,7 @@ Corriger son tajwid et embellir sa voix, en français. Lecture de Hafs, tout le 
 - **Réciter** : les erreurs se colorent sur la page pendant la récitation, puis un écran réunit le verset, la ligne de la voix et le conseil.
 - **Retrouver la récitation** : on peut réciter sans choisir la sourate, l'app trouve l'endroit et ouvre la page.
 - **Reprendre un mot** : on redit le mot raté avec ses voisins et le coach répond tout de suite.
-- **Écouter un cheikh** : Al-Husary ou Maher Al-Muaiqly, au choix dans l'engrenage (`src/coach/reciters.ts`).
+- **Écouter un cheikh** : Al-Husary, Maher Al-Muaiqly, Yasser Ad-Dossari ou Idriss Abkar, au choix dans l'engrenage (`src/coach/reciters.ts`).
 - **Exercices** : note droite, souffle, ancrage, montée douce, durées des madds et de la ghunna.
 - **Historique** : chaque mot raté est suivi jusqu'à sa correction.
 
@@ -34,4 +34,4 @@ Chaque envoi sur `main` publie le site. Dans Settings > Pages, la source doit ê
 ## Sources
 
 Texte : [Tanzil](https://tanzil.net). Pages et lignes : [quran-qcf4](https://github.com/MohamadHajjRabee/quran-qcf4) (MIT), vérifiées avec [quran-text](https://www.npmjs.com/package/@quran.ws/text) (CC BY 4.0). Règles : [quran-tajweed](https://github.com/cpfair/quran-tajweed) (CC BY 4.0).
-Modèle : [HisnLabs Tajweed v2](https://huggingface.co/Hisnlabs/tajweed-v2) (Apache-2.0). Récitations : Al-Husary et Maher Al-Muaiqly, par [EveryAyah](https://everyayah.com).
+Modèle : [HisnLabs Tajweed v2](https://huggingface.co/Hisnlabs/tajweed-v2) (Apache-2.0). Récitations : [EveryAyah](https://everyayah.com), et [MP3Quran](https://www.mp3quran.net) pour Idriss Abkar.
