@@ -5,5 +5,7 @@
   "compatibility_date": "2026-12-29",
   "assets": {
     "directory": "./dist"
-  }
+  },
+  // Demandé par « wrangler preview » : une adresse d'essai pour chaque pull request.
+  "previews": {}
 }
