@@ -1,77 +1,30 @@
+@import './design/tokens.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /*
- * Système visuel « Encre »
- * Du blanc, de l'encre, une seule famille de caractères. Trois règles :
- * les couleurs vives appartiennent aux règles de tajwid et aux erreurs ; l'or appartient à la voix
- * (ligne, mot en cours, numéros de verset) ; les groupes se séparent par l'espace et un fond, pas par des cadres.
+ * Sombre et doré : ces noms courts reprennent les variables de src/design/tokens.css.
+ * Les couleurs vives appartiennent aux règles de tajwid et aux états ; l'or, seul accent, à la voix,
+ * au mot en cours et aux numéros de verset.
  */
 :root {
-  --paper: #ffffff;
-  --card: #ffffff;
-  --ink: #11131a;
-  --muted: #656a77;
-  --line: #e7e8ec;
-  --soft: #f4f4f6;
+  --paper: var(--zy-bg);
+  --card: var(--zy-card);
+  --ink: var(--zy-text);
+  --muted: var(--zy-text-3);
+  --line: var(--zy-border);
+  --soft: var(--zy-card);
 
-  --accent: #11131a;
-  --accent-ink: #ffffff;
-  --stage: #11131a;
-  --stage-ink: #ffffff;
-  --voice: #e6c67f;
-  --raised: #ffffff;
-  --gilt: #a07a2c;
-  --gilt-soft: #f7efdc;
+  --accent: var(--zy-strong);
+  --accent-ink: var(--zy-on-strong);
+  --stage: var(--zy-card);
+  --stage-ink: var(--zy-text);
+  --voice: var(--zy-gold);
+  --gilt: var(--zy-gold);
+  --gilt-soft: var(--zy-gold-soft);
 
-  /* Catégories Tajwīd - Norme Dār al-Ma'rifah & WCAG */
-  --izhar: #2563eb;
-  --izhar-bg: #eff6ff;
-  --idgham: #15803d;
-  --idgham-bg: #dcfce7;
-  --iqlab: #7e22ce;
-  --iqlab-bg: #f3e8ff;
-  --ikhfa: #0f766e;
-  --ikhfa-bg: #ccfbf1;
-  --qalqalah: #0284c7;
-  --qalqalah-bg: #e0f2fe;
-  --tafkhim: #1d4ed8;
-  --tafkhim-bg: #dbeafe;
-  --madd-lazim: #991b1b;
-  --madd-lazim-bg: #fee2e2;
-  --madd-wajib: #dc2626;
-  --madd-wajib-bg: #fef2f2;
-  --gold: #8f6d24;
-  --gold-bg: #f5efe1;
-
-  --good: #15803d;
-  --good-bg: #dcfce7;
-  --bad: #b91c1c;
-  --bad-bg: #fee2e2;
-
-  --f-ar: "Amiri Quran", "Amiri", "Noto Naskh Arabic", serif;
-  --f-body: "Instrument Sans", "Amiri", system-ui, sans-serif;
-  --r: 22px;
-  --ease: cubic-bezier(0.32, 0.72, 0, 1);
-  color-scheme: light;
-}
-
-:root.dark {
-  --paper: #0b0c10;
-  --card: #14161b;
-  --ink: #f1f1f4;
-  --muted: #9da1ad;
-  --line: #282b33;
-  --soft: #1b1d24;
-
-  --accent: #f1f1f4;
-  --accent-ink: #0b0c10;
-  --stage: #191b22;
-  --raised: #343741;
-  --gilt: #d6b46a;
-  --gilt-soft: #262010;
-
+  /* Catégories de tajwid, éclaircies pour le fond sombre */
   --izhar: #93c5fd;
   --izhar-bg: #1e3a8a40;
   --idgham: #4ade80;
@@ -88,14 +41,18 @@
   --madd-lazim-bg: #450a0a80;
   --madd-wajib: #fca5a5;
   --madd-wajib-bg: #3f121280;
-  --gold: #d6b46a;
-  --gold-bg: #2a2516;
+  --gold: var(--zy-review);
+  --gold-bg: color-mix(in srgb, var(--zy-review) 14%, transparent);
 
-  --good: #4ade80;
-  --good-bg: #052e1660;
-  --bad: #f87171;
-  --bad-bg: #450a0a80;
+  --good: var(--zy-done);
+  --good-bg: color-mix(in srgb, var(--zy-done) 14%, transparent);
+  --bad: var(--zy-error);
+  --bad-bg: color-mix(in srgb, var(--zy-error) 14%, transparent);
 
+  --f-ar: "Amiri Quran", "Amiri", "Noto Naskh Arabic", serif;
+  --f-body: "Plus Jakarta Sans", "Amiri", system-ui, sans-serif;
+  --r: var(--zy-r-card);
+  --ease: var(--zy-spring);
   color-scheme: dark;
 }
 
@@ -114,8 +71,8 @@ html, body {
 
 @layer base {
   .font-display {
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
   h1, h2, h3 { text-wrap: balance; }
   /* Un interlettrage détacherait les lettres arabes liées */
@@ -123,12 +80,13 @@ html, body {
 }
 
 @layer components {
-  /* Un groupe : un fond, sans cadre ni ombre */
+  /* Un groupe : la profondeur vient du gris et de la bordure, jamais d'une ombre */
   .surface, .well {
     background: var(--soft);
+    border: 1px solid var(--line);
     border-radius: var(--r);
   }
-  .well { border-radius: 16px; }
+  .well { border-radius: 20px; }
 
   /* Boutons */
   .btn {
@@ -140,14 +98,14 @@ html, body {
     padding: 0 18px;
     border-radius: 999px;
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: -0.005em;
     white-space: nowrap;
-    transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.25s var(--ease);
+    transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.38s var(--ease);
   }
-  .btn:not(:disabled):active { transform: scale(0.96); }
+  .btn:not(:disabled):active { transform: scale(0.965); transition-duration: 0.09s; }
   .btn:disabled {
-    opacity: 0.3;
+    opacity: 0.35;
     cursor: not-allowed;
   }
   .btn-primary {
@@ -155,17 +113,17 @@ html, body {
     color: var(--accent-ink);
   }
   .btn-secondary {
-    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    background: var(--zy-chip);
     color: var(--ink);
   }
   .btn-ghost { color: var(--ink); }
   /* Sur la scène sombre de l'enregistrement */
   .btn-stage {
-    background: var(--stage-ink);
-    color: #11131a;
+    background: var(--zy-strong);
+    color: var(--zy-on-strong);
   }
   .btn-stage-quiet {
-    background: color-mix(in srgb, var(--stage-ink) 13%, transparent);
+    background: var(--zy-chip);
     color: var(--stage-ink);
   }
   .btn-icon {
@@ -193,18 +151,19 @@ html, body {
   @media (hover: hover) { .row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); } }
 
   .field {
-    height: 44px;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-    padding: 0 12px;
+    height: 48px;
+    border-radius: var(--zy-r-icon);
+    background: var(--zy-off);
+    padding: 0 14px;
     font-size: 16px;
     color: var(--ink);
   }
 
-  /* Petit libellé de section, en casse normale */
+  /* Étiquette de section */
   .label {
-    font-size: 13px;
-    font-weight: 600;
+    font: var(--zy-t-label);
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
     color: var(--muted);
   }
 
@@ -214,7 +173,7 @@ html, body {
     gap: 2px;
     padding: 3px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    background: var(--zy-off);
     /* Reste dans son conteneur et défile si les options débordent (mobile) */
     max-width: 100%;
     overflow-x: auto;
@@ -223,8 +182,8 @@ html, body {
   .segmented::-webkit-scrollbar { display: none; }
   .segmented > button { flex-shrink: 0; }
   .segmented > button {
-    height: 36px;
-    padding: 0 15px;
+    height: 44px;
+    padding: 0 16px;
     border-radius: 999px;
     font-size: 14px;
     font-weight: 600;
@@ -232,13 +191,12 @@ html, body {
     white-space: nowrap;
     transition: background-color 0.15s ease, color 0.15s ease;
   }
-  .segmented > button:hover {
+  .segmented > button:not([aria-pressed="true"]):hover {
     color: var(--ink);
   }
   .segmented > button[aria-pressed="true"] {
-    background: var(--raised);
-    color: var(--ink);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: var(--accent);
+    color: var(--accent-ink);
   }
 }
 
@@ -249,10 +207,10 @@ html, body {
   width: 50px;
   height: 30px;
   border-radius: 999px;
-  background: radial-gradient(circle at 15px 50%, #fff 11.5px, transparent 12px) #8a8e99;
+  background: radial-gradient(circle at 15px 50%, var(--zy-text-2) 11.5px, transparent 12px) var(--zy-switch-off);
   cursor: pointer;
 }
-.switch:checked { background: radial-gradient(circle at 35px 50%, var(--accent-ink) 11.5px, transparent 12px) var(--accent); }
+.switch:checked { background: radial-gradient(circle at 35px 50%, var(--zy-on-gold) 11.5px, transparent 12px) var(--zy-gold); }
 
 /* Texte arabe */
 .ar {
@@ -265,7 +223,7 @@ html, body {
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+::-webkit-scrollbar-thumb { background: var(--zy-track); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {

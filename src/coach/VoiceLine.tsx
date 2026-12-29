@@ -35,7 +35,7 @@ export const VoiceLine: React.FC<{ take: Take; height: number }> = ({ take, heig
       const Y = (p: number) => top + area * (0.5 - Math.max(-half, Math.min(half, p - c)) / (2 * half));
 
       if (result) {
-        cx.font = '13px "Instrument Sans", sans-serif';
+        cx.font = '13px "Plus Jakarta Sans", sans-serif';
         let free = -9;
         for (const q of result.holds) if (q.dur >= 0.6) {
           fade(0.15, () => cx.fillRect(X(q.a), top - 2, X(q.dur), h));

@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ClipboardCopy, Download, Upload } from 'lucide-react';
 import { exportBook, importBook } from '../services/storage';
-import { Modal } from './ui';
+import { Sheet } from '../design/components';
 
 /** Garder son historique, ou le faire passer de Safari à l'app posée sur l'écran d'accueil, qui a son propre stockage. */
 export const Backup: React.FC<{ onClose: () => void; onImported: () => void }> = ({ onClose, onImported }) => {
@@ -24,7 +24,7 @@ export const Backup: React.FC<{ onClose: () => void; onImported: () => void }> =
     setNote({ ok: true, text: n ? `${n} prise${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''}.` : 'Tout était déjà là.' });
   };
   return (
-    <Modal isOpen onClose={onClose} title="Mon historique" maxWidth="max-w-lg"
+    <Sheet onClose={onClose} title="Mon historique"
       subtitle="Il reste sur cet appareil. Safari et l'icône de l'écran d'accueil gardent chacun le leur : copiez-le de l'un, collez-le dans l'autre.">
       <div className="space-y-6">
         <section className="space-y-3">
@@ -37,7 +37,7 @@ export const Backup: React.FC<{ onClose: () => void; onImported: () => void }> =
         <section className="space-y-3 pt-2">
           <h3 className="font-semibold">Retrouver</h3>
           <textarea aria-label="Coller l'historique copié" placeholder="Collez ici l'historique copié" value={text} onChange={e => { setText(e.target.value); setNote(null); }}
-            className="w-full h-20 p-3 rounded-2xl bg-soft text-base text-ink placeholder:text-muted" />
+            className="w-full h-20 p-3 rounded-2xl bg-[var(--zy-off)] text-base text-ink placeholder:text-muted" />
           <div className="flex flex-wrap gap-2">
             <button className="btn btn-primary" disabled={!text.trim()} onClick={() => restore(text)}>Ajouter</button>
             <button className="btn btn-secondary" onClick={() => file.current?.click()}><Upload className="w-4 h-4" />Choisir un fichier</button>
@@ -47,6 +47,6 @@ export const Backup: React.FC<{ onClose: () => void; onImported: () => void }> =
         </section>
         <p role="status" className={`text-sm ${note ? '' : 'sr-only'} ${note?.ok ? 'text-good' : 'text-bad'}`}>{note?.text}</p>
       </div>
-    </Modal>
+    </Sheet>
   );
 };

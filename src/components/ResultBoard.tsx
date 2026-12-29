@@ -118,7 +118,7 @@ export const ResultBoard: React.FC<{
     : judged ? 'Aucune erreur entendue' : 'Règles non vérifiées';
 
   return (
-    <section aria-label="Résultat de la récitation" className="-mx-1 rounded-card bg-card overflow-hidden">
+    <section aria-label="Résultat de la récitation" className="-mx-1 overflow-hidden">
       <div className="px-1 pt-1.5 flex items-center gap-2">
         <h2 aria-live="polite" className="font-display text-[22px] shrink-0 tabular-nums">{title}</h2>
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Types d'erreurs">
@@ -141,7 +141,7 @@ export const ResultBoard: React.FC<{
             return (
               <React.Fragment key={i}>
                 <span role="button" tabIndex={0} data-word={i} aria-label={color ? `${spelled(w.word)}, à revoir, verset ${w.n}` : undefined}
-                  className={`inline-block !leading-[1.75] my-[3px] cursor-pointer rounded-md px-0.5 ${spoken === i ? 'bg-gilt-soft' : on && !color ? 'bg-soft' : ''} ${on ? 'outline outline-[1.5px] outline-ink' : ''}`}
+                  className={`inline-block !leading-[1.75] my-[3px] cursor-pointer rounded-md px-0.5 ${spoken === i ? 'bg-gilt-soft' : on && !color ? 'bg-[var(--zy-inset)]' : ''} ${on ? 'outline outline-[1.5px] outline-ink' : ''}`}
                   style={color ? tint(color) : undefined} onClick={() => touch(i)}
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); touch(i); } }}>{spelled(w.word)}{w.word.stop}</span>{' '}
                 {w.end && <span className="text-[0.62em] text-gilt">﴿{arabicNumber(w.n)}﴾ </span>}
