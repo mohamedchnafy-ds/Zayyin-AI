@@ -13,7 +13,7 @@ export const RuleCard: React.FC<{ id: string; beginner: boolean; openDrill?: (id
     <div className="space-y-2 text-[15px] leading-relaxed">
       <h3 className="font-display text-xl" style={{ color: FAMILY_COLOR[r.fam] }}>
         {r.n} <span className="font-ui-ar" lang="ar" dir="rtl">{r.ar}</span>
-        <span className="font-sans text-sm text-muted ml-2">{r.t}</span>
+        <span className="font-sans text-sm font-normal tracking-normal text-muted ml-2">{r.t}</span>
       </h3>
       {beginner && <p>{r.simple}</p>}
       <p>{r.how}</p>
@@ -48,11 +48,11 @@ export const SheikhVerse: React.FC<{ s: number; v: number; short?: boolean }> = 
 };
 
 export const Stats: React.FC<{ stats: Stat[] }> = ({ stats }) => (
-  <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8">
+  <dl className="grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-6">
     {stats.map(s => (
-      <div key={s.label} className="border-t border-line py-3.5">
+      <div key={s.label} className="min-w-0">
         <dt className="text-sm text-muted">{s.label}</dt>
-        <dd><span className="block font-display text-2xl tabular-nums">{s.value}</span><span className="text-sm text-muted">{s.note}</span></dd>
+        <dd><span className="block font-display text-2xl tabular-nums mt-0.5">{s.value}</span><span className="block text-[13px] leading-snug mt-0.5 text-muted">{s.note}</span></dd>
       </div>
     ))}
   </dl>

@@ -109,7 +109,7 @@ const SurahHistory: React.FC<{ n: number; takes: CoachTake[]; retries: CoachTake
   const [from, to] = versesOf(list[0]);
   return (
     <div className="space-y-6">
-      <button className="btn btn-ghost -ml-3" onClick={onBack}><ArrowLeft className="w-4 h-4" />Toutes les sourates</button>
+      <button className="btn btn-ghost -ml-4 !text-muted" onClick={onBack}><ArrowLeft className="w-4 h-4" />Toutes les sourates</button>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-[28px] leading-tight">{info(n).tr}</h2>
@@ -157,7 +157,7 @@ export const History: React.FC<{
     <WithText key={opened} surahs={[opened]} label={`la sourate ${info(opened).tr}`}><SurahHistory n={opened} takes={groups.get(opened)!} retries={takes.filter(t => t.kind === 'mot')} onBack={() => show(null)} openDrill={openDrill} recite={recite} /></WithText>
   );
   if (!groups.size) return (
-    <section className="surface p-6 space-y-3">
+    <section className="py-6 space-y-4 max-w-md">
       <h2 className="font-display text-2xl">Vos récitations apparaîtront ici</h2>
       <p className="text-muted">Récitez une sourate plusieurs fois : vous verrez quels mots vous avez corrigés et lesquels reprendre.</p>
       <div className="flex flex-wrap gap-2">
@@ -169,13 +169,13 @@ export const History: React.FC<{
   const last = (g: CoachTake[]) => g[g.length - 1].t;
   return (
     <div className="space-y-5">
-      <ul className="surface divide-y divide-line">
+      <ul className="surface overflow-hidden divide-y divide-line">
         {[...groups].sort((a, b) => last(b[1]) - last(a[1])).map(([n, g]) => {
           const words = track(g, n), todo = words.filter(x => !x.fixed).length, fixed = words.length - todo;
           return (
             <li key={n}>
-              <button className="w-full p-4 flex items-center justify-between gap-4 text-left" onClick={() => show(n)}>
-                <span><b className="block font-display text-[17px] font-normal">{n}. {info(n).tr}</b>
+              <button className="row justify-between" onClick={() => show(n)}>
+                <span><b className="block font-display text-[17px]">{n}. {info(n).tr}</b>
                   <span className="text-sm text-muted">{plural(g.length, 'récitation')}, {dayTime(last(g))}</span></span>
                 <span className="text-sm text-right shrink-0">
                   {todo > 0 && <span className="block text-bad">{todo} à reprendre</span>}

@@ -9,7 +9,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"Instrument Sans"', '"Amiri"', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Source Serif 4"', '"Amiri"', 'Georgia', 'serif'],
+        display: ['"Instrument Sans"', '"Amiri"', 'system-ui', '-apple-system', 'sans-serif'],
         ar: ['"Amiri Quran"', '"Amiri"', '"Noto Naskh Arabic"', 'serif'],
         'ui-ar': ['"Amiri"', '"Noto Naskh Arabic"', 'serif'],
       },
@@ -20,11 +20,15 @@ export default {
         muted: 'var(--muted)',
         line: 'var(--line)',
         soft: 'var(--soft)',
-        lapis: {
-          DEFAULT: 'var(--lapis)',
-          ink: 'var(--lapis-ink)',
-          bg: 'var(--lapis-bg)',
+        accent: {
+          DEFAULT: 'var(--accent)',
+          ink: 'var(--accent-ink)',
         },
+        stage: {
+          DEFAULT: 'var(--stage)',
+          ink: 'var(--stage-ink)',
+        },
+        voice: 'var(--voice)',
         gilt: {
           DEFAULT: 'var(--gilt)',
           soft: 'var(--gilt-soft)',
@@ -69,7 +73,8 @@ export default {
       },
       animation: {
         'fade': 'fade 0.2s ease both',
-        'enter': 'enter 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both',
+        'enter': 'enter 0.45s cubic-bezier(0.32, 0.72, 0, 1) both',
+        'page': 'fade 0.28s ease both',
         'drop': 'drop 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.2) both',
         'pop': 'pop 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.3) both',
         'paint': 'paint 0.5s ease backwards',
@@ -83,7 +88,7 @@ export default {
           to: { opacity: '1' },
         },
         enter: {
-          from: { opacity: '0', transform: 'translateY(12px)' },
+          from: { opacity: '0', transform: 'translateY(20px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
         drop: {

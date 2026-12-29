@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ArrowLeft, Minus, Plus } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import { DRILLS, Drill, PRIORITY, RULES } from '../coach/rules';
 import { fragment, pageOf, pageParts } from '../coach/text';
 import { drillFeedback, Feedback, fr, soundWarning } from '../coach/feedback';
@@ -49,8 +49,8 @@ export const VocalCoach: React.FC<Props> = ({ takes, setTakes, onBackup, dark, o
   );
   return (
     <ReciterContext value={prefs.reciter}>
-      <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-paper border-b border-line">
-        <div className="max-w-5xl mx-auto px-2 sm:px-6 h-14 flex items-center gap-1">
+      <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-paper">
+        <div className="max-w-3xl mx-auto px-2 h-14 flex items-center gap-1">
           <button className="btn btn-ghost btn-icon shrink-0" aria-label="Revenir à la page du Coran" onClick={() => go('recite')}><ArrowLeft className="w-5 h-5" /></button>
           <nav className="segmented" aria-label="Rubriques">
             {([['drills', 'Exercices'], ['history', 'Historique'], ['progress', 'Progrès']] as const).map(([id, label]) => (
@@ -59,7 +59,7 @@ export const VocalCoach: React.FC<Props> = ({ takes, setTakes, onBackup, dark, o
           </nav>
         </div>
       </header>
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-16 animate-enter">
+      <main className="max-w-3xl mx-auto px-4 pt-5 sm:pt-8 pb-16 animate-enter">
         {view === 'drills' && (drill
           ? <DrillView key={drill.id} drill={drill} prefs={prefs} setPrefs={setPrefs} save={save} onBack={() => setDrill(null)} />
           : <DrillList openDrill={openDrill} />)}
@@ -74,28 +74,30 @@ export const VocalCoach: React.FC<Props> = ({ takes, setTakes, onBackup, dark, o
 /* ---------- Morceaux communs ---------- */
 
 const Fragment: React.FC<{ drill: Drill; className?: string }> = ({ drill, className = '' }) => (
-  <p className={`ar ${className}`} dir="rtl" lang="ar">
+  <span className={`ar block ${className}`} dir="rtl" lang="ar">
     {fragment(drill.w!).map((w, i) => <React.Fragment key={i}>{i > 0 && ' '}<Arabic word={w} /></React.Fragment>)}
-  </p>
+  </span>
 );
 
 /* ---------- Exercices ---------- */
 
 const DrillList: React.FC<{ openDrill: (id: string) => void }> = ({ openDrill }) => (
-  <div className="space-y-9">
+  <div className="space-y-10">
     {([['voix', 'Embellir la voix', 'Quelques minutes par jour, sans jamais forcer.'], ['tajwid', 'Régler les durées', 'Un mot, une règle, un chronomètre à votre tempo.']] as const).map(([g, title, sub]) => (
       <section key={g}>
         <h2 className="font-display text-2xl">{title}</h2>
-        <p className="text-sm text-muted mb-4">{sub}</p>
-        <ul className="surface divide-y divide-line">
+        <p className="text-muted mt-0.5 mb-4">{sub}</p>
+        <ul className="surface overflow-hidden divide-y divide-line">
           {DRILLS.filter(d => d.g === g).map(d => (
-            <li key={d.id} className="p-4 sm:p-5 flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <h3 className="font-display text-[17px]">{d.n}</h3>
-                <p className="text-sm text-muted">{d.goal ?? RULES[d.r!].t}</p>
-                {d.w && <Fragment drill={d} className="text-2xl text-left" />}
-              </div>
-              <button className="btn btn-secondary shrink-0" aria-label={`Commencer : ${d.n}`} onClick={() => openDrill(d.id)}>Commencer</button>
+            <li key={d.id}>
+              <button className="row min-h-[76px]" aria-label={`Commencer : ${d.n}`} onClick={() => openDrill(d.id)}>
+                <span className="flex-1 min-w-0">
+                  <b className="block font-display text-[17px]">{d.n}</b>
+                  <span className="block text-sm text-muted">{d.goal ?? RULES[d.r!].t}</span>
+                </span>
+                {d.w && <Fragment drill={d} className="text-[26px] !leading-[1.7] shrink-0" />}
+                <ChevronRight className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
+              </button>
             </li>
           ))}
         </ul>
@@ -127,13 +129,13 @@ const DrillView: React.FC<{
   };
 
   return (
-    <div className="space-y-6">
-      <button className="btn btn-ghost -ml-3" onClick={onBack}><ArrowLeft className="w-4 h-4" />Tous les exercices</button>
+    <div className="space-y-7">
+      <button className="btn btn-ghost -ml-4 !text-muted" onClick={onBack}><ArrowLeft className="w-4 h-4" />Tous les exercices</button>
       <section className="space-y-3">
         <h2 className="font-display text-[28px] leading-tight">{d.n}</h2>
         {d.w ? (
           <>
-            <Fragment drill={d} className="text-[40px] text-center" />
+            <Fragment drill={d} className="text-[44px] !leading-[1.9] text-center" />
             <RuleCard id={d.r!} beginner={prefs.beginner} />
             <p className="text-sm text-muted">{d.ear ? 'Arrêtez-vous sur le dernier mot, puis réécoutez la fin au ralenti.' : 'Réglez le tempo, suivez le point qui bat, et ne récitez que ces mots.'}</p>
             <Sheikh s={d.w[0]} from={d.w[1]} to={d.w[1]} stopWhen={take.state === 'recording'} />
@@ -173,17 +175,21 @@ const UNITS: Record<string, [string, number, string]> = {
 const Spark: React.FC<{ values: number[] }> = ({ values }) => {
   if (values.length < 2) return null;
   const lo = Math.min(...values), hi = Math.max(...values);
-  const pts = values.map((v, i) => `${2 + (i / (values.length - 1)) * 196},${44 - (hi > lo ? (v - lo) / (hi - lo) : 0.5) * 40}`);
+  const Y = (v: number) => 6 + (1 - (hi > lo ? (v - lo) / (hi - lo) : 0.5)) * 36; // sur 48 px de haut
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 200},${Y(v)}`);
   return (
-    <svg viewBox="0 0 200 48" preserveAspectRatio="none" className="w-full h-12 mt-2 text-lapis" aria-hidden="true">
-      <polyline points={pts.join(' ')} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-    </svg>
+    <div className="relative h-12 mt-3 mr-1.5 text-gilt" aria-hidden="true">
+      <svg viewBox="0 0 200 48" preserveAspectRatio="none" className="w-full h-full overflow-visible">
+        <polyline points={pts.join(' ')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <span className="absolute right-0 w-2.5 h-2.5 -mr-[5px] -mt-[5px] rounded-full bg-current" style={{ top: Y(values[values.length - 1]) }} />
+    </div>
   );
 };
 
 const Progress: React.FC<{ takes: CoachTake[]; openDrill: (id: string) => void }> = ({ takes, openDrill }) => {
   if (!takes.length) return (
-    <section className="surface p-6 space-y-3">
+    <section className="py-6 space-y-4 max-w-md">
       <h2 className="font-display text-2xl">Votre première prise ouvrira ce carnet</h2>
       <p className="text-muted">Vous y suivrez votre souffle, votre stabilité et vos durées. Seuls les chiffres sont gardés, jamais votre voix.</p>
       <button className="btn btn-primary" onClick={() => openDrill('tenue')}>Commencer par la note droite</button>
@@ -204,16 +210,16 @@ const Progress: React.FC<{ takes: CoachTake[]; openDrill: (id: string) => void }
     <div className="space-y-6">
       <h2 className="font-display text-[28px] leading-tight">{takes.length} prise{takes.length > 1 ? 's' : ''} sur {days} jour{days > 1 ? 's' : ''}</h2>
       {review.length > 0 && (
-        <section className="rounded-card border-2 border-gilt p-5">
+        <section className="rounded-card bg-gilt-soft p-5">
           <h3 className="font-semibold">Règles que vous avez notées à revoir</h3>
           <p className="mt-1">{review.map(r => RULES[r].n).join(', ')}</p>
         </section>
       )}
-      <dl className="grid sm:grid-cols-2 gap-x-8">
+      <dl className="grid sm:grid-cols-2 gap-3">
         {rows.map(({ name, values, unit: [u, digits, hint] }) => (
-          <div key={name} className="border-t border-line py-3.5">
-            <dt className="text-sm text-muted">{name}</dt>
-            <dd><span className="block font-display text-2xl tabular-nums">{fr(values[values.length - 1], digits)} {u}</span>
+          <div key={name} className="surface p-5">
+            <dt className="font-medium">{name}</dt>
+            <dd><span className="block font-display text-[28px] leading-tight tabular-nums mt-1">{fr(values[values.length - 1], digits)} {u}</span>
               <span className="text-sm text-muted">{hint}, {values.length} mesure{values.length > 1 ? 's' : ''}</span><Spark values={values.slice(-20)} /></dd>
           </div>
         ))}

@@ -57,7 +57,7 @@ export const WordRetry: React.FC<{
   return (
     <Modal isOpen onClose={onClose} title="Reprendre ce mot" maxWidth="max-w-lg" subtitle={rule ? `${RULES[rule].n}, ${RULES[rule].t}` : undefined}>
       <div className="space-y-4">
-        <p className="ar text-[34px] !leading-[1.9] text-center" dir="rtl" lang="ar">
+        <p className="ar text-[34px] !leading-[1.9] pt-2 text-center" dir="rtl" lang="ar">
           {words.slice(from, to + 1).map((w, k) => (
             <React.Fragment key={k}>
               <span className={from + k === c.word ? 'rounded-lg px-1 bg-gilt-soft' : 'opacity-60'}>{from + k === c.word ? <FaultyWord word={w.word} rule={rule} /> : w.word.parts.map(p => p.t).join('')}</span>{' '}
@@ -67,12 +67,12 @@ export const WordRetry: React.FC<{
 
         <div className="min-h-[84px]" aria-live="polite">
           {recording ? (
-            <div className="rounded-xl bg-lapis text-lapis-ink p-2"><VoiceLine take={take} height={90} /></div>
+            <div className="rounded-2xl bg-stage p-3"><VoiceLine take={take} height={90} /></div>
           ) : waiting ? <p className="text-center text-muted pt-6">J'écoute…</p>
           : said?.verdict === 'ok' ? (
-            <div className="rounded-xl bg-good-bg p-4"><b className="text-good">Cette fois, c'est réussi.</b><p className="text-[15px] mt-1">Redites-le encore une ou deux fois, puis récitez le verset entier pour confirmer.</p></div>
+            <div className="rounded-2xl bg-good-bg p-4"><b className="text-good">Cette fois, c'est réussi.</b><p className="text-[15px] mt-1">Redites-le encore une ou deux fois, puis récitez le verset entier pour confirmer.</p></div>
           ) : said?.verdict === 'miss' ? (
-            <div className="rounded-xl bg-bad-bg p-4"><b className="text-bad">Pas encore.</b><p className="text-[15px] mt-1">{advice.heard} <b>{advice.fix}</b></p></div>
+            <div className="rounded-2xl bg-bad-bg p-4"><b className="text-bad">Pas encore.</b><p className="text-[15px] mt-1">{advice.heard} <b>{advice.fix}</b></p></div>
           ) : said ? (
             <div className="well p-4"><b>Je n'ai pas pu juger ce mot.</b><p className="text-[15px] mt-1">Redites tous les mots affichés, sans vous arrêter entre eux.</p></div>
           ) : last === 'failed' ? (
@@ -81,7 +81,7 @@ export const WordRetry: React.FC<{
         </div>
         {take.error && <p role="alert" className="well p-3 text-sm">{take.error}</p>}
 
-        <button className="btn btn-primary w-full !h-12 !text-base" disabled={waiting} onClick={recording ? take.stop : start}>
+        <button className="btn btn-primary w-full !h-14 !text-base" disabled={waiting} onClick={recording ? take.stop : start}>
           {recording ? <Square className="w-4 h-4 fill-current" /> : tries.length ? <RotateCcw className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           {recording ? 'Terminer' : tries.length ? 'Redire' : 'Dire ce mot'}
         </button>

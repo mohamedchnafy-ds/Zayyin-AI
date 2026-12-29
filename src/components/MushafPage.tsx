@@ -129,7 +129,7 @@ export const MushafPage: React.FC<{
       <React.Fragment key={id}>
         <span role="button" tabIndex={0} data-id={id} style={seen.style} onClick={() => onWord(w)}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onWord(w); } }}
-          className={`cursor-pointer rounded-md transition-opacity ${large ? 'inline-block' : ''} ${seen.lit ? 'bg-lapis-bg' : ''} ${seen.dim ? 'opacity-40' : ''}`}>
+          className={`cursor-pointer rounded-md transition-opacity ${large ? 'inline-block' : ''} ${seen.lit ? 'bg-gilt-soft' : ''} ${seen.dim ? 'opacity-40' : ''}`}>
           <Arabic word={w.word} plain={plain} />{w.word.stop && <span className="text-muted">{w.word.stop}</span>}
         </span>{large && w.end && ' '}{number(w, seen)}{large && ' '}
       </React.Fragment>
@@ -139,7 +139,7 @@ export const MushafPage: React.FC<{
   const font = fit ? fit.font * (large ? zoom : 1) : 0, row = !fit ? 0 : large ? font * 2.1 : fit.row;
   const title = (s: number, key: number) => (
     <h2 key={key} className="flex items-center" style={{ height: row }}>
-      <span className="w-full text-center font-ui-ar border-y border-gilt bg-gilt-soft text-gilt" style={{ height: row * 0.82, lineHeight: `${row * 0.76}px`, fontSize: font * 0.95 }}>سورة {info(s).ar}</span>
+      <span className="w-full text-center font-ui-ar rounded-xl bg-gilt-soft text-gilt" style={{ height: row * 0.82, lineHeight: `${row * 0.76}px`, fontSize: font * 0.95 }}>سورة {info(s).ar}</span>
     </h2>
   );
   const opening = (key: number) => <p key={key} className="text-center text-muted whitespace-nowrap" style={{ height: row }}>{BASMALA}</p>;
@@ -163,12 +163,12 @@ export const MushafPage: React.FC<{
         </div>
       </div>
       {fit && (large ? (
-        <div data-lines className="ar px-1.5 pb-6" dir="rtl" lang="ar" style={{ fontSize: font, lineHeight: `${row}px` }}>
+        <div key={page} data-lines className="ar animate-page px-1.5 pb-6" dir="rtl" lang="ar" style={{ fontSize: font, lineHeight: `${row}px` }}>
           {blocks.map((l, k) => ('title' in l ? title(l.title, k) : 'basmala' in l ? opening(k)
             : <p key={k} className="relative z-[1] text-justify">{l.words.map(drawn)}</p>))}
         </div>
       ) : (
-        <div data-lines className="ar pb-2" dir="rtl" lang="ar" style={{ fontSize: font, width: fit.width, lineHeight: `${row}px` }}>
+        <div key={page} data-lines className="ar animate-page pb-2" dir="rtl" lang="ar" style={{ fontSize: font, width: fit.width, lineHeight: `${row}px` }}>
           {lines.map((l, k) => ('title' in l ? title(l.title, k) : 'basmala' in l ? opening(k) : (
             <div key={k} className={`relative z-[1] flex whitespace-nowrap ${fit.short[k] ? 'justify-center' : 'justify-between'}`}
               style={{ height: row, gap: fit.short[k] ? `${page < 3 ? GAP : 0.3}em` : undefined,

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, Mic, Settings as Gear, Square, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Mic, Settings as Gear, Square, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { DRILLS, FAMILY_COLOR, PRIORITY, RULES } from '../coach/rules';
-import { info, juzOf, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
+import { info, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
 import { fr, passageFeedback, soundWarning } from '../coach/feedback';
 import { Take, useTake } from '../coach/useTake';
 import type { Check as WordCheck } from '../coach/words/align';
@@ -37,7 +37,7 @@ const LiveNote: React.FC<{ ear: EarState }> = ({ ear: { live, words, ruleOf } })
   if (!c) return plain(place && at >= 0 ? `${info(place.surah).tr}, verset ${words[at].n}` : 'Je vous écoute.');
   const rule = ruleOf(c);
   return (
-    <div className="h-14 rounded-xl bg-card text-ink px-3 flex items-center gap-3 overflow-hidden">
+    <div className="h-14 rounded-2xl bg-paper text-ink px-3 flex items-center gap-3 overflow-hidden">
       <p className="ar text-2xl !leading-[1.7] shrink-0 rounded-lg px-1" dir="rtl" lang="ar" style={missedStyle(rule)}><Arabic word={words[c.word].word} /></p>
       <p className="text-[13px] leading-tight line-clamp-3"><b>{rule && RULES[rule].n}</b> <span className="text-muted">{faults.length > 1 ? `(${faults.length} erreurs)` : ''}</span> {remark(c).heard}</p>
     </div>
@@ -142,17 +142,12 @@ export const Recite: React.FC<{
   const onWord = (w: PageWord) => { if (!busy) setPicked(w); };
   const follow = nowId ?? (!recording && sheikhAt ? wordId(surah, sheikhAt, 0) : null);
   const firstUse = !takes.some(t => t.words);
-  const gear = <button className="btn btn-ghost btn-icon !w-11 !h-11 shrink-0" aria-label="Réglages" disabled={busy} onClick={() => setSettings(true)}><Gear className="w-[22px] h-[22px]" /></button>;
   const header = (
-    <header className={`pt-[env(safe-area-inset-top)] bg-paper ${result ? 'sticky top-0 z-40 border-b border-line' : ''}`}>
-      <div className="max-w-5xl mx-auto pl-4 pr-1.5 sm:px-6 h-12 flex items-center justify-between gap-2">
-        <h1 className="min-w-0"><SurahPicker value={surah} disabled={busy} onPick={n => setPrefs(toPageEnd(n, 1))} /></h1>
-        <div className="flex items-center gap-1 shrink-0">
-          <span className="text-[13px] text-muted tabular-nums">Page {page}<span className="max-[430px]:hidden">, juz {juzOf(page)}</span></span>
-          {!result && <button className="btn btn-ghost btn-icon !w-11 !h-11 shrink-0" aria-label={prefs.zoom > 1 ? 'Voir la page entière' : 'Agrandir le texte'} onClick={() => setPrefs({ zoom: prefs.zoom > 1 ? 1 : 1.5 })}>
-            {prefs.zoom > 1 ? <ZoomOut className="w-[22px] h-[22px]" /> : <ZoomIn className="w-[22px] h-[22px]" />}</button>}
-          {gear}
-        </div>
+    <header className={`pt-[env(safe-area-inset-top)] bg-paper ${result ? 'sticky top-0 z-40' : ''}`}>
+      <div className="max-w-3xl mx-auto pl-4 pr-2 h-14 flex items-center justify-between gap-2">
+        <h1 className="flex-1 min-w-0"><SurahPicker value={surah} disabled={busy} onPick={n => setPrefs(toPageEnd(n, 1))}
+          place={`${from === to ? `Verset ${from}` : `Versets ${from} à ${to}`}, page ${page}`} /></h1>
+        <button className="btn btn-ghost btn-icon shrink-0" aria-label="Réglages" disabled={busy} onClick={() => setSettings(true)}><Gear className="w-[22px] h-[22px]" /></button>
       </div>
     </header>
   );
@@ -193,12 +188,13 @@ export const Recite: React.FC<{
         </WithText>
       </main>
       <PageDock take={take} note={direct && <LiveNote ear={ear} />}
-        caption={failed ? "Cette page n'a pas pu se charger. Vérifiez votre connexion."
-          : <>{info(surah).tr}, {from === to ? `verset ${from}` : `versets ${from} à ${to}`}{direct && firstUse && '. 40 Mo à charger, en Wi-Fi'}</>}
+        caption={failed ? "Cette page n'a pas pu se charger. Vérifiez votre connexion." : direct && firstUse ? '40 Mo à charger au premier essai, de préférence en Wi-Fi' : null}
         focus={focus} clearFocus={() => setFocus(null)}>
         <button className="btn btn-ghost !w-12 !h-12 !p-0" aria-label="Page suivante" disabled={busy || home === PAGE_COUNT} onClick={() => turn(1)}><ChevronLeft className="w-6 h-6" /></button>
         <Sheikh s={surah} from={from} to={to} stopWhen={busy} icon onVerse={setSheikhAt} />
-        <button className="btn !h-12 !px-7 !text-base bg-gilt text-white dark:text-paper" disabled={busy} onClick={() => void take.start()}><Mic className="w-5 h-5" />Réciter</button>
+        <button className="btn btn-primary !h-12 !px-7 !text-base" disabled={busy} onClick={() => void take.start()}>{take.state === 'analysing' ? 'Analyse…' : <><Mic className="w-5 h-5" />Réciter</>}</button>
+        <button className="btn btn-ghost !w-12 !h-12 !p-0" aria-label={prefs.zoom > 1 ? 'Voir la page entière' : 'Agrandir le texte'} onClick={() => setPrefs({ zoom: prefs.zoom > 1 ? 1 : 1.5 })}>
+          {prefs.zoom > 1 ? <ZoomOut className="w-5 h-5" /> : <ZoomIn className="w-5 h-5" />}</button>
         <button className="btn btn-ghost !w-12 !h-12 !p-0" aria-label="Page précédente" disabled={busy || home === 1} onClick={() => turn(-1)}><ChevronRight className="w-6 h-6" /></button>
       </PageDock>
       {dialogs}
@@ -212,18 +208,18 @@ export const Recite: React.FC<{
   return (
     <>
       {header}
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-3 pb-16 space-y-6">
+      <main className="max-w-3xl mx-auto px-4 pt-1 pb-16 space-y-6 animate-enter">
         <ResultBoard take={take} result={result} ear={ear} surahNumber={surah} change={change} auto={prefs.words} beginner={prefs.beginner}
           onEnable={() => setPrefs({ words: true })} openDrill={openDrill} save={save} />
         <Recorder take={take} dock startLabel="Réciter">
-          <button className="btn border border-lapis-ink opacity-90 text-lapis-ink" onClick={reset}><BookOpen className="w-4 h-4" />Page</button>
+          <button className="btn btn-stage-quiet !px-3.5" onClick={reset}>Page</button>
         </Recorder>
         {current && (
-          <div className="space-y-6">
+          <div className="space-y-10 pt-4">
             {warning && <p className="well p-4 text-sm">{warning}</p>}
             <h2 className="font-display text-[28px] leading-tight">{feedback.title}</h2>
-            <section className="rounded-card border-2 border-gilt p-5 space-y-3">
-              <h3 className="font-semibold">Votre priorité pour la prochaine prise</h3>
+            <section className="rounded-card bg-gilt-soft p-5 space-y-3 !mt-5">
+              <h3 className="font-display text-[17px]">Votre priorité pour la prochaine prise</h3>
               <p className="leading-relaxed">{feedback.advice}</p>
               <button className="btn btn-primary" onClick={() => openDrill(feedback.drill)}>{DRILLS.find(d => d.id === feedback.drill)!.n}</button>
             </section>
@@ -262,30 +258,30 @@ export const Recite: React.FC<{
 const PageDock: React.FC<{ take: Take; note: React.ReactNode; caption: React.ReactNode; focus: string | null; clearFocus: () => void; children: React.ReactNode }> = ({ take, note, caption, focus, clearFocus, children }) => {
   const { seconds } = take;
   if (take.state === 'recording') return (
-    <section aria-label="Enregistrement" className="bg-lapis text-lapis-ink px-3 pt-2 pb-[max(10px,env(safe-area-inset-bottom))]">
+    <section aria-label="Enregistrement" className="bg-stage text-stage-ink rounded-t-[28px] px-4 pt-3 animate-enter pb-[max(10px,env(safe-area-inset-bottom))]">
       <div className="max-w-3xl mx-auto space-y-1.5">
         {note}
         <div className="flex items-center gap-3">
           <div className="flex-1 min-w-0"><VoiceLine take={take} height={window.innerHeight >= 720 ? 72 : 52} /></div>
           <div className="text-center shrink-0">
-            <button className="btn h-11 !px-4 bg-gilt text-white dark:text-paper" onClick={take.stop}><Square className="w-4 h-4 fill-current" />Terminer</button>
-            <p className="text-xs mt-0.5 tabular-nums">{Math.floor(seconds / 60)}:{String(Math.floor(seconds % 60)).padStart(2, '0')}</p>
+            <button className="btn btn-stage !px-5" onClick={take.stop}><Square className="w-4 h-4 fill-current" />Terminer</button>
+            <p className="text-[13px] mt-1 tabular-nums opacity-70">{Math.floor(seconds / 60)}:{String(Math.floor(seconds % 60)).padStart(2, '0')}</p>
           </div>
         </div>
       </div>
     </section>
   );
   return (
-    <section aria-label="Commandes" className="relative border-t border-line px-3 pt-1.5 pb-[max(8px,env(safe-area-inset-bottom))]">
+    <section aria-label="Commandes" className="relative px-3 pt-1 pb-[max(10px,env(safe-area-inset-bottom))]">
       {focus && (
-        <button className="btn btn-secondary shadow-lg absolute -top-12 left-1/2 -translate-x-1/2 z-10" style={{ color: FAMILY_COLOR[RULES[focus].fam] }} onClick={clearFocus} aria-label={`Ne plus suivre : ${RULES[focus].n}`}>
+        <button className="btn !bg-paper shadow-[0_6px_24px_-6px_rgba(0,0,0,0.3)] absolute -top-12 left-1/2 -translate-x-1/2 z-10" style={{ color: FAMILY_COLOR[RULES[focus].fam] }} onClick={clearFocus} aria-label={`Ne plus suivre : ${RULES[focus].n}`}>
           {RULES[focus].n}<X className="w-4 h-4" />
         </button>
       )}
       {take.error
         ? <p role="alert" className="text-center text-[13px] leading-tight text-bad mb-1.5">{take.error}</p>
-        : <p aria-live="polite" className="text-center text-[13px] leading-tight text-muted mb-1.5">{take.state === 'analysing' ? 'Analyse en cours…' : caption}</p>}
-      <div className="max-w-md mx-auto flex items-center justify-between">{children}</div>
+        : <p aria-live="polite" className="text-center text-[13px] leading-tight text-muted mb-1.5 empty:hidden">{caption}</p>}
+      <div className="max-w-[400px] mx-auto flex items-center justify-between rounded-full bg-soft p-1.5">{children}</div>
     </section>
   );
 };
