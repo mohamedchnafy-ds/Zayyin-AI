@@ -93,7 +93,7 @@ export const Recite: React.FC<{
   const missed = new Map<string, WordCheck>((heard?.faults ?? []).map(c => { const w = ear.words[c.word]; return [wordId(surah, w.n, w.i), c] as const; }));
   const now = heard && ear.words[heard.at], nowId = now ? wordId(surah, now.n, now.i) : null;
 
-  // La page suit le verset récité, ou celui d'Al-Husary, quand le passage en couvre plusieurs.
+  // La page suit le verset récité, ou celui du cheikh écouté, quand le passage en couvre plusieurs.
   const [sheikhAt, setSheikhAt] = useState<number | null>(null), [reached, setReached] = useState<number | null>(null);
   useEffect(() => { setReached(null); }, [recording, key]);
   useEffect(() => { if (now) setReached(now.n); }, [now?.n, key]);
