@@ -6,6 +6,28 @@ export type TakeState = 'idle' | 'recording' | 'analysing' | 'done';
 const MAX_RECORD_SEC = 300;
 const MAX_IMPORT_SEC = 300;
 export const LIVE_STEP = 0.05;
+/** Sans le moindre son dans ces premières secondes, le micro est coupé : une pièce calme donne toujours un peu de bruit. */
+const DEAD_AFTER = 4;
+
+/** Ouvre le micro, avec le son le plus brut possible. */
+async function openMic(): Promise<MediaStream> {
+  try {
+    // Les traitements « appel téléphonique » écrasent les nuances que l'on mesure.
+    return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) {
+    if (e instanceof Error && ['OverconstrainedError', 'NotReadableError', 'AbortError'].includes(e.name)) return navigator.mediaDevices.getUserMedia({ audio: true });
+    throw e;
+  }
+}
+
+/** Dit quoi faire, et garde le nom de la panne : c'est lui qui permet de la retrouver. */
+function micError(e: unknown): string {
+  const name = e instanceof Error ? e.name : '';
+  if (!navigator.mediaDevices || typeof MediaRecorder === 'undefined') return "Le micro n'est pas accessible ici. Ouvrez cette page dans Safari ou Chrome, pas depuis une autre application.";
+  if (name === 'NotFoundError') return 'Aucun micro trouvé sur cet appareil.';
+  if (name === 'NotAllowedError') return "Le micro est refusé. Ouvrez cette page dans Safari et autorisez le micro pour ce site, puis rechargez la page.";
+  return `Le micro ne démarre pas (${name || 'panne inconnue'}). Fermez les autres applications qui l'utilisent, puis rechargez la page.`;
+}
 
 /** Une prise : micro ou fichier, analyse sur l'appareil, réécoute. Le son n'est jamais enregistré. */
 export function useTake(onResult: (r: Analysis) => void) {
@@ -83,27 +105,31 @@ export function useTake(onResult: (r: Analysis) => void) {
     const ac = new AudioContext();
     void ac.resume();
     let stream: MediaStream;
-    try {
-      // Les traitements « appel téléphonique » écrasent les nuances que l'on mesure.
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-      });
-    } catch (e) {
+    try { stream = await openMic(); } catch (e) {
       void ac.close();
-      setError(e instanceof DOMException && e.name === 'NotFoundError'
-        ? 'Aucun micro trouvé sur cet appareil.'
-        : "Le micro n'est pas autorisé. Autorisez-le dans les réglages du navigateur, ou importez un enregistrement.");
+      if (id === job.current) setError(micError(e));
       return;
     }
     if (id !== job.current) { stream.getTracks().forEach(t => t.stop()); void ac.close(); return; }
+    // Safari met le son en pause pendant la demande d'autorisation, ou quand un appel ou une autre application le prend.
+    const wake = () => { if (ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => undefined); };
+    wake(); ac.onstatechange = wake;
 
-    const an = ac.createAnalyser();
+    const an = ac.createAnalyser(), chunks: Blob[] = [];
     an.fftSize = 4096;
-    const mic = ac.createMediaStreamSource(stream);
-    mic.connect(an);
-    if (listener.current) void tapMic(ac, mic, listener.current());
-    const rec = new MediaRecorder(stream), chunks: Blob[] = [];
-    let keep = true, raf = 0, next = 0;
+    let rec: MediaRecorder;
+    try {
+      const mic = ac.createMediaStreamSource(stream);
+      mic.connect(an);
+      rec = new MediaRecorder(stream);
+      rec.start();
+      if (listener.current) void tapMic(ac, mic, listener.current());
+    } catch (e) {
+      stream.getTracks().forEach(t => t.stop()); void ac.close();
+      setError(micError(e));
+      return;
+    }
+    let keep = true, raf = 0, next = 0, mute = 0;
     const t0 = performance.now(), raw = new Float32Array(4096), y = new Float32Array(700), q = ac.sampleRate / 8000;
 
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
@@ -118,7 +144,6 @@ export function useTake(onResult: (r: Analysis) => void) {
         if (rec.state !== 'inactive') rec.stop();
       },
     };
-    rec.start();
     setState('recording');
 
     const loop = () => {
@@ -127,6 +152,13 @@ export function useTake(onResult: (r: Analysis) => void) {
       if (t >= next) {
         next = t - next > 0.5 ? t : next + LIVE_STEP;
         an.getFloatTimeDomainData(raw);
+        // Muet depuis le début, alors que l'écoute tourne. Une pause en cours de récitation ne compte pas.
+        if (raw.some(v => v !== 0)) mute = NaN; else if (ac.state === 'running') mute += LIVE_STEP;
+        if (mute > DEAD_AFTER) {
+          session.current?.stop(false); live.current = []; setState('idle');
+          setError("Le micro ne transmet aucun son. Fermez les autres applications qui l'utilisent, puis rechargez la page.");
+          return;
+        }
         let e = 0;
         for (let i = 0; i < y.length; i++) {
           const j = Math.floor(i * q); let z = 0, c = 0;
