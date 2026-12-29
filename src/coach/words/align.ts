@@ -24,7 +24,7 @@ export const SHORT_MADD = 1.85;
 /** Un madd naturel nettement plus bref que les autres a perdu sa longueur. */
 const DROPPED = 0.7;
 const LONG = 'اۥۦ', HARAKAT = 'َُِ', MIN_NATURAL = 2;
-const STOP = 2, JOIN_VERSES = 1, REPEAT = 1, BACK = 4, EXTRA = 0.5, UNREAD = 0.6, LATE = 3; // LATE : prix fixe pour commencer ou finir ailleurs qu'aux bords du passage
+const STOP = 2, JOIN_VERSES = 1, REPEAT = 1, BACK = 4, EXTRA = 0.5, UNREAD = 0.6, LATE = 3, SAME = 0.4; // LATE : prix fixe pour commencer ou finir ailleurs qu'aux bords du passage
 const WHOLE = 0.5, PART = 0.4; // part des lettres retrouvées, sur tout le passage ou sur les mots parcourus
 // Dans un long passage, quelques mots courants se retrouvent toujours : MINE est la part de ce qui a été dit qui doit venir du passage.
 // Si l'on a surtout récité autre chose après, il faut BEYOND lettres retrouvées, sans trous (SURE).
@@ -40,6 +40,8 @@ function path(words: WordForms[], verseEnd: boolean[], h: string) {
     base.push(sym.length); len.push(usable ? p.length : -1);
     if (usable) for (let i = 0; i <= p.length; i++) { sym.push(i ? p[i - 1] : ''); owner.push(w * 4 + f); }
   }
+  // Un madd ou une ghunna trop court n'est qu'une longueur perdue, pas un son manqué : c'est justement ce qu'il faut entendre.
+  const drop = Float32Array.from(sym, (c, s) => (c && c === sym[s - 1] ? SAME : 1));
   const S = sym.length, from = new Int32Array(S * (N + 1)); // -1 : même place, un son en trop ; -2 : son lu ; -3 : son omis ; ≥ 0 : saut
   let prev = new Float32Array(S).fill(Infinity), cur = new Float32Array(S);
   const verseStart = verseEnd.map((_, w) => { while (w > 0 && !verseEnd[w - 1]) w--; return w; });
@@ -58,7 +60,7 @@ function path(words: WordForms[], verseEnd: boolean[], h: string) {
       for (let w = 0; w < W; w++) for (let f = 0; f < 4; f++) {
         const n = w * 4 + f; if (len[n] < 0) continue;
         const b = base[n], end = b + len[n];
-        for (let s = b + 1; s <= end; s++) if (v[s - 1] + 1 < v[s]) { v[s] = v[s - 1] + 1; from[row + s] = -3; }
+        for (let s = b + 1; s <= end; s++) { const o = v[s - 1] + drop[s]; if (o < v[s]) { v[s] = o; from[row + s] = -3; } }
         if (f % 2 === 0) { const c = verseEnd[w] ? JOIN_VERSES : 0; jump(end, n - f + 4, c); jump(end, n - f + 5, c); }
         else for (let r = Math.min(verseStart[w], w - BACK + 1); r <= Math.min(W - 1, w + 1); r++) {
           // On reprend quelques mots plus haut, ou au début du verset.
@@ -77,9 +79,9 @@ function path(words: WordForms[], verseEnd: boolean[], h: string) {
   from.fill(-1, 0, S);
   relax(prev, 0);
   for (let j = 1; j <= N; j++) {
-    const row = j * S, c = h[j - 1];
+    const row = j * S, c = h[j - 1], more = j > 1 && c === h[j - 2] ? SAME : 1;
     for (let s = 0; s < S; s++) {
-      let v = prev[s] + (spare[s] ? EXTRA : 1), how = -1;
+      let v = prev[s] + (spare[s] ? Math.min(EXTRA, more) : more), how = -1;
       if (sym[s]) { const d = prev[s - 1] + (sym[s] === c ? 0 : 1); if (d <= v) { v = d; how = -2; } }
       cur[s] = v; from[row + s] = how;
     }
