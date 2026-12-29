@@ -1,7 +1,9 @@
+import type { ReciterId } from '../coach/reciters';
+
 const PREFS_KEY = 'zayyin_prefs_v1', OLD_PREFS = 'tajweed_coach_prefs_v1';
-/** colors : les lettres prennent la couleur de leur règle. zoom : 1 pour la page entière. */
-export interface Prefs { surah: number; from: number; to: number; beginner: boolean; beat: number; words: boolean; live: boolean; colors: boolean; zoom: number }
-const DEFAULT_PREFS: Prefs = { surah: 1, from: 1, to: 7, beginner: true, beat: 0.45, words: true, live: true, colors: true, zoom: 1 };
+/** colors : les lettres prennent la couleur de leur règle. zoom : 1 pour la page entière. reciter : le cheikh qu'on écoute. */
+export interface Prefs { surah: number; from: number; to: number; beginner: boolean; beat: number; words: boolean; live: boolean; colors: boolean; zoom: number; reciter: ReciterId }
+const DEFAULT_PREFS: Prefs = { surah: 1, from: 1, to: 7, beginner: true, beat: 0.45, words: true, live: true, colors: true, zoom: 1, reciter: 'husary' };
 export const loadPrefs = (): Prefs => {
   try {
     const mine = localStorage.getItem(PREFS_KEY);

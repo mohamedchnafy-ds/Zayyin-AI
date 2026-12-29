@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Archive, Check, ChevronRight, Dumbbell, History as HistoryIcon, TrendingUp } from 'lucide-react';
+import { RECITERS } from '../coach/reciters';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
 import { furthest, info, loadPage, PAGE_COUNT, toPageEnd, verses } from '../coach/text';
 import type { Take } from '../coach/useTake';
@@ -71,6 +72,16 @@ export const Settings: React.FC<{
           <PageJump key={page} page={page} goPage={goPage} onDone={onClose} />
         </Group>
 
+        <Group title="Cheikh à écouter">
+          <div className="divide-y divide-line" role="radiogroup" aria-label="Cheikh à écouter">
+            {RECITERS.map(r => (
+              <label key={r.id} className="flex items-center justify-between gap-4 py-3 cursor-pointer">{r.name}
+                <input type="radio" name="reciter" className="w-5 h-5 accent-[var(--lapis)]" checked={prefs.reciter === r.id} onChange={() => setPrefs({ reciter: r.id })} />
+              </label>
+            ))}
+          </div>
+        </Group>
+
         <Group title="Pendant la récitation">
           <Toggle label="Montrer mes erreurs pendant que je récite" note={firstUse ? 'Premier usage : 40 Mo à télécharger, mieux vaut être en Wi-Fi.' : undefined}
             on={prefs.words && prefs.live} set={on => setPrefs(on ? { words: true, live: true } : { live: false })} />
@@ -111,7 +122,7 @@ export const Settings: React.FC<{
           Texte coranique : <a className="underline" href="https://tanzil.net">Tanzil Project</a>, édition uthmani. Pages et lignes du mushaf de Médine :{' '}
           <a className="underline" href="https://github.com/MohamadHajjRabee/quran-qcf4">quran-qcf4</a> (MIT). Repérage des règles :{' '}
           <a className="underline" href="https://github.com/cpfair/quran-tajweed">quran-tajweed</a> (CC BY 4.0). Écoute mot à mot :{' '}
-          <a className="underline" href="https://huggingface.co/Hisnlabs/tajweed-v2">HisnLabs Tajweed v2</a> (Apache-2.0). Le son est analysé sur votre appareil, il n'est ni envoyé ni gardé.
+          <a className="underline" href="https://huggingface.co/Hisnlabs/tajweed-v2">HisnLabs Tajweed v2</a> (Apache-2.0). Récitations : <a className="underline" href="https://everyayah.com">EveryAyah</a>. Le son est analysé sur votre appareil, il n'est ni envoyé ni gardé.
           Le coach aide à s'entraîner ; il ne remplace pas l'oreille d'un professeur.
         </footer>
       </div>

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, Headphones, Pause } from 'lucide-react';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
 import type { Stat } from '../coach/feedback';
-import { husaryUrl } from '../coach/text';
+import { useReciter } from '../coach/reciters';
 
 /** Les cours restent dans Tajwīd Mastery. */
 const COURSE = 'https://mohamedchnafy-ds.github.io/tajweed/';
@@ -26,21 +26,23 @@ export const RuleCard: React.FC<{ id: string; beginner: boolean; openDrill?: (id
   );
 };
 
-export const HusaryVerse: React.FC<{ s: number; v: number; short?: boolean }> = ({ s, v, short }) => {
+/** Un seul verset, par le cheikh choisi. */
+export const SheikhVerse: React.FC<{ s: number; v: number; short?: boolean }> = ({ s, v, short }) => {
+  const sheikh = useReciter(), src = sheikh.url(s, v);
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false), [failed, setFailed] = useState(false);
-  useEffect(() => () => audio.current?.pause(), []);
+  useEffect(() => () => { audio.current?.pause(); audio.current = null; setPlaying(false); setFailed(false); }, [src]);
   const toggle = () => {
     if (playing) { audio.current?.pause(); return; }
-    const a = audio.current ?? new Audio(husaryUrl(s, v));
+    const a = audio.current ?? new Audio(src);
     audio.current = a; a.currentTime = 0; setFailed(false);
     a.onplay = () => setPlaying(true);
-    a.onpause = a.onended = () => setPlaying(false);
-    a.play().catch(() => { setPlaying(false); setFailed(true); });
+    a.onpause = a.onended = () => { if (audio.current === a) setPlaying(false); };
+    a.play().catch(() => { if (audio.current === a) { setPlaying(false); setFailed(true); } });
   };
   return (
     <button className={`btn btn-secondary ${short ? '!px-3' : ''}`} onClick={toggle}>
-      {playing ? <Pause className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}{failed ? 'Écoute indisponible' : playing ? 'Pause' : short ? 'Al-Husary' : `Al-Husary, verset ${v}`}
+      {playing ? <Pause className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}{failed ? 'Écoute indisponible' : playing ? 'Pause' : short ? sheikh.short : `${sheikh.short}, verset ${v}`}
     </button>
   );
 };

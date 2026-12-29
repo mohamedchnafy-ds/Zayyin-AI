@@ -138,7 +138,3 @@ export const fragment = ([s, v, a, b]: [number, number, number, number]) =>
   toWords(verses(s)[v - 1]).slice(a, b + 1);
 
 export const arabicNumber = (n: number) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
-
-/** Cheikh Al-Husary, comme dans le reste de l'app. */
-export const husaryUrl = (s: number, v: number) =>
-  `https://everyayah.com/data/Husary_128kbps/${String(s).padStart(3, '0')}${String(v).padStart(3, '0')}.mp3`;

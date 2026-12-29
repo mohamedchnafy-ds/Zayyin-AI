@@ -4,6 +4,7 @@ import { DRILLS, Drill, PRIORITY, RULES } from '../coach/rules';
 import { fragment, pageOf, pageParts } from '../coach/text';
 import { drillFeedback, Feedback, fr, soundWarning } from '../coach/feedback';
 import { useTake } from '../coach/useTake';
+import { ReciterContext } from '../coach/reciters';
 import { loadPrefs, Prefs, storePrefs } from '../services/prefs';
 import { saveTake } from '../services/storage';
 import { CoachTake } from '../types/tajweed';
@@ -40,12 +41,14 @@ export const VocalCoach: React.FC<Props> = ({ takes, setTakes, onBackup, dark, o
 
   // L'app s'ouvre sur la page du Coran ; tout le reste se rejoint par l'engrenage.
   if (view === 'recite') return (
-    <WithText surahs={pageParts(pageOf(prefs.surah, prefs.from)).map(p => p.s)} label={`la page ${pageOf(prefs.surah, prefs.from)}`}>
-      <Recite prefs={prefs} setPrefs={setPrefs} takes={takes} save={save} openDrill={openDrill} go={go} onBackup={onBackup} dark={dark} onTheme={onTheme} />
-    </WithText>
+    <ReciterContext value={prefs.reciter}>
+      <WithText surahs={pageParts(pageOf(prefs.surah, prefs.from)).map(p => p.s)} label={`la page ${pageOf(prefs.surah, prefs.from)}`}>
+        <Recite prefs={prefs} setPrefs={setPrefs} takes={takes} save={save} openDrill={openDrill} go={go} onBackup={onBackup} dark={dark} onTheme={onTheme} />
+      </WithText>
+    </ReciterContext>
   );
   return (
-    <>
+    <ReciterContext value={prefs.reciter}>
       <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-paper border-b border-line">
         <div className="max-w-5xl mx-auto px-2 sm:px-6 h-14 flex items-center gap-1">
           <button className="btn btn-ghost btn-icon shrink-0" aria-label="Revenir à la page du Coran" onClick={() => go('recite')}><ArrowLeft className="w-5 h-5" /></button>
@@ -64,7 +67,7 @@ export const VocalCoach: React.FC<Props> = ({ takes, setTakes, onBackup, dark, o
           recite={(n, from, to) => { setPrefs({ surah: n, from, to }); go('recite'); }} />}
         {view === 'progress' && <Progress takes={takes} openDrill={openDrill} />}
       </main>
-    </>
+    </ReciterContext>
   );
 };
 

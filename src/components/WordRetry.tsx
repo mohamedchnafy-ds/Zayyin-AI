@@ -9,7 +9,7 @@ import { around, Verdict } from '../coach/words/retry';
 import type { Ear } from '../coach/words/useReading';
 import type { CoachTake } from '../types/tajweed';
 import { FaultyWord } from './CoachHistory';
-import { HusaryVerse } from './CoachParts';
+import { SheikhVerse } from './CoachParts';
 import { Modal } from './ui';
 
 const LONGEST = 15, QUIET = 1.3, SPOKEN = 0.4; // secondes : durée maximale, silence qui termine, voix attendue avant
@@ -87,7 +87,7 @@ export const WordRetry: React.FC<{
         </button>
         {!recording && (
           <div className="flex flex-wrap gap-2">
-            <HusaryVerse s={surahNumber} v={target.n} />
+            <SheikhVerse s={surahNumber} v={target.n} />
             <button className="btn btn-secondary !px-3" onClick={() => before.play(Math.max(0, span[0] - 0.4), 1, span[1] + 0.4)}><Play className="w-4 h-4" />Avant</button>
             {take.result && <button className="btn btn-secondary !px-3" onClick={() => take.play(0)}><Play className="w-4 h-4" />Maintenant</button>}
           </div>

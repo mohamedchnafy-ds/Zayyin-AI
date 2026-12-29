@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Headphones, Mic, Pause, Play, RotateCcw, Snail, Square, Upload } from 'lucide-react';
-import { husaryUrl } from '../coach/text';
+import { useReciter } from '../coach/reciters';
 import type { Take } from '../coach/useTake';
 import { VoiceLine } from '../coach/VoiceLine';
 
@@ -50,30 +50,31 @@ export const Recorder: React.FC<{ take: Take; dock?: boolean; beat?: number; slo
   );
 };
 
-/** Écoute du Cheikh Al-Husary, verset après verset. */
+/** Écoute du cheikh choisi, verset après verset. */
 export const Sheikh: React.FC<{ s: number; from: number; to: number; stopWhen: boolean; icon?: boolean; onVerse?: (v: number | null) => void }> = ({ s, from, to, stopWhen, icon, onVerse }) => {
+  const { short, url } = useReciter();
   const audio = useRef<HTMLAudioElement | null>(null);
   const [now, setNow] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const stop = () => { audio.current?.pause(); audio.current = null; setNow(null); };
-  useEffect(() => stop, [s, from, to]);
+  useEffect(() => stop, [s, from, to, short]);
   useEffect(() => { if (stopWhen) stop(); }, [stopWhen]);
   useEffect(() => onVerse?.(now), [now]);
   const start = () => {
     const a = new Audio(); audio.current = a; setFailed(false);
-    const go = (v: number) => { setNow(v); a.src = husaryUrl(s, v); a.play().catch(() => { if (audio.current === a) { stop(); setFailed(true); } }); };
+    const go = (v: number) => { setNow(v); a.src = url(s, v); a.play().catch(() => { if (audio.current === a) { stop(); setFailed(true); } }); };
     a.onended = () => { const v = Number(a.src.slice(-7, -4)); if (v < to) go(v + 1); else stop(); };
     go(from);
   };
   if (icon) return (
-    <button className="btn btn-secondary !w-12 !h-12 !p-0" disabled={stopWhen} onClick={now ? stop : start} aria-label={now ? `Arrêter Al-Husary, verset ${now}` : failed ? 'Écoute indisponible, réessayer' : 'Écouter Al-Husary'}>
+    <button className="btn btn-secondary !w-12 !h-12 !p-0" disabled={stopWhen} onClick={now ? stop : start} aria-label={now ? `Arrêter ${short}, verset ${now}` : failed ? 'Écoute indisponible, réessayer' : `Écouter ${short}`}>
       {now ? <Pause className="w-5 h-5" /> : <Headphones className={`w-5 h-5 ${failed ? 'text-bad' : ''}`} />}
     </button>
   );
   return (
     <div className="flex flex-wrap items-center gap-3">
       <button className="btn btn-secondary" disabled={stopWhen} onClick={now ? stop : start}>
-        {now ? <Pause className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}{now ? `Verset ${now}` : 'Écouter Al-Husary'}
+        {now ? <Pause className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}{now ? `Verset ${now}` : `Écouter ${short}`}
       </button>
       {failed && <span className="text-sm text-muted">Écoute indisponible sans connexion.</span>}
     </div>

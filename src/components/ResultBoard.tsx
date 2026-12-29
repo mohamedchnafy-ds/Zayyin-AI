@@ -11,7 +11,7 @@ import type { Check } from '../coach/words/align';
 import { doubtName, isFault, isUnmeasured, KIND_ORDER, KIND_RULES, remark, shortBeats, stopMadds } from '../coach/words/remarks';
 import type { Ear } from '../coach/words/useReading';
 import { FaultyWord } from './CoachHistory';
-import { HusaryVerse, RuleCard } from './CoachParts';
+import { SheikhVerse, RuleCard } from './CoachParts';
 import { WordRetry } from './WordRetry';
 import type { Verdict } from '../coach/words/retry';
 import type { CoachTake } from '../types/tajweed';
@@ -174,7 +174,7 @@ export const ResultBoard: React.FC<{
           at={active!} total={items.length} go={choose}>
           {isFault(current) && <button className="btn btn-primary !px-3" onClick={() => { take.audio.current?.pause(); setRetrying(true); }}>{redone[active!] === 'ok' ? <Tick className="w-4 h-4" /> : <RotateCcw className="w-4 h-4" />}{redone[active!] === 'ok' ? 'Réussi seul' : 'Reprendre'}</button>}
           <button className={`btn !px-3 ${isFault(current) ? 'btn-secondary' : 'btn-primary'}`} onClick={() => { const [a, b] = momentOf(current); take.play(Math.max(0, a - 0.4), 1, b + 0.4); }}><Play className="w-4 h-4" />Moi</button>
-          <HusaryVerse s={surahNumber} v={words[current.word].n} short />
+          <SheikhVerse s={surahNumber} v={words[current.word].n} short />
           {ruleOf(current) && RULES[ruleOf(current)!].d && <button className="btn btn-secondary !px-3" onClick={() => openDrill(RULES[ruleOf(current)!].d!)}>S'exercer</button>}
           {ruleOf(current) && <button className="btn btn-secondary btn-icon shrink-0" aria-label="Voir la règle" aria-expanded={rule} onClick={() => setRule(!rule)}><BookOpen className="w-4 h-4" /></button>}
         </Detail>
@@ -192,7 +192,7 @@ export const ResultBoard: React.FC<{
           </div>
           <div className="flex gap-2">
             {plainSpan && <button className="btn btn-primary" onClick={() => take.play(Math.max(0, plainSpan.a - 0.1), 1, plainSpan.b + 0.15)}><Play className="w-4 h-4" />Moi</button>}
-            <HusaryVerse s={surahNumber} v={plain.n} short />
+            <SheikhVerse s={surahNumber} v={plain.n} short />
           </div>
         </div>
       )}

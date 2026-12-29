@@ -55,7 +55,7 @@ export function remark(c: Pick<Check, 'kind' | 'fault' | 'letter' | 'ratio' | 'g
     case 'e': return { heard: `${c.letter} semble trop léger.`, fix: "Remontez l'arrière de la langue et laissez le son emplir la bouche, sans arrondir les lèvres." };
     case 'f': return { heard: "Ce râ' semble trop lourd.", fix: "Gardez l'arrière de la langue bas : ce râ' reste fin." };
     case 'a': return { heard: "La voyelle avant l'arrêt semble avalée.", fix: 'Tenez-la au moins deux temps, puis arrêtez-vous nettement sur la dernière lettre.' };
-    case 'v': return { heard: `Je crois entendre ${VOWEL[c.got ?? '']} au lieu d'${VOWEL[c.letter]}.`, fix: 'Réécoutez la voyelle, puis comparez avec Al-Husary.' };
-    default: return { heard: `Je crois entendre ${c.got} au lieu de ${c.letter}.`, fix: 'Réécoutez la lettre, puis comparez avec Al-Husary.' };
+    case 'v': return { heard: `Je crois entendre ${VOWEL[c.got ?? '']} au lieu d'${VOWEL[c.letter]}.`, fix: 'Réécoutez la voyelle, puis comparez avec le cheikh.' };
+    default: return { heard: `Je crois entendre ${c.got} au lieu de ${c.letter}.`, fix: 'Réécoutez la lettre, puis comparez avec le cheikh.' };
   }
 }
