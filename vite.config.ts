@@ -18,8 +18,8 @@ export default defineConfig(({ command }) => ({
         short_name: 'Zayyin AI',
         description: 'Corrigez votre tajwid et embellissez votre voix (Hafs)',
         lang: 'fr',
-        theme_color: '#24366f',
-        background_color: '#f7f7f5',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

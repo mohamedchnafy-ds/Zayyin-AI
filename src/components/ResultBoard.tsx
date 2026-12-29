@@ -57,7 +57,7 @@ export const ResultBoard: React.FC<{
   const spoken = useSpokenWord(take, ear);
 
   // À l'arrivée du résultat : la première erreur est expliquée, le graphique reste entier.
-  useEffect(() => { setActive(faults.length ? 0 : null); setWord(null); setView(null); setRule(false); setRetrying(false); setRedone({}); }, [result, faults]);
+  useEffect(() => { setActive(faults.length ? 0 : null); setWord(null); setView(null); setRule(false); setRetrying(false); setRedone({}); if (faults.length) reveal(faults[0].word); }, [result, faults]);
 
   const colorOf = (c: Check) => { const id = ruleOf(c); return isFault(c) && id ? FAMILY_COLOR[RULES[id].fam] : DOUBT; };
   const nameOf = (c: Check) => { const id = ruleOf(c); return id ? RULES[id].n : doubtName(c); };
@@ -118,9 +118,9 @@ export const ResultBoard: React.FC<{
     : judged ? 'Aucune erreur entendue' : 'Règles non vérifiées';
 
   return (
-    <section aria-label="Résultat de la récitation" className="surface overflow-hidden">
-      <div className="px-3 pt-2.5 flex items-center gap-2">
-        <h2 aria-live="polite" className="font-display text-xl shrink-0 tabular-nums">{title}</h2>
+    <section aria-label="Résultat de la récitation" className="-mx-1 rounded-card bg-card overflow-hidden">
+      <div className="px-1 pt-1.5 flex items-center gap-2">
+        <h2 aria-live="polite" className="font-display text-[22px] shrink-0 tabular-nums">{title}</h2>
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Types d'erreurs">
           {types.map(({ f, at }) => (
             <button key={f} className="h-8 px-2.5 rounded-full text-[13px] font-semibold shrink-0" style={{ ...tint(FAMILY_COLOR[f]), boxShadow: undefined }}
@@ -132,8 +132,8 @@ export const ResultBoard: React.FC<{
         {change && change.fixed.length > 0 && <span className="ml-auto text-[13px] font-semibold text-good shrink-0">{change.fixed.length} corrigée{change.fixed.length > 1 ? 's' : ''}</span>}
       </div>
 
-      {ear.twin && <p className="px-3 pt-1 text-[13px] text-muted">Ces mots existent à plusieurs endroits du Coran. Pour un autre endroit, ouvrez sa page avant de réciter.</p>}
-      <div ref={text} className="relative overflow-y-auto px-3 pb-2 text-center" style={{ maxHeight: `clamp(118px, calc(100svh - ${chart + 400}px), 40svh)` }}>
+      {ear.twin && <p className="px-1 pt-1 text-[13px] text-muted">Ces mots existent à plusieurs endroits du Coran. Pour un autre endroit, ouvrez sa page avant de réciter.</p>}
+      <div ref={text} className="relative overflow-y-auto px-1 pb-2 text-center" style={{ maxHeight: `clamp(118px, calc(100svh - ${chart + 400}px), 40svh)` }}>
         <p className={`ar ${size} !leading-[1.75]`} dir="rtl" lang="ar">
           {words.map((w, i) => {
             if (!ear.recited(w)) return null;
@@ -141,7 +141,7 @@ export const ResultBoard: React.FC<{
             return (
               <React.Fragment key={i}>
                 <span role="button" tabIndex={0} data-word={i} aria-label={color ? `${spelled(w.word)}, à revoir, verset ${w.n}` : undefined}
-                  className={`inline-block !leading-[1.75] my-[3px] cursor-pointer rounded-md px-0.5 ${spoken === i ? 'bg-gilt-soft' : on && !color ? 'bg-soft' : ''} ${on ? 'outline outline-2 outline-ink' : ''}`}
+                  className={`inline-block !leading-[1.75] my-[3px] cursor-pointer rounded-md px-0.5 ${spoken === i ? 'bg-gilt-soft' : on && !color ? 'bg-soft' : ''} ${on ? 'outline outline-[1.5px] outline-ink' : ''}`}
                   style={color ? tint(color) : undefined} onClick={() => touch(i)}
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); touch(i); } }}>{spelled(w.word)}{w.word.stop}</span>{' '}
                 {w.end && <span className="text-[0.62em] text-gilt">﴿{arabicNumber(w.n)}﴾ </span>}
@@ -151,7 +151,7 @@ export const ResultBoard: React.FC<{
         </p>
       </div>
 
-      <div className="px-3 pt-1 border-t border-line">
+      <div className="px-1 pt-1">
         <VoiceChart take={take} result={result} pins={pins} words={chartWords} beats={beats} height={chart}
           active={active === null ? null : order.findIndex(o => o.i === active)} onPin={k => choose(order[k].i)} focus={focus} view={view} setView={setView} />
         <div className="flex items-center gap-2 min-h-[40px]">
@@ -181,10 +181,10 @@ export const ResultBoard: React.FC<{
       )}
       {current && retrying && <WordRetry key={active} c={current} ear={ear} surahNumber={surahNumber} before={take} span={momentOf(current)} save={save}
         onClose={() => setRetrying(false)} onVerdict={v => setRedone(r => ({ ...r, [active!]: v }))} />}
-      {current && rule && ruleOf(current) && <div className="px-3 pb-4"><RuleCard id={ruleOf(current)!} beginner={beginner} /></div>}
+      {current && rule && ruleOf(current) && <div className="surface p-4 mt-2"><RuleCard id={ruleOf(current)!} beginner={beginner} /></div>}
 
       {plain && (
-        <div className="border-t border-line p-3 space-y-2">
+        <div className="surface p-4 mt-1 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <p className="text-sm leading-relaxed"><b>{!known ? 'Règles de ce mot' : ear.heardWords.has(word!) ? 'Rien à signaler sur ce mot' : "Je n'ai pas reconnu ce mot"}</b>
               <span className="block text-muted">{plain.word.rules.map(r => RULES[r].n).join(', ') || 'Aucune règle particulière'}</span></p>
@@ -198,7 +198,7 @@ export const ResultBoard: React.FC<{
       )}
 
       {!current && !plain && (
-        <div className="border-t border-line p-3 text-sm space-y-2 empty:hidden">
+        <div className="surface p-4 mt-1 text-sm space-y-3 empty:hidden">
           {state.step === 'idle' && (
             <>
               <p>Au premier usage, votre téléphone télécharge environ 40 Mo ; mieux vaut être en Wi-Fi. Votre voix reste sur l'appareil.</p>
@@ -231,7 +231,7 @@ const Detail: React.FC<React.PropsWithChildren<{
 }>> = ({ c, name, color, place, word, at, total, go, children }) => {
   const { heard, fix } = remark(c), sure = isFault(c);
   return (
-    <div className="border-t-2 p-3 space-y-2" style={{ borderColor: color }}>
+    <div className="rounded-card mt-1 p-3.5 space-y-2" style={{ background: `color-mix(in srgb, ${color} 8%, transparent)` }}>
       <div className="flex items-center gap-2">
         <h3 className="font-semibold leading-tight" style={{ color }}>{name}<span className="block text-[13px] font-normal text-muted">{sure ? '' : 'à vérifier, '}{place}</span></h3>
         <span className="ar text-[28px] !leading-[1.5] ml-auto" dir="rtl" lang="ar">{word}</span>

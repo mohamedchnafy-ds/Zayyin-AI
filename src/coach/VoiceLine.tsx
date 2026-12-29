@@ -67,7 +67,7 @@ export const VoiceLine: React.FC<{ take: Take; height: number }> = ({ take, heig
       ref={ref}
       role="img"
       aria-label="Ligne de votre voix : la hauteur au fil du temps"
-      className={`block w-full text-lapis-ink border-gilt ${result ? 'cursor-pointer' : ''}`}
+      className={`block w-full text-voice border-stage-ink ${result ? 'cursor-pointer' : ''}`}
       style={{ height }}
       onClick={e => {
         if (!result) return;

@@ -99,7 +99,7 @@ export const VoiceChart: React.FC<{
   return (
     <div ref={box} className="relative select-none" style={{ height }}>
       {w > 0 && (
-        <svg width={w} height={height} role="img" className={`block text-lapis ${view ? 'cursor-grab' : 'cursor-pointer'}`} style={{ touchAction: 'pan-y' }}
+        <svg width={w} height={height} role="img" className={`block text-ink ${view ? 'cursor-grab' : 'cursor-pointer'}`} style={{ touchAction: 'pan-y' }}
           aria-label={`Votre voix au fil du temps, du grave en bas à l'aigu en haut. ${pins.length} endroit${pins.length > 1 ? 's' : ''} à revoir.`}
           onPointerDown={e => { drag.current = { x: e.clientX, view, moved: false }; }}
           onPointerMove={e => {
@@ -124,7 +124,7 @@ export const VoiceChart: React.FC<{
             <text x="2" y={TOP + area}>grave</text>
             {!Number.isNaN(start) && <text x={w - 2} y={TOP + 8} textAnchor="end">┄ note de départ</text>}
           </g>
-          <path d={line(a, b)} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+          <path d={line(a, b)} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           {pins.map((p, i) => seen(p.span) && <path key={i} d={line(Math.max(a, p.span[0]), Math.min(b, p.span[1]))} fill="none" stroke={p.color} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />)}
           <g fontSize="12" fontWeight="600" textAnchor="middle" className="font-sans" stroke="var(--card)" strokeWidth="4" paintOrder="stroke">
             {beatLabels.map(({ x, item }) => <text key={item.t} x={x} y={TOP + area - 12} fill={item.color ?? 'var(--ink)'}>{item.text}</text>)}
@@ -142,7 +142,7 @@ export const VoiceChart: React.FC<{
             const l = Math.max(0, X(p.a)), r = Math.min(w, X(p.b)), wide = r - l, text = `${fr(p.dur)} s`;
             return (
               <g key={p.a}>
-                <rect x={l + 1} width={Math.max(2, wide - 2)} y={height - 16} height="16" rx="5" fill="var(--lapis-bg)" />
+                <rect x={l + 1} width={Math.max(2, wide - 2)} y={height - 16} height="16" rx="5" fill="var(--gilt-soft)" />
                 {wide > 38 && <text x={(l + r) / 2} y={height - 4} textAnchor="middle" fontSize="11" fill="var(--ink)">{wide > 86 ? `souffle ${text}` : text}</text>}
               </g>
             );
