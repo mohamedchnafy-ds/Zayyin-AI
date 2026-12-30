@@ -21,8 +21,12 @@ export interface Reading { checks: Check[]; heardWords: number[]; said: Said[]; 
 const MIN_PROB = 0.3;
 /** Un madd allongé dure au moins deux madds naturels du même récitateur ; en dessous de ce rapport, il est trop court. */
 export const SHORT_MADD = 1.85;
-/** Un madd naturel nettement plus bref que les autres a perdu sa longueur. */
-const DROPPED = 0.7;
+/** Un madd naturel deux fois plus bref que les autres a perdu sa longueur. Plus haut, c'est le pas du modèle (40 ms) et l'élan de la phrase que l'on mesure : à 0,7, des récitateurs confirmés et une quarantaine d'élèves sur 159 étaient repris à tort. */
+const DROPPED = 0.5;
+/** Voyelle avalée avant l'arrêt. */
+const SWALLOWED = 0.7;
+/** Une ghunna dure deux temps, comme un madd naturel : chez qui récite vite, elle est brève sans être trop courte. */
+const NASAL = 1;
 const LONG = 'اۥۦ', HARAKAT = 'َُِ', MIN_NATURAL = 2;
 const STOP = 2, JOIN_VERSES = 1, REPEAT = 1, BACK = 4, EXTRA = 0.5, UNREAD = 0.6, LATE = 3, SAME = 0.4; // LATE : prix fixe pour commencer ou finir ailleurs qu'aux bords du passage
 const WHOLE = 0.5, PART = 0.4; // part des lettres retrouvées, sur tout le passage ou sur les mots parcourus
@@ -133,12 +137,13 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
   const clear = visits.map(v => v.hit >= Math.max(1, v.core * 0.5));
   const lastOfBreath = (v: number) => visits[v].form % 2 === 1;
   const count = (t: string, c: string) => t.split(c).length - 1;
-  const run = (a: number, z: number, c: string) => {
+  const stretch = (a: number, z: number, c: string) => {
     let k = Math.max(0, a); while (k < z && h[k] !== c) k++;
-    if (k >= Math.min(z, h.length)) return 0;
+    if (k >= Math.min(z, h.length)) return [0, 0];
     let s = k, e = k; while (s > 0 && h[s - 1] === c) s--; while (e < h.length && h[e] === c) e++;
-    return e - s;
+    return [s, e];
   };
+  const run = (a: number, z: number, c: string) => { const [s, e] = stretch(a, z, c); return e - s; };
   /** Durée d'une voyelle, de son attaque au son suivant ; NaN si elle ne s'entend pas ou si rien ne la suit. */
   const vowel = (u: (typeof units)[number]) => {
     const c = ref[u.s], from = Math.max(0, b[u.s] - 1), to = Math.min(h.length, b[u.e] + 1);
@@ -157,6 +162,12 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
   // Seul, on récite souvent plus lentement : si ce passage a son propre madd naturel, c'est le plus long des deux qui sert.
   const unit = Number.isNaN(known) ? own : Math.max(known, middle || 0);
 
+  /** Il manque un seul son à cette ghunna, mais elle dure bien deux temps au rythme de ce récitateur. */
+  const held = (a: number, z: number, c: string, golden: number) => {
+    const [s, e] = stretch(a, z, c);
+    return e - s === golden - 1 && e < h.length && heard.times[e] - heard.times[s] >= NASAL * unit;
+  };
+
   const last = new Map<string, Check>();
   units.forEach(u => {
     const hs = b[u.s], he = b[u.e], c = ref[u.s], golden = u.e - u.s;
@@ -164,8 +175,9 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
     const extraNun = count(h.slice(Math.max(0, hs - 2), he), 'ن') > count(ref.slice(Math.max(0, u.s - 2), u.e), 'ن');
     // Un madd naturel est lui-même dans l'étalon : il en faut un de plus pour le juger.
     const ratio = !'stzna'.includes(u.kind) ? undefined : u.kind !== 'n' ? vowel(u) / unit : !Number.isNaN(known) ? vowel(u) / known : natural.length <= MIN_NATURAL ? NaN : vowel(u) / unit;
+    const deaf = 'ef'.includes(u.kind) && Number.isNaN(heard.heavy[Math.min(hs, h.length - 1)]); // ce modèle n'entend pas l'emphase
     let fault: Check['fault'];
-    if (ratio !== undefined) { if (ratio < ('na'.includes(u.kind) ? DROPPED : SHORT_MADD)) fault = 'short'; }
+    if (ratio !== undefined) { if (ratio < (u.kind === 'n' ? DROPPED : u.kind === 'a' ? SWALLOWED : SHORT_MADD)) fault = 'short'; }
     else if (u.kind === 'e' || u.kind === 'f') {
       // On ne doute que si le modèle entend nettement le contraire, et rien de ce qui était attendu.
       if (h[hs] === c) {
@@ -184,7 +196,7 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
       if (!n && h.slice(hs, he + 1).includes('ن')) fault = 'clear'; else if (n && n < golden - 1) fault = 'short';
     } else {
       if (u.kind === 'd' && c !== 'ن' && extraNun) fault = 'clear';
-      else if (run(hs - 1, he + 1, c) < golden) fault = 'short';
+      else if (run(hs - 1, he + 1, c) < golden && !held(hs - 1, he + 1, c, golden)) fault = 'short';
     }
     const seg = heard.probs.slice(Math.max(0, hs - 1), he + 1), sure = seg.length > 0 && Math.min(...seg) >= MIN_PROB;
     // L'idghâm se joue entre deux mots : les deux doivent avoir été reconnus.
@@ -192,7 +204,7 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
     // Un mot repris remplace sa première lecture ; deux fois la même règle dans un mot font deux remarques.
     const rank = units.filter(x => x.visit === u.visit && x.word === u.word && x.kind === u.kind).indexOf(u);
     last.set(`${u.kind}${u.word}.${rank}`, {
-      word: u.word, kind: u.kind, ok: !sound || Number.isNaN(ratio) || (fault && !sure) ? null : !fault, fault: sound && sure ? fault : undefined,
+      word: u.word, kind: u.kind, ok: !sound || deaf || Number.isNaN(ratio) || (fault && !sure) ? null : !fault, fault: sound && sure ? fault : undefined,
       letter: u.kind === 'q' ? ref[u.s - 1] : c, t: heard.times[Math.min(hs, h.length - 1)], ratio, prob: seg.length ? Math.min(...seg) : 0,
     });
   });

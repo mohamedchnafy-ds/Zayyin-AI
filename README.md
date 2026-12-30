@@ -13,6 +13,12 @@ Corriger son tajwid et embellir sa voix, en français. Lecture de Hafs, tout le 
 
 Le son est analysé sur l'appareil. Il n'est ni envoyé ni gardé. Le coach peut se tromper : il ne remplace pas un professeur.
 
+## Avertissement
+
+Cet Enseignant du Coran est un modèle d'intelligence artificielle qui peut commettre des erreurs. Il n'est destiné qu'à l'assistance et ne doit pas être considéré comme fiable. Il ne remplace pas un enseignant compétent et dûment autorisé, car le Coran n'est reçu que par transmission orale (mushafahah).
+
+هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.
+
 ## Développer
 
 ```bash
@@ -35,4 +41,4 @@ Chaque envoi sur `main` publie le site. Dans Settings > Pages, la source doit ê
 ## Sources
 
 Texte : [Tanzil](https://tanzil.net). Pages et lignes : [quran-qcf4](https://github.com/MohamadHajjRabee/quran-qcf4) (MIT), vérifiées avec [quran-text](https://www.npmjs.com/package/@quran.ws/text) (CC BY 4.0). Règles : [quran-tajweed](https://github.com/cpfair/quran-tajweed) (CC BY 4.0).
-Modèle : [HisnLabs Tajweed v2](https://huggingface.co/Hisnlabs/tajweed-v2) (Apache-2.0). Récitations : [EveryAyah](https://everyayah.com), et [MP3Quran](https://www.mp3quran.net) pour Idriss Abkar.
+Modèle : [HisnLabs Tajweed v2](https://huggingface.co/Hisnlabs/tajweed-v2) (Apache-2.0) ; au choix, [Quran Muaalem léger](https://huggingface.co/obadx/muaalem-fastconformer-base-v1) (QML 1.1). Récitations : [EveryAyah](https://everyayah.com), et [MP3Quran](https://www.mp3quran.net) pour Idriss Abkar.

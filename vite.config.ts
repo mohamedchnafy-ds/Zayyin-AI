@@ -34,11 +34,11 @@ export default defineConfig(({ command }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         runtimeCaching: [
-          // L'écoute mot à mot pèse environ 40 Mo : gardée après le premier usage, jamais téléchargée d'avance.
+          // L'écoute mot à mot pèse environ 40 Mo : l'app la télécharge dès qu'on ouvre le Coran, puis la garde.
           {
             urlPattern: /\.(?:onnx|wasm)$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'zayyin-ecoute', expiration: { maxEntries: 4 }, cacheableResponse: { statuses: [200] } },
+            options: { cacheName: 'zayyin-ecoute', expiration: { maxEntries: 10 }, cacheableResponse: { statuses: [200] } },
           },
           // Le texte et la prononciation d'une sourate sont gardés dès qu'on l'ouvre, et l'index qui retrouve l'endroit récité.
           {

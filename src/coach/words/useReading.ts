@@ -16,13 +16,13 @@ export interface PassageVerse { n: number; words: Word[] }
 export interface PassageWord { n: number; i: number; word: Word; end: boolean }
 
 /** L'écoute mot à mot d'une prise, prête à afficher. */
-export function useReading({ take, surahNumber, verses, auto, direct, onHeard, onPlace }: {
-  take: Take; surahNumber: number; verses: PassageVerse[]; auto: boolean; direct: boolean; /** Les versets entendus, premier et dernier : on peut ne réciter qu'une partie du passage. */
+export function useReading({ take, surahNumber, verses, auto, direct, precise, onHeard, onPlace }: {
+  take: Take; surahNumber: number; verses: PassageVerse[]; auto: boolean; direct: boolean; precise: boolean; /** Les versets entendus, premier et dernier : on peut ne réciter qu'une partie du passage. */
   onHeard: (w: TakeWords, verses: [number, number]) => void;
   /** La récitation est ailleurs : aller à ce passage, sans arrêter la prise. Faux si son texte n'a pas pu se charger. */
   onPlace: (p: Place) => Promise<boolean>;
 }) {
-  const { state: heardState, listen, ask, reset, live: heardLive, open, close } = useWords();
+  const { state: heardState, listen, ask, reset, live: heardLive, open, close, warm } = useWords(precise, auto);
   const words = useMemo<PassageWord[]>(() => verses.flatMap(v => v.words.map((w, i) => ({ n: v.n, i, word: w, end: i === v.words.length - 1 }))), [verses]);
   // Une écoute qui a trouvé la récitation ailleurs ne vaut qu'une fois l'écran arrivé à ce passage.
   const [unreachable, setUnreachable] = useState(false);
@@ -81,7 +81,7 @@ export function useReading({ take, surahNumber, verses, auto, direct, onHeard, o
     return {
       /** Ce mot est dans un verset récité ; vrai partout tant que rien n'est reconnu. */
       recited: (w: PassageWord) => !at.length || (w.n >= first && w.n <= last),
-      state, live, start: () => latest.current(), words, twin: state.step === 'done' && !!state.twin,
+      warm, state, live, start: () => latest.current(), words, twin: state.step === 'done' && !!state.twin,
       retry: (c: Check, samples: Float32Array, phrases: Phrase[]) => latestRetry.current(c, samples, phrases), known, unrecognised: !!reading && !known, heardText: reading?.text ?? '', checks, said,
       faults: checks.filter(isFault).sort(inTime), doubts: checks.filter(isDoubt).sort(inTime),
       heardWords: new Set(known ? reading.heardWords : []),
@@ -92,6 +92,6 @@ export function useReading({ take, surahNumber, verses, auto, direct, onHeard, o
         return near === undefined ? all[all.length - 1] : all.sort((x, y) => Math.abs((x.a + x.b) / 2 - near) - Math.abs((y.a + y.b) / 2 - near))[0];
       },
     };
-  }, [state, live, words, known, reading, phrases]);
+  }, [warm, state, live, words, known, reading, phrases]);
 }
 export type Ear = ReturnType<typeof useReading>;

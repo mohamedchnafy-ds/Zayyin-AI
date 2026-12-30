@@ -8,9 +8,10 @@ import type { Check as WordCheck } from '../coach/words/align';
 import type { Place } from '../coach/words/find';
 import { remark } from '../coach/words/remarks';
 import { Ear as EarState, useReading } from '../coach/words/useReading';
+import type { WarmState } from '../coach/words/useWords';
 import { changeSince } from '../coach/history';
 import { VoiceLine } from '../coach/VoiceLine';
-import type { Prefs } from '../services/prefs';
+import { LIGHT_MB, PRECISE_MB, type Prefs } from '../services/prefs';
 import type { CoachTake } from '../types/tajweed';
 import { SinceLast } from './CoachHistory';
 import { RuleCard, SelfCheck, Stats } from './CoachParts';
@@ -41,6 +42,16 @@ const LiveNote: React.FC<{ ear: EarState }> = ({ ear: { live, words, ruleOf } })
       <p className="text-[13px] leading-tight line-clamp-3"><b>{rule && RULES[rule].n}</b> <span className="text-muted">{faults.length > 1 ? `(${faults.length} erreurs)` : ''}</span> {remark(c).heard}</p>
     </div>
   );
+};
+
+/** Sous la page, avant la prise : où en est le modèle. Déjà gardé sur le téléphone, il est prêt trop vite pour qu'on en parle. */
+const useWarmNote = (warm: WarmState, mb: number): string | null => {
+  const loading = typeof warm === 'number', [slow, setSlow] = useState(false), [told, setTold] = useState(false);
+  useEffect(() => { if (!loading) return; const t = setTimeout(() => setSlow(true), 1500); return () => clearTimeout(t); }, [loading]);
+  useEffect(() => { if (warm !== 'ready' || !slow) return; setSlow(false); setTold(true); const t = setTimeout(() => setTold(false), 5000); return () => { clearTimeout(t); setTold(false); }; }, [warm]);
+  if (loading && slow) return warm < 1 ? `Je télécharge l'écoute : ${Math.floor(warm * 100)} % de ${mb} Mo, une seule fois. Vous pouvez déjà réciter.` : "L'écoute est presque prête.";
+  if (warm === 'failed') return "L'écoute n'a pas pu se télécharger. Je réessaierai quand vous réciterez.";
+  return told ? "L'écoute est prête." : null;
 };
 
 export const Recite: React.FC<{
@@ -85,7 +96,7 @@ export const Recite: React.FC<{
   }, [verses]);
   const direct = prefs.words && prefs.live;
   const ear = useReading({
-    take, surahNumber: surah, verses, auto: prefs.words, direct, onPlace,
+    take, surahNumber: surah, verses, auto: prefs.words, direct, precise: prefs.precise, onPlace,
     onHeard: (w, [a, b]) => { if (latest.current) update({ ...latest.current, passage: `${surah}:${a}-${b}`, words: w }); },
   });
 
@@ -146,7 +157,7 @@ export const Recite: React.FC<{
   };
   const onWord = (w: PageWord) => { if (!busy) setPicked(w); };
   const follow = nowId ?? (!recording && sheikhAt ? wordId(surah, sheikhAt, 0) : null);
-  const firstUse = !takes.some(t => t.words);
+  const firstUse = !takes.some(t => t.words), size = prefs.precise ? PRECISE_MB : LIGHT_MB, warmNote = useWarmNote(ear.warm, size);
   const header = (
     <header className={`zy-band ${result ? 'sticky top-0 z-[19]' : ''}`}>
       <div>
@@ -194,7 +205,7 @@ export const Recite: React.FC<{
         </WithText>
       </main>
       <PageDock take={take} note={direct && <LiveNote ear={ear} />}
-        caption={failed ? "Cette page n'a pas pu se charger. Vérifiez votre connexion." : direct && firstUse ? '40 Mo à charger au premier essai, de préférence en Wi-Fi' : null}
+        caption={failed ? "Cette page n'a pas pu se charger. Vérifiez votre connexion." : warmNote ?? (direct && firstUse && ear.warm === null ? `${size} Mo à charger au premier essai, de préférence en Wi-Fi` : null)}
         focus={focus} clearFocus={() => setFocus(null)}>
         <button className="btn btn-ghost !w-12 !h-12 !p-0" aria-label="Page suivante" disabled={busy || home === PAGE_COUNT} onClick={() => turn(1)}><ChevronLeft className="w-6 h-6" /></button>
         <Sheikh s={surah} from={from} to={to} stopWhen={busy} icon onVerse={setSheikhAt} />
