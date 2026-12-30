@@ -8,15 +8,15 @@ import { useReciter } from '../coach/reciters';
 /** Les cours restent dans Tajwīd Mastery. */
 const COURSE = 'https://mohamedchnafy-ds.github.io/tajweed/';
 
-export const RuleCard: React.FC<{ id: string; beginner: boolean; openDrill?: (id: string) => void }> = ({ id, beginner, openDrill }) => {
+export const RuleCard: React.FC<{ id: string; beginner: boolean; /** Le nom et la définition sont déjà à l'écran. */ bare?: boolean; openDrill?: (id: string) => void }> = ({ id, beginner, bare, openDrill }) => {
   const r = RULES[id];
   return (
     <div className="space-y-2 text-[15px] leading-relaxed">
-      <h3 className="font-display text-xl" style={{ color: FAMILY_COLOR[r.fam] }}>
+      {!bare && <h3 className="font-display text-xl" style={{ color: FAMILY_COLOR[r.fam] }}>
         {r.n} <span className="font-ui-ar" lang="ar" dir="rtl">{r.ar}</span>
         <span className="font-sans text-sm font-normal tracking-normal text-muted ml-2">{r.t}</span>
-      </h3>
-      {beginner && <p>{r.simple}</p>}
+      </h3>}
+      {beginner && !bare && <p>{r.simple}</p>}
       <p>{r.how}</p>
       <p className="text-muted">À éviter : {r.err[0].toLowerCase() + r.err.slice(1)}</p>
       <div className="flex flex-wrap gap-2 pt-1">

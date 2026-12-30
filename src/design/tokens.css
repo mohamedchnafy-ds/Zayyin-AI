@@ -17,6 +17,8 @@
   --zy-hero: linear-gradient(155deg, #303030 0%, #121212 90%);
   --zy-bar: rgba(24, 24, 24, 0.8);
   --zy-veil: rgba(0, 0, 0, 0.6);
+  --zy-glass: rgba(26, 26, 26, 0.62);
+  --zy-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -12px 24px -14px rgba(255, 255, 255, 0.14);
 
   /* Textes */
   --zy-text: #ffffff;

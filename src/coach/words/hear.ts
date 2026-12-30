@@ -8,6 +8,20 @@ const JOINED = 20, LONGEST = 26; // secondes ; le modèle s'arrête à 30
 /** Symboles du modèle, dans l'ordre de son config.json. 0 est le blanc. */
 export const SYMBOLS = 'ءبتثجحخدذرزسشصضطظعغفقكلمنهويا' + 'ۦۥَُِ۪ـٲڇں۾ؙۜ';
 
+const TENUES: Record<string, string> = { 'ۥ': 'و', 'ۦ': 'ي', 'ٲ': 'ا', 'ں': 'ن', '۾': 'م' }, HELD = 'اۥۦٲں۾', SILENT = 'ڇـؙ۪ۜ', VOWELS = '\u064e\u064f\u0650';
+/** L'écriture du modèle, lisible : une lettre tenue n'est écrite qu'une fois, une lettre doublée prend sa chadda. Rien n'est corrigé. */
+export function legible(text: string): string {
+  let s = '';
+  for (let i = 0, j; i < text.length; i = j) {
+    const c = text[i];
+    for (j = i + 1; text[j] === c;) j++;
+    if (SILENT.includes(c)) continue;
+    s += TENUES[c] ?? c;
+    if (j - i > 1 && !HELD.includes(c) && VOWELS.includes(text[j] ?? '-')) s += '\u0651';
+  }
+  return s;
+}
+
 /** weight : lettres lourdes et légères, quand le modèle sait les entendre. */
 export type Run = (mel: Float32Array, frames: number) => Promise<{ data: Float32Array; steps: number; size: number; weight: Float32Array | null }>;
 /** Un modèle prêt à écouter. */

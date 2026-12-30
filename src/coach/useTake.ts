@@ -37,6 +37,8 @@ export function useTake(onResult: (r: Analysis) => void) {
   const [seconds, setSeconds] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const live = useRef<number[]>([]);
+  /** Force du son en ce moment, de 0 à 1 : le signe que le micro capte. */
+  const level = useRef(0);
   const audio = useRef<HTMLAudioElement | null>(null);
   const samples = useRef<Float32Array | null>(null);
   const session = useRef<{ stop: (keep: boolean) => void } | null>(null);
@@ -166,6 +168,7 @@ export function useTake(onResult: (r: Analysis) => void) {
           y[i] = c ? z / c : 0; e += y[i] * y[i];
         }
         const [f, clear] = pitch(y, 0);
+        level.current = Math.max(0, Math.min(1, 1 + Math.log10(e / y.length + 1e-9) / 5)); // de -50 à 0 dB
         live.current.push(e / y.length > 1e-5 && clear > 0.75 ? 12 * Math.log2(f / 110) : NaN);
         setSeconds(t);
       }
@@ -185,7 +188,7 @@ export function useTake(onResult: (r: Analysis) => void) {
   };
 
   return {
-    state, result, error, seconds, isPlaying, live, audio, samples, listener, start, reset, play,
+    state, result, error, seconds, isPlaying, live, level, audio, samples, listener, start, reset, play,
     stop: () => session.current?.stop(true),
     importFile: (f: File) => { reset(); void load(f); },
   };

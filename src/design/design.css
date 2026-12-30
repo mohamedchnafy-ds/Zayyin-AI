@@ -76,7 +76,7 @@
 
 /* Écran du Coran : toute la hauteur est pour la page */
 .zy-read { position: fixed; inset: 0 0 auto; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; touch-action: none; overscroll-behavior: none; animation: zy-fade 0.25s both; }
-.zy-band { width: 100%; margin: 0 auto; padding: env(safe-area-inset-top) 8px 0; background: var(--zy-bg); }
+.zy-band { position: relative; z-index: 2; width: 100%; margin: 0 auto; padding: env(safe-area-inset-top) 8px 0; background: var(--zy-bg); }
 .zy-band > div { display: flex; align-items: center; gap: 4px; height: 58px; }
 .zy-band h1, .zy-band .zy-live { flex: 1; min-width: 0; }
 
@@ -89,7 +89,7 @@
 .zy-surah small { display: block; font: 600 12.5px/17px var(--zy-font); color: var(--zy-text-3); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* La page, et ses voisines de chaque côté : elle se tourne et s'agrandit, elle ne défile pas */
-.zy-stage { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 768px; margin: 0 auto; }
+.zy-stage { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 768px; margin: 0 auto; transition: transform 0.42s var(--zy-out); }
 .zy-viewer { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .zy-strip { position: absolute; inset: 0; transform-origin: 0 0; }
 .zy-strip-move { transition: transform 0.36s var(--zy-out); }
@@ -107,6 +107,8 @@
 
 /* La barre du bas, à hauteur constante : la page garde sa taille quand la prise commence */
 .zy-dock { position: relative; width: 100%; max-width: 640px; margin: 0 auto; padding: 4px 14px max(8px, env(safe-area-inset-bottom)); }
+.zy-dock { transition: opacity 0.25s; }
+.zy-dock[inert] { opacity: 0; } /* le panneau de verre prend sa place */
 .zy-dock > div { display: flex; align-items: center; gap: 12px; height: 76px; }
 .zy-tools { display: flex; border-radius: 22px; background: var(--zy-card); border: 1px solid var(--zy-border); padding: 0 3px; }
 .zy-tool { display: grid; justify-items: center; align-content: center; gap: 4px; width: 58px; height: 58px; font: 600 10.5px/1.2 var(--zy-font); color: var(--zy-text-2); }
@@ -126,6 +128,42 @@
 @keyframes zy-turning { to { transform: rotate(360deg); } }
 .zy-notice { position: absolute; z-index: 2; left: 14px; right: 14px; bottom: calc(100% + 4px); display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 18px; background: var(--zy-inset); border: 1px solid var(--zy-border); box-shadow: var(--zy-float); font: var(--zy-t-small); }
 .zy-notice span { flex: 1; }
+
+/* Pendant la prise : ce que l'app entend, le mot le plus récent toujours visible à gauche */
+.zy-hearing { flex: 1; min-width: 0; }
+.zy-hearing > p { display: flex; align-items: center; gap: 8px; font: 600 12.5px/18px var(--zy-font); color: var(--zy-text-3); }
+.zy-hearing time { margin-left: auto; font-variant-numeric: tabular-nums; }
+.zy-level { display: flex; align-items: center; gap: 2.5px; height: 18px; }
+.zy-level i { width: 3px; height: 100%; border-radius: 2px; background: var(--zy-gold); transition: transform 0.09s linear; }
+.zy-hearing > div { display: flex; justify-content: flex-end; height: 50px; overflow: hidden; font-size: 25px; line-height: 50px; white-space: nowrap; -webkit-mask: linear-gradient(to left, transparent, #000 44px); mask: linear-gradient(to left, transparent, #000 44px); }
+.zy-hearing > div > span { flex-shrink: 0; }
+
+/* La plaque de verre : la page reste visible et vivante derrière */
+.zy-glass { --zy-tone: var(--zy-gold); position: absolute; z-index: 5; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 460px; max-height: min(66dvh, 520px); margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--zy-r-sheet); background: var(--zy-glass); -webkit-backdrop-filter: blur(14px) saturate(1.9); backdrop-filter: blur(14px) saturate(1.9); box-shadow: var(--zy-glass-edge), var(--zy-float); transform-origin: 50% 100%; animation: zy-pour 0.46s var(--zy-spring) both; }
+/* Un reflet en haut, à peine teinté par la couleur de l'erreur */
+.zy-glass::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: radial-gradient(120% 90px at 22% 0, color-mix(in srgb, var(--zy-tone) 26%, transparent), transparent); }
+@keyframes zy-pour { from { opacity: 0; transform: translateY(36px) scale(0.9); } }
+.zy-glass > * { position: relative; }
+.zy-glass > header { display: flex; align-items: center; gap: 12px; padding: 14px 14px 6px var(--zy-pad); }
+.zy-glass > header > div { flex: 1; min-width: 0; }
+.zy-glass > header h2 { font: 700 18px/1.25 var(--zy-font); letter-spacing: -0.02em; color: var(--zy-tone); }
+.zy-glass > header div p { font: var(--zy-t-small); color: var(--zy-text-2); margin-top: 2px; }
+.zy-glass > header .ar { font-size: 32px; line-height: 58px; white-space: nowrap; }
+.zy-glass-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; padding: 0 var(--zy-pad); }
+.zy-glass-text { display: grid; gap: 8px; padding-bottom: 6px; animation: zy-in 0.3s var(--zy-out) both; }
+.zy-glass-fix { font-size: 16.5px; line-height: 1.4; }
+.zy-glass .text-muted { color: var(--zy-text-2); }
+.zy-glass-more { display: inline-flex; align-items: center; gap: 5px; justify-self: start; min-height: 44px; font: var(--zy-t-small); color: var(--zy-gold-link); }
+.zy-glass-more svg { transition: transform 0.3s var(--zy-out); }
+.zy-glass-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+.zy-glass-acts { display: flex; gap: 8px; padding: 8px 14px; }
+.zy-glass-acts .btn { flex: 1; min-width: 0; flex-direction: column; gap: 5px; height: 60px; padding: 0 4px; border-radius: 20px; font-size: 13px; line-height: 1.1; white-space: normal; text-align: center; }
+.zy-glass > nav { display: flex; align-items: center; justify-content: space-between; padding: 0 14px 14px; }
+.zy-glass > nav span { font: var(--zy-t-small); color: var(--zy-text-2); font-variant-numeric: tabular-nums; }
+.zy-glass > .zy-glass-acts:last-child { padding-bottom: 14px; }
+.zy-glass-note { display: flex; align-items: flex-start; gap: 12px; padding: 14px 14px 18px var(--zy-pad); }
+.zy-glass-note > div { flex: 1; min-width: 0; display: grid; gap: 12px; justify-items: start; padding-top: 10px; }
+@media (prefers-reduced-transparency: reduce) { .zy-glass { background: var(--zy-inset); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 /* Choix à plusieurs cases */
 .zy-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; border-radius: 999px; background: var(--zy-off); }

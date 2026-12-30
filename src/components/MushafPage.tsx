@@ -15,7 +15,7 @@ const MAX_ZOOM = 3, ZOOM = 1.7; // au plus, à deux doigts ; et d'un coup, avec 
 const GUTTER = 20; // pixels entre deux pages pendant qu'on tourne
 const SLOP = 8; // pixels avant qu'un appui devienne un geste
 
-type Look = (w: PageWord) => { dim?: boolean; lit?: boolean; out?: boolean; style?: React.CSSProperties };
+type Look = (w: PageWord) => { dim?: boolean; lit?: boolean; out?: boolean; label?: string; style?: React.CSSProperties };
 interface Fit { font: number; row: number; width: number; short: boolean[]; squeeze: number[] }
 const NEIGHBOUR: Look = () => ({});
 const nothing = () => undefined;
@@ -54,7 +54,7 @@ const Face: React.FC<{ page: number; plain: boolean; look: Look; onWord: (w: Pag
     const id = wordId(w.s, w.n, w.i), seen = look(w);
     return (
       <React.Fragment key={id}>
-        <span role="button" tabIndex={0} data-id={id} style={seen.style} onClick={() => onWord(w)}
+        <span role="button" tabIndex={0} data-id={id} aria-label={seen.label} style={seen.style} onClick={() => onWord(w)}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onWord(w); } }}
           className={`cursor-pointer rounded-md transition-opacity ${seen.lit ? 'bg-gilt-soft' : ''} ${seen.dim ? 'opacity-40' : ''}`}>
           <Arabic word={w.word} plain={plain} />{w.word.stop && <span className="text-muted">{w.word.stop}</span>}
@@ -106,10 +106,12 @@ export const MushafPage: React.FC<{
   page: number; plain: boolean; zoomed: boolean; setZoomed: (z: boolean) => void; onWord: (w: PageWord) => void;
   /** Tourne la page, 1 pour la suivante ; null quand on ne peut pas. Répond faux si la page n'a pas pu s'ouvrir. */
   onTurn: ((step: 1 | -1) => Promise<boolean>) | null;
+  /** Part de la hauteur qui reste visible, quand un panneau couvre le bas. */
+  room?: number;
   /** Le mot à garder à l'écran. */
   follow: string | null;
   look: Look;
-}> = ({ page, plain, zoomed, setZoomed, onWord, onTurn, follow, look }) => {
+}> = ({ page, plain, zoomed, setZoomed, onWord, onTurn, follow, room = 0.7, look }) => {
   const box = useRef<HTMLDivElement>(null), strip = useRef<HTMLDivElement>(null);
   // La vue change à chaque image d'un geste : elle vit hors de React.
   const view = useRef({ x: 0, y: 0, z: 1 });
@@ -241,9 +243,9 @@ export const MushafPage: React.FC<{
     const { x, y, z } = view.current, el = box.current!, w = follow && strip.current!.querySelector<HTMLElement>(`[data-page] [data-id="${follow}"]`);
     if (z === 1 || !w) return;
     const b = el.getBoundingClientRect(), r = w.getBoundingClientRect(), left = r.left - b.left, top = r.top - b.top;
-    const wide = left < 12 || left + r.width > b.width - 12, high = top < 12 || top + r.height > b.height * 0.7;
+    const wide = left < 12 || left + r.width > b.width - 12, high = top < 12 || top + r.height > b.height * room;
     if (wide || high) show(...inside(wide ? x + b.width * 0.8 - left - r.width : x, high ? y + b.height * 0.25 - top : y, z), true);
-  }, [follow, page, show, inside]);
+  }, [follow, page, room, show, inside]);
 
   return (
     <div ref={box} className="zy-viewer">

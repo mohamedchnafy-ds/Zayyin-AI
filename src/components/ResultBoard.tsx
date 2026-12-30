@@ -19,10 +19,27 @@ import type { CoachTake } from '../types/tajweed';
 const TYPE: Record<Family, string> = { madd: 'Madd', nez: 'Son du nez', fus: 'Idghâm', qal: 'Qalqala', mut: 'Autre' };
 const DOUBT = 'var(--gold)';
 const tint = (color: string) => ({ color, background: `color-mix(in srgb, ${color} 14%, transparent)`, boxShadow: `inset 0 -3px 0 ${color}` });
-const spelled = (w: Word) => w.parts.map(p => p.t).join('');
+export const spelled = (w: Word) => w.parts.map(p => p.t).join('');
+
+/** La couleur, le nom et le moment d'une remarque. */
+export const colorIn = (ear: Ear, c: Check) => { const id = ear.ruleOf(c); return isFault(c) && id ? FAMILY_COLOR[RULES[id].fam] : DOUBT; };
+export const nameIn = (ear: Ear, c: Check) => { const id = ear.ruleOf(c); return id ? RULES[id].n : doubtName(c); };
+export const momentIn = (ear: Ear, c: Check): Span => {
+  const s = ear.spanOf(c.word, c.t);
+  return s && c.t >= s.a - 0.5 && c.t <= s.b + 0.5 ? [Math.min(s.a, c.t), Math.max(s.b, c.t + 0.15)] : [Math.max(0, c.t - 0.2), c.t + 0.4];
+};
+export function titleOf({ state, known, faults, checks }: Ear) {
+  return state.step === 'load' ? `Préparation… ${Math.round(state.progress * 100)} %`
+    : state.step === 'listen' ? `J'écoute… ${Math.round(state.progress * 100)} %`
+    : !known ? 'Votre récitation'
+    : faults.length ? `${faults.length} erreur${faults.length > 1 ? 's' : ''}`
+    : checks.some(c => KIND_ORDER.includes(c.kind) && c.ok !== null) ? 'Aucune erreur entendue' : 'Règles non vérifiées';
+}
+/** Les remarques déjà reprises seules, communes à la page et au graphique. */
+export type Redone = Map<Check, Verdict>;
 
 /** Le mot que l'on entend pendant la réécoute, ou -1. */
-function useSpokenWord(take: Take, ear: Ear) {
+export function useSpokenWord(take: Take, ear: Ear) {
   const [word, setWord] = useState(-1);
   useEffect(() => {
     if (!take.isPlaying) { setWord(-1); return; }
@@ -41,8 +58,9 @@ function useSpokenWord(take: Take, ear: Ear) {
 /** L'écran du résultat : le verset coloré, la voix annotée et l'erreur choisie, ensemble et sans défiler. */
 export const ResultBoard: React.FC<{
   take: Take; result: Analysis; ear: Ear; surahNumber: number; change: Change | null; auto: boolean; beginner: boolean;
+  redone: Redone; onRedone: (c: Check, v: Verdict) => void;
   onEnable: () => void; openDrill: (id: string) => void; save: (t: CoachTake) => void;
-}> = ({ take, result, ear, surahNumber, change, auto, beginner, onEnable, openDrill, save }) => {
+}> = ({ take, result, ear, surahNumber, change, auto, beginner, redone, onRedone, onEnable, openDrill, save }) => {
   const { state, words, known, faults, doubts, ruleOf, spanOf } = ear;
   const items = useMemo(() => [...faults, ...doubts], [faults, doubts]);
   const [active, setActive] = useState<number | null>(null);
@@ -50,21 +68,15 @@ export const ResultBoard: React.FC<{
   const [view, setView] = useState<Span | null>(null);
   const [rule, setRule] = useState(false);
   const [retrying, setRetrying] = useState(false);
-  const [redone, setRedone] = useState<Record<number, Verdict>>({}); // erreurs reprises seules, par rang
   // Verset, voix, conseil et boutons tiennent ensemble ; un long passage défile dans son propre cadre, jusqu'au mot choisi.
   const chart = window.innerHeight < 720 ? 146 : 200;
   const text = useRef<HTMLDivElement>(null);
   const spoken = useSpokenWord(take, ear);
 
   // À l'arrivée du résultat : la première erreur est expliquée, le graphique reste entier.
-  useEffect(() => { setActive(faults.length ? 0 : null); setWord(null); setView(null); setRule(false); setRetrying(false); setRedone({}); if (faults.length) reveal(faults[0].word); }, [result, faults]);
+  useEffect(() => { setActive(faults.length ? 0 : null); setWord(null); setView(null); setRule(false); setRetrying(false); if (faults.length) reveal(faults[0].word); }, [result, faults]);
 
-  const colorOf = (c: Check) => { const id = ruleOf(c); return isFault(c) && id ? FAMILY_COLOR[RULES[id].fam] : DOUBT; };
-  const nameOf = (c: Check) => { const id = ruleOf(c); return id ? RULES[id].n : doubtName(c); };
-  const momentOf = (c: Check): Span => {
-    const s = spanOf(c.word, c.t);
-    return s && c.t >= s.a - 0.5 && c.t <= s.b + 0.5 ? [Math.min(s.a, c.t), Math.max(s.b, c.t + 0.15)] : [Math.max(0, c.t - 0.2), c.t + 0.4];
-  };
+  const colorOf = (c: Check) => colorIn(ear, c), nameOf = (c: Check) => nameIn(ear, c), momentOf = (c: Check) => momentIn(ear, c);
   const colors = new Map<number, string>();
   items.forEach(c => { if (!colors.has(c.word)) colors.set(c.word, colorOf(c)); });
 
@@ -102,7 +114,6 @@ export const ResultBoard: React.FC<{
   const plain = word === null ? null : words[word], plainSpan = word === null ? undefined : spanOf(word);
   const focus: Span | null = current ? momentOf(current) : plainSpan ? [plainSpan.a, plainSpan.b] : null;
   const types = (Object.keys(TYPE) as Family[]).map(f => ({ f, at: faults.flatMap((c, i) => { const id = ruleOf(c); return id && RULES[id].fam === f ? [i] : []; }) })).filter(x => x.at.length);
-  const judged = ear.checks.some(c => KIND_ORDER.includes(c.kind) && c.ok !== null);
   const shown = words.filter(ear.recited).length, size = shown > 45 ? 'text-[21px]' : shown > 20 ? 'text-[23px]' : 'text-[27px]';
   const drift = result.phrases.length > 1 && !Number.isNaN(result.drift) ? result.drift : null;
   const voice: [string, string, string][] = [
@@ -111,11 +122,7 @@ export const ResultBoard: React.FC<{
     ...(Number.isNaN(result.wobble) ? [] : [['Tremblement', String(Math.round(result.wobble)), 'cents'] as [string, string, string]]),
   ];
 
-  const title = state.step === 'load' ? `Préparation… ${Math.round(state.progress * 100)} %`
-    : state.step === 'listen' ? `J'écoute… ${Math.round(state.progress * 100)} %`
-    : !known ? 'Votre récitation'
-    : faults.length ? `${faults.length} erreur${faults.length > 1 ? 's' : ''}`
-    : judged ? 'Aucune erreur entendue' : 'Règles non vérifiées';
+  const title = titleOf(ear);
 
   return (
     <section aria-label="Résultat de la récitation" className="-mx-1 overflow-hidden">
@@ -172,7 +179,7 @@ export const ResultBoard: React.FC<{
         <Detail key={active} c={current} name={nameOf(current)} color={colorOf(current)} place={`verset ${words[current.word].n}`}
           word={<FaultyWord word={words[current.word].word} rule={ruleOf(current)} />}
           at={active!} total={items.length} go={choose}>
-          {isFault(current) && <button className="btn btn-primary !px-3" onClick={() => { take.audio.current?.pause(); setRetrying(true); }}>{redone[active!] === 'ok' ? <Tick className="w-4 h-4" /> : <RotateCcw className="w-4 h-4" />}{redone[active!] === 'ok' ? 'Réussi seul' : 'Reprendre'}</button>}
+          {isFault(current) && <button className="btn btn-primary !px-3" onClick={() => { take.audio.current?.pause(); setRetrying(true); }}>{redone.get(current) === 'ok' ? <Tick className="w-4 h-4" /> : <RotateCcw className="w-4 h-4" />}{redone.get(current) === 'ok' ? 'Réussi seul' : 'Reprendre'}</button>}
           <button className={`btn !px-3 ${isFault(current) ? 'btn-secondary' : 'btn-primary'}`} onClick={() => { const [a, b] = momentOf(current); take.play(Math.max(0, a - 0.4), 1, b + 0.4); }}><Play className="w-4 h-4" />Moi</button>
           <SheikhVerse s={surahNumber} v={words[current.word].n} short />
           {ruleOf(current) && RULES[ruleOf(current)!].d && <button className="btn btn-secondary !px-3" onClick={() => openDrill(RULES[ruleOf(current)!].d!)}>S'exercer</button>}
@@ -180,7 +187,7 @@ export const ResultBoard: React.FC<{
         </Detail>
       )}
       {current && retrying && <WordRetry key={active} c={current} ear={ear} surahNumber={surahNumber} before={take} span={momentOf(current)} save={save}
-        onClose={() => setRetrying(false)} onVerdict={v => setRedone(r => ({ ...r, [active!]: v }))} />}
+        onClose={() => setRetrying(false)} onVerdict={v => onRedone(current, v)} />}
       {current && rule && ruleOf(current) && <div className="surface p-4 mt-2"><RuleCard id={ruleOf(current)!} beginner={beginner} /></div>}
 
       {plain && (
@@ -199,30 +206,40 @@ export const ResultBoard: React.FC<{
 
       {!current && !plain && (
         <div className="surface p-4 mt-1 text-sm space-y-3 empty:hidden">
-          {state.step === 'idle' && (
-            <>
-              <p>Au premier usage, votre téléphone télécharge l'écoute mot à mot ; mieux vaut être en Wi-Fi. Votre voix reste sur l'appareil.</p>
-              <button className="btn btn-primary" onClick={() => { if (auto) ear.start(); else onEnable(); }}><EarIcon className="w-4 h-4" />Trouver mes erreurs</button>
-            </>
-          )}
-          {state.step === 'error' && (
-            <>
-              <p>{state.network ? "L'écoute mot à mot n'a pas pu se charger. Vérifiez votre connexion." : "L'écoute de cette prise a échoué."}</p>
-              <button className="btn btn-secondary" onClick={ear.start}><RotateCcw className="w-4 h-4" />Réessayer</button>
-            </>
-          )}
-          {ear.unrecognised && (
-            <div className="space-y-2">
-              <p><b>Je n'ai pas reconnu ce que vous récitez.</b> Récitez au moins un verset entier, en commençant à son début, ou ouvrez d'abord la bonne page.</p>
-              {ear.heardText
-                ? <p className="text-muted">Ce que j'ai entendu, en phonétique : <span className="ar text-xl text-ink" dir="rtl" lang="ar">{ear.heardText.slice(0, 160)}</span></p>
-                : <p className="text-muted">Je n'ai entendu aucune lettre. Réécoutez-vous : si votre voix est faible ou coupée, rapprochez-vous du micro ou changez de micro dans le navigateur.</p>}
-            </div>
-          )}
+          <EarStatus ear={ear} auto={auto} onEnable={onEnable} />
           {known && <p className="text-muted">Touchez un mot pour le réécouter et voir ses règles.</p>}
         </div>
       )}
     </section>
+  );
+};
+
+/** Quand il n'y a pas de résultat mot à mot : pourquoi, et quoi faire. */
+export const EarStatus: React.FC<{ ear: Ear; auto: boolean; onEnable: () => void }> = ({ ear, auto, onEnable }) => {
+  const { state } = ear;
+  return (
+    <>
+      {state.step === 'idle' && (
+        <>
+          <p>Au premier usage, votre téléphone télécharge l'écoute mot à mot ; mieux vaut être en Wi-Fi. Votre voix reste sur l'appareil.</p>
+          <button className="btn btn-primary" onClick={() => { if (auto) ear.start(); else onEnable(); }}><EarIcon className="w-4 h-4" />Trouver mes erreurs</button>
+        </>
+      )}
+      {state.step === 'error' && (
+        <>
+          <p>{state.network ? "L'écoute mot à mot n'a pas pu se charger. Vérifiez votre connexion." : "L'écoute de cette prise a échoué."}</p>
+          <button className="btn btn-secondary" onClick={ear.start}><RotateCcw className="w-4 h-4" />Réessayer</button>
+        </>
+      )}
+      {ear.unrecognised && (
+        <div className="space-y-2">
+          <p><b>Je n'ai pas reconnu ce que vous récitez.</b> Récitez au moins un verset entier, en commençant à son début, ou ouvrez d'abord la bonne page.</p>
+          {ear.heardText
+            ? <p className="text-muted">Ce que j'ai entendu, en phonétique : <span className="ar text-xl text-ink" dir="rtl" lang="ar">{ear.heardText.slice(0, 160)}</span></p>
+            : <p className="text-muted">Je n'ai entendu aucune lettre. Réécoutez-vous : si votre voix est faible ou coupée, rapprochez-vous du micro ou changez de micro dans le navigateur.</p>}
+        </div>
+      )}
+    </>
   );
 };
 

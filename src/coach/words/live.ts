@@ -1,20 +1,35 @@
 /* Écoute pendant la récitation : on réécoute sans cesse les dernières secondes, et on ne juge que les mots déjà dépassés.
    Le résultat complet, après « Terminer », reste la référence. */
-import { Check, Heard, read, WordForms } from './align';
+import { Check, Heard, read, Said, WordForms } from './align';
 import type { Finder, Passage, Place } from './find';
-import { decode, join, LEAD, Model, part, RATE, SILENCE } from './hear';
+import { decode, join, LEAD, legible, Model, part, RATE, SILENCE } from './hear';
 import { MelStream } from './mel';
 import { isFault } from './remarks';
 
 /** at : le mot en cours, ou -1 ; faults : les erreurs affirmées jusqu'ici.
     lost : ce n'est pas le passage choisi, et on ne sait pas encore où c'est. place : retrouvé ailleurs, les rangs des mots sont ceux de ce passage. */
-export interface LiveReading { at: number; heardWords: number[]; faults: Check[]; lost?: boolean; place?: Place }
+export interface LiveReading { at: number; heardWords: number[]; faults: Check[]; lost?: boolean; place?: Place; /** Les derniers sons entendus, tels quels, coupés là où les mots commencent. */ spoken?: Spoken[] }
+/** word : le mot de la page auquel ces sons répondent, ou -1. */
+export interface Spoken { word: number; text: string }
 export const NOTHING: LiveReading = { at: -1, heardWords: [], faults: [] };
 
 const WINDOW = 6, KEEP = 3, CONTEXT = 2; // secondes : au-delà de WINDOW, on fige ce qui a plus de KEEP et on garde CONTEXT avant la coupe
 const EDGE = 0.25;    // au bord du son, le dernier signe est souvent faux
 const PAUSE = 0.9;    // après ce silence, le dernier mot est fini
+const LAST_WORDS = 8, LAST_SOUNDS = 60; // ce qui tient à l'écran, avec de la marge
 const MIN_NEW = 0.45, MIN_COVER = 4; // il faut quelques sons reconnus avant de se prononcer
+
+/** Ce qui a été entendu, et non ce qui était attendu : l'alignement ne sert qu'à placer les blancs. */
+export function spoken(h: Heard, said: Said[]): Spoken[] {
+  const out: { word: number; text: string }[] = [{ word: -1, text: '' }];
+  for (let i = Math.max(0, h.text.length - LAST_SOUNDS * (said.length ? 3 : 1)), k = 0; i < h.text.length; i++) {
+    const before = k;
+    while (k < said.length && h.times[i] >= said[k].a) k++;
+    if (k > before) out.push({ word: said[k - 1].word, text: '' });
+    out[out.length - 1].text += h.text[i];
+  }
+  return out.map(x => ({ word: x.word, text: legible(x.text) })).filter(x => x.text).slice(-LAST_WORDS);
+}
 
 export class LiveEar {
   private mel: MelStream;
@@ -59,7 +74,7 @@ export class LiveEar {
     const fresh = part(all, first, last);
     const heard = join(this.past, fresh);
     if (end - this.from > WINDOW) this.freeze(fresh, end);
-    if (!(await this.locate(heard.text))) return { ...NOTHING, lost: true };
+    if (!(await this.locate(heard.text))) return { ...NOTHING, lost: true, spoken: spoken(heard, []) };
     return { ...this.judge(await this.words, heard, end), place: this.place };
   }
 
@@ -91,15 +106,16 @@ export class LiveEar {
   }
 
   private judge(words: WordForms[], heard: Heard, end: number): LiveReading {
-    if (heard.text.length < MIN_COVER) return NOTHING;
+    const raw = { ...NOTHING, spoken: spoken(heard, []) };
+    if (heard.text.length < MIN_COVER) return raw;
     const r = read(words, this.passage.verseEnd, heard), now = r.said[r.said.length - 1];
-    if (!now) return NOTHING;
+    if (!now) return raw;
     const paused = end - heard.times[heard.times.length - 1] > PAUSE;
     // Un madd naturel se compare à tous les autres : il attend le résultat complet.
     const wrong = r.checks.filter(c => isFault(c) && c.kind !== 'n' && (paused || (c.word !== now.word && c.t < now.a)));
     // Les règles qui se jouent avec le mot suivant ne sont montrées que si deux écoutes de suite les trouvent manquées.
     const key = (c: Check) => `${c.kind}${c.word}`, faults = wrong.filter(c => 'stzq'.includes(c.kind) || this.before.has(key(c)));
     this.before = new Set(wrong.map(key));
-    return { at: now.word, heardWords: r.heardWords, faults };
+    return { at: now.word, heardWords: r.heardWords, faults, spoken: spoken(heard, r.said) };
   }
 }

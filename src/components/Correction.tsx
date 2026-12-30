@@ -1,0 +1,94 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Check as Tick, ChevronDown, ChevronLeft, ChevronRight, Play, RotateCcw, X } from 'lucide-react';
+import { RULES } from '../coach/rules';
+import type { Take } from '../coach/useTake';
+import type { Check } from '../coach/words/align';
+import { isFault, remark } from '../coach/words/remarks';
+import type { Verdict } from '../coach/words/retry';
+import type { Ear } from '../coach/words/useReading';
+import type { CoachTake } from '../types/tajweed';
+import { IconButton } from '../design/components';
+import { FaultyWord } from './CoachHistory';
+import { RuleCard, SheikhVerse } from './CoachParts';
+import { colorIn, momentIn, nameIn, Redone, spelled } from './ResultBoard';
+import { WordRetry } from './WordRetry';
+
+/** Le mot ouvert sur la page corrigée ; c : sa remarque, absente quand le mot est juste. */
+export interface Opened { word: number; c?: Check }
+/** Les remarques dans l'ordre de la page ; pour un même mot, l'erreur avant le doute. */
+export const inOrder = (ear: Ear) => [...ear.faults, ...ear.doubts].sort((x, y) => x.word - y.word || Number(isFault(y)) - Number(isFault(x)) || x.t - y.t);
+
+/** Une plaque de verre posée sur la page, sans la cacher ni la bloquer. */
+export const Glass: React.FC<React.PropsWithChildren<{ label: string; color?: string; onClose: () => void; panel?: React.Ref<HTMLElement> }>> = ({ label, color, onClose, panel, children }) => {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[aria-modal="true"]')) close.current(); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
+  return <section ref={panel} className="zy-glass" role="dialog" aria-label={label} style={color ? { '--zy-tone': color } as React.CSSProperties : undefined}>{children}</section>;
+};
+
+/** L'explication d'un mot, au-dessus de la page : ce qui a été entendu, le bon geste, puis le mot suivant. */
+export const Correction: React.FC<{
+  ear: Ear; take: Take; surahNumber: number; opened: Opened; beginner: boolean; redone: Redone; panel: React.Ref<HTMLElement>;
+  onOpen: (o: Opened | null) => void; onRedone: (c: Check, v: Verdict) => void; openDrill: (id: string) => void; save: (t: CoachTake) => void;
+}> = ({ ear, take, surahNumber, opened, beginner, redone, panel, onOpen, onRedone, openDrill, save }) => {
+  const { words, ruleOf, spanOf } = ear, { word, c } = opened, target = words[word];
+  const list = inOrder(ear), at = c ? list.indexOf(c) : -1, last = at === list.length - 1;
+  const rule = c ? ruleOf(c) ?? (c.kind === 'a' ? 'madd_246' : null) : null, sure = !!c && isFault(c), said = spanOf(word), done = !!c && redone.get(c) === 'ok';
+  const [more, setMore] = useState(false), [retrying, setRetrying] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => { setMore(false); setRetrying(false); body.current?.scrollTo(0, 0); }, [word, c]);
+  const close = () => { take.audio.current?.pause(); onOpen(null); };
+  const go = (i: number) => { take.audio.current?.pause(); onOpen({ word: list[i].word, c: list[i] }); };
+  const hear = () => {
+    const [a, b] = c ? momentIn(ear, c) : [said!.a, said!.b];
+    take.play(Math.max(0, a - 0.4), 1, b + 0.4);
+  };
+  const told = c && remark(c), title = c ? nameIn(ear, c) : ear.heardWords.has(word) ? 'Rien à signaler' : 'Mot non reconnu';
+
+  return (
+    <>
+      <Glass label={`${title}, ${spelled(target.word)}`} color={c && (done ? 'var(--good)' : colorIn(ear, c))} onClose={close} panel={panel}>
+        <header>
+          <div><h2>{title}</h2><p>{c && !sure ? 'À vérifier, ' : ''}{rule ? `${RULES[rule].t}, ` : ''}verset {target.n}</p></div>
+          <p className="ar" dir="rtl" lang="ar">{c ? <FaultyWord word={target.word} rule={rule} /> : spelled(target.word)}</p>
+          <IconButton icon={X} label="Fermer" onClick={close} />
+        </header>
+        <div ref={body} className="zy-glass-body" aria-live="polite">
+          <div key={c ? at : `mot ${word}`} className="zy-glass-text">
+            {told ? (
+              <>
+                <p>{told.heard}</p>
+                <p className="zy-glass-fix"><b>{told.fix}</b></p>
+                {!sure && <p className="text-muted">Je n'en suis pas certain : réécoutez-vous avant de corriger.</p>}
+                {rule && beginner && <p className="text-muted">{RULES[rule].simple}</p>}
+              </>
+            ) : <p>{target.word.rules.length ? <>Règles de ce mot : <b>{target.word.rules.map(r => RULES[r].n).join(', ')}</b>.</> : 'Ce mot ne porte aucune règle particulière.'}</p>}
+            {rule && (
+              <>
+                <button className="zy-glass-more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Moins' : 'Comment ne plus la refaire'}<ChevronDown className="w-4 h-4" /></button>
+                {more && <RuleCard id={rule} bare beginner={beginner} openDrill={openDrill} />}
+              </>
+            )}
+          </div>
+        </div>
+        <div className="zy-glass-acts">
+          {sure && <button className="btn btn-primary" onClick={() => { take.audio.current?.pause(); setRetrying(true); }}>{done ? <Tick className="w-5 h-5" /> : <RotateCcw className="w-5 h-5" />}{done ? 'Réussi' : 'Reprendre'}</button>}
+          {(c || said) && <button className="btn btn-secondary" onClick={hear}><Play className="w-5 h-5" />Moi</button>}
+          <SheikhVerse s={surahNumber} v={target.n} short />
+        </div>
+        {c && list.length > 1 && (
+          <nav aria-label="Mots à revoir">
+            <button className="btn btn-secondary btn-icon" aria-label="Mot précédent" disabled={!at} onClick={() => go(at - 1)}><ChevronLeft className="w-5 h-5" /></button>
+            <span>{at + 1} sur {list.length}</span>
+            <button className="btn btn-secondary" onClick={() => (last ? close() : go(at + 1))}>{last ? <>Fini<Tick className="w-5 h-5" /></> : <>Mot suivant<ChevronRight className="w-5 h-5" /></>}</button>
+          </nav>
+        )}
+      </Glass>
+      {c && retrying && <WordRetry c={c} ear={ear} surahNumber={surahNumber} before={take} span={momentIn(ear, c)} save={save} onClose={() => setRetrying(false)} onVerdict={v => onRedone(c, v)} />}
+    </>
+  );
+};
