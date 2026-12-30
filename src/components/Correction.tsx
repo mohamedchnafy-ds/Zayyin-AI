@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check as Tick, ChevronDown, ChevronLeft, ChevronRight, Play, RotateCcw, X } from 'lucide-react';
+import { Check as Tick, ChevronDown, ChevronLeft, ChevronRight, Flag, Play, RotateCcw, Target, X } from 'lucide-react';
 import { RULES } from '../coach/rules';
+import { info, PageWord, Word } from '../coach/text';
 import type { Take } from '../coach/useTake';
 import type { Check } from '../coach/words/align';
 import { isFault, remark } from '../coach/words/remarks';
@@ -10,6 +11,7 @@ import type { CoachTake } from '../types/tajweed';
 import { IconButton } from '../design/components';
 import { FaultyWord } from './CoachHistory';
 import { RuleCard, SheikhVerse } from './CoachParts';
+import { Arabic } from './MushafPage';
 import { colorIn, momentIn, nameIn, Redone, spelled } from './ResultBoard';
 import { WordRetry } from './WordRetry';
 
@@ -29,6 +31,30 @@ export const Glass: React.FC<React.PropsWithChildren<{ label: string; color?: st
   }, []);
   return <section ref={panel} className="zy-glass" role="dialog" aria-label={label} style={color ? { '--zy-tone': color } as React.CSSProperties : undefined}>{children}</section>;
 };
+
+/** Les règles que porte un mot, chacune avec son explication. */
+const Rules: React.FC<{ word: Word; beginner: boolean; openDrill: (id: string) => void }> = ({ word, beginner, openDrill }) => (word.rules.length
+  ? <div className="grid gap-6 pb-3">{word.rules.map(r => <RuleCard key={r} id={r} beginner={beginner} openDrill={openDrill} />)}</div>
+  : <p className="pb-2">Aucune règle particulière repérée sur ce mot. Soignez la sortie de chaque lettre.</p>);
+
+/** Un mot sans correction : le même panneau, avec ses règles et de quoi réciter à partir de lui. */
+export const WordInfo: React.FC<{
+  word: PageWord; beginner: boolean; panel: React.Ref<HTMLElement>; onClose: () => void; onRecite: (alone: boolean) => void; openDrill: (id: string) => void;
+}> = ({ word: { s, n, word }, beginner, panel, onClose, onRecite, openDrill }) => (
+  <Glass label={`${spelled(word)}, verset ${n}`} onClose={onClose} panel={panel}>
+    <header>
+      <div><h2>Verset {n}</h2><p>{info(s).tr}</p></div>
+      <p className="ar" dir="rtl" lang="ar"><Arabic word={word} /></p>
+      <IconButton icon={X} label="Fermer" onClick={onClose} />
+    </header>
+    <div className="zy-glass-body"><div className="zy-glass-text"><Rules word={word} beginner={beginner} openDrill={openDrill} /></div></div>
+    <div className="zy-glass-acts">
+      <button className="btn btn-primary" onClick={() => onRecite(false)}><Flag className="w-5 h-5" />Partir d'ici</button>
+      <button className="btn btn-secondary" onClick={() => onRecite(true)}><Target className="w-5 h-5" />Ce verset seul</button>
+      <SheikhVerse s={s} v={n} short />
+    </div>
+  </Glass>
+);
 
 /** L'explication d'un mot, au-dessus de la page : ce qui a été entendu, le bon geste, puis le mot suivant. */
 export const Correction: React.FC<{
@@ -54,7 +80,7 @@ export const Correction: React.FC<{
       <Glass label={`${title}, ${spelled(target.word)}`} color={c && (done ? 'var(--good)' : colorIn(ear, c))} onClose={close} panel={panel}>
         <header>
           <div><h2>{title}</h2><p>{c && !sure ? 'À vérifier, ' : ''}{rule ? `${RULES[rule].t}, ` : ''}verset {target.n}</p></div>
-          <p className="ar" dir="rtl" lang="ar">{c ? <FaultyWord word={target.word} rule={rule} /> : spelled(target.word)}</p>
+          <p className="ar" dir="rtl" lang="ar">{c ? <FaultyWord word={target.word} rule={rule} /> : <Arabic word={target.word} />}</p>
           <IconButton icon={X} label="Fermer" onClick={close} />
         </header>
         <div ref={body} className="zy-glass-body" aria-live="polite">
@@ -66,7 +92,7 @@ export const Correction: React.FC<{
                 {!sure && <p className="text-muted">Je n'en suis pas certain : réécoutez-vous avant de corriger.</p>}
                 {rule && beginner && <p className="text-muted">{RULES[rule].simple}</p>}
               </>
-            ) : <p>{target.word.rules.length ? <>Règles de ce mot : <b>{target.word.rules.map(r => RULES[r].n).join(', ')}</b>.</> : 'Ce mot ne porte aucune règle particulière.'}</p>}
+            ) : <Rules word={target.word} beginner={beginner} openDrill={openDrill} />}
             {rule && (
               <>
                 <button className="zy-glass-more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Moins' : 'Comment ne plus la refaire'}<ChevronDown className="w-4 h-4" /></button>

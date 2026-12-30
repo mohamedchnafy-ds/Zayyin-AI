@@ -152,6 +152,7 @@
 .zy-glass-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; padding: 0 var(--zy-pad); }
 .zy-glass-text { display: grid; gap: 8px; padding-bottom: 6px; animation: zy-in 0.3s var(--zy-out) both; }
 .zy-glass-fix { font-size: 16.5px; line-height: 1.4; }
+.zy-glass-text .btn-primary { background: var(--zy-chip); color: var(--zy-text); } /* une seule action forte, en bas du panneau */
 .zy-glass .text-muted { color: var(--zy-text-2); }
 .zy-glass-more { display: inline-flex; align-items: center; gap: 5px; justify-self: start; min-height: 44px; font: var(--zy-t-small); color: var(--zy-gold-link); }
 .zy-glass-more svg { transition: transform 0.3s var(--zy-out); }
