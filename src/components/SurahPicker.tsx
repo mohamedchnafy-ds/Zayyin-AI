@@ -61,14 +61,14 @@ export const SurahSheet: React.FC<{ value: number; onPick: (n: number) => void; 
   );
 };
 
-/** Le nom de la sourate ouverte, qui ouvre la liste. place : l'endroit ouvert, écrit sous le nom. */
-export const SurahPicker: React.FC<{ value: number; place: string; disabled?: boolean; onPick: (n: number) => void }> = ({ value, place, disabled, onPick }) => {
+/** Le nom de la sourate ouverte, en grand au milieu de l'en-tête ; il ouvre la liste. place : ce qui est écrit dessous. */
+export const SurahPicker: React.FC<{ value: number; place: React.ReactNode; disabled?: boolean; onPick: (n: number) => void }> = ({ value, place, disabled, onPick }) => {
   const [open, setOpen] = useState(false), now = info(value);
   return (
     <>
-      <button disabled={disabled} aria-haspopup="dialog" onClick={() => setOpen(true)} className="h-12 px-2 rounded-xl block w-full text-left disabled:opacity-50">
-        <span className="flex items-center gap-1 font-display text-lg leading-6"><span className="truncate">{now.n}. {now.tr}</span><ChevronDown className="w-4 h-4 text-muted shrink-0" strokeWidth={2.4} aria-hidden="true" /></span>
-        <span className="block whitespace-nowrap text-[13px] leading-4 text-muted font-normal tabular-nums">{place}</span>
+      <button disabled={disabled} aria-haspopup="dialog" onClick={() => setOpen(true)} className="zy-surah zy-press">
+        <span><b>{now.tr}</b><i lang="ar" dir="rtl">{now.ar}</i><ChevronDown className="w-4 h-4 text-muted" strokeWidth={2.4} aria-hidden="true" /></span>
+        <small>{place}</small>
       </button>
       {open && <SurahSheet value={value} onPick={onPick} onClose={() => setOpen(false)} />}
     </>

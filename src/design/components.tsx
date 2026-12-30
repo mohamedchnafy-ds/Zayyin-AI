@@ -146,3 +146,18 @@ export const Sheet: React.FC<React.PropsWithChildren<{ title: string; subtitle?:
 };
 
 export const Toast: React.FC<React.PropsWithChildren> = ({ children }) => <p className="zy-toast" role="status">{children}</p>;
+
+/** Un outil de la barre du bas : une icône et son nom. on : l'outil est en marche. */
+export const ToolButton: React.FC<{ icon: LucideIcon; text: string; label: string; on?: boolean; disabled?: boolean; onClick: () => void }> = ({ icon, text, label, on, disabled, onClick }) => (
+  <button className={`zy-tool zy-press ${on ? 'zy-tool-on' : ''}`} aria-label={label} disabled={disabled} onClick={onClick}><Icon of={icon} />{text}</button>
+);
+
+/** Le logo, sceau doré toujours au même endroit : il lance la récitation, puis l'arrête. */
+export const SealButton: React.FC<{ state: 'idle' | 'on' | 'wait'; label: string; onClick: () => void }> = ({ state, label, onClick }) => (
+  <button className={`zy-seal zy-seal-${state} zy-press`} aria-label={label} disabled={state === 'wait'} onClick={onClick}>
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g className="zy-seal-star"><rect x="17" y="17" width="66" height="66" rx="9" /><rect x="17" y="17" width="66" height="66" rx="9" transform="rotate(45 50 50)" /></g>
+      {state === 'on' ? <rect className="zy-seal-stop" x="37" y="37" width="26" height="26" rx="5" /> : <path d="M25 55C32 55 33 41 40 41S48 62 55 62S62 46 75 46" />}
+    </svg>
+  </button>
+);

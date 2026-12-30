@@ -4,7 +4,7 @@ import { playVerses } from '../coach/player';
 import { useReciter } from '../coach/reciters';
 import type { Take } from '../coach/useTake';
 import { VoiceLine } from '../coach/VoiceLine';
-import { BigAction } from '../design/components';
+import { BigAction, ToolButton } from '../design/components';
 
 export const ImportButton: React.FC<{ take: Take; className: string; onPicked?: () => void }> = ({ take, className, onPicked }) => {
   const file = useRef<HTMLInputElement>(null);
@@ -66,9 +66,8 @@ export const Sheikh: React.FC<{ s: number; from: number; to: number; stopWhen: b
   useEffect(() => onVerse?.(now), [now]);
   const start = () => { setFailed(false); halt.current = playVerses(v => clip(s, v), from, to, setNow, () => setFailed(true)); };
   if (icon) return (
-    <button className="btn btn-ghost !w-12 !h-12 !p-0" disabled={stopWhen} onClick={now ? stop : start} aria-label={now ? `Arrêter ${short}, verset ${now}` : failed ? 'Écoute indisponible, réessayer' : `Écouter ${short}`}>
-      {now ? <Pause className="w-5 h-5" /> : <Headphones className={`w-5 h-5 ${failed ? 'text-bad' : ''}`} />}
-    </button>
+    <ToolButton icon={now ? Pause : Headphones} text={now ? 'Arrêter' : failed ? 'Réessayer' : 'Écouter'} on={!!now} disabled={stopWhen} onClick={now ? stop : start}
+      label={now ? `Arrêter ${short}, verset ${now}` : failed ? 'Écoute indisponible, réessayer' : `Écouter ${short}`} />
   );
   return (
     <div className="flex flex-wrap items-center gap-3">

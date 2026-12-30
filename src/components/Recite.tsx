@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, House, Mic, Settings as Gear, Square, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, House, Palette, Settings as Gear, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { DRILLS, FAMILY_COLOR, PRIORITY, RULES } from '../coach/rules';
-import { info, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
+import { hizbOf, info, juzOf, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
 import { fr, passageFeedback, soundWarning } from '../coach/feedback';
 import { Take, useTake } from '../coach/useTake';
 import type { Check as WordCheck } from '../coach/words/align';
@@ -19,38 +19,40 @@ import { Arabic, MushafPage, wordId } from './MushafPage';
 import { Recorder, Sheikh } from './Recorder';
 import { ReadingNotes, ResultBoard } from './ResultBoard';
 import { Settings } from './Settings';
-import { SurahPicker, WithText } from './SurahPicker';
-import { Sheet } from '../design/components';
+import { SurahPicker } from './SurahPicker';
+import { SealButton, Sheet, ToolButton } from '../design/components';
 
 const missedStyle = (rule: string | null): React.CSSProperties => {
   const color = rule ? FAMILY_COLOR[RULES[rule].fam] : 'var(--gold)';
   return { background: `color-mix(in srgb, ${color} 24%, transparent)`, boxShadow: `inset 0 -3px 0 ${color}` };
 };
 
-/** Pendant la prise : la dernière erreur entendue. La hauteur ne change jamais, pour que la page ne bouge pas. */
-const LiveNote: React.FC<{ ear: EarState }> = ({ ear: { live, words, ruleOf } }) => {
-  const plain = (t: string) => <p className="h-14 flex items-center justify-center text-center text-sm">{t}</p>;
+/** Pendant la prise, à la place de l'en-tête : la dernière erreur entendue. La hauteur ne change jamais, pour que la page ne bouge pas. */
+const LiveNote: React.FC<{ ear: EarState | null; surah: number }> = ({ ear, surah }) => {
+  const plain = (t: string, s = surah) => <div className="zy-surah"><span><b>{info(s).tr}</b><i lang="ar" dir="rtl">{info(s).ar}</i></span><small>{t}</small></div>;
+  if (!ear) return plain('Je vous écoute.');
+  const { live, words, ruleOf } = ear;
   if (!live) return plain('Je vous écoute.');
-  if (live.step !== 'live') return plain(live.progress < 1 ? `Je prépare l'écoute, ${Math.round(live.progress * 100)} %. Vous pouvez réciter.` : 'Je vous écoute.');
+  if (live.step !== 'live') return plain(live.progress < 1 ? `J'installe l'écoute, ${Math.round(live.progress * 100)} %. Vous pouvez réciter.` : 'Je vous écoute.');
   const { faults, at, lost, place } = live.reading, c = faults.reduce<(typeof faults)[number] | null>((a, b) => (!a || b.t >= a.t ? b : a), null);
   if (lost) return plain('Je cherche ce que vous récitez.');
-  if (!c) return plain(place && at >= 0 ? `${info(place.surah).tr}, verset ${words[at].n}` : 'Je vous écoute.');
+  if (!c) return plain(place && at >= 0 ? `Je vous écoute, verset ${words[at].n}` : 'Je vous écoute.', place?.surah);
   const rule = ruleOf(c);
   return (
-    <div className="h-14 rounded-2xl bg-[var(--zy-inset)] text-ink px-3 flex items-center gap-3 overflow-hidden">
+    <div className="h-14 rounded-2xl bg-[var(--zy-inset)] text-ink px-3 flex items-center gap-3 overflow-hidden max-w-[640px] mx-auto">
       <p className="ar text-2xl !leading-[1.7] shrink-0 rounded-lg px-1" dir="rtl" lang="ar" style={missedStyle(rule)}><Arabic word={words[c.word].word} /></p>
       <p className="text-[13px] leading-tight line-clamp-3"><b>{rule && RULES[rule].n}</b> <span className="text-muted">{faults.length > 1 ? `(${faults.length} erreurs)` : ''}</span> {remark(c).heard}</p>
     </div>
   );
 };
 
-/** Sous la page, avant la prise : où en est le modèle. Déjà gardé sur le téléphone, il est prêt trop vite pour qu'on en parle. */
+/** Sous le nom de la sourate, avant la prise : où en est le modèle, en une ligne courte. Déjà gardé sur le téléphone, il est prêt trop vite pour qu'on en parle. */
 const useWarmNote = (warm: WarmState, mb: number): string | null => {
   const loading = typeof warm === 'number', [slow, setSlow] = useState(false), [told, setTold] = useState(false);
   useEffect(() => { if (!loading) return; const t = setTimeout(() => setSlow(true), 1500); return () => clearTimeout(t); }, [loading]);
   useEffect(() => { if (warm !== 'ready' || !slow) return; setSlow(false); setTold(true); const t = setTimeout(() => setTold(false), 5000); return () => { clearTimeout(t); setTold(false); }; }, [warm]);
-  if (loading && slow) return warm < 1 ? `Je télécharge l'écoute : ${Math.floor(warm * 100)} % de ${mb} Mo, une seule fois. Vous pouvez déjà réciter.` : "L'écoute est presque prête.";
-  if (warm === 'failed') return "L'écoute n'a pas pu se télécharger. Je réessaierai quand vous réciterez.";
+  if (loading && slow) return warm < 1 ? `J'installe l'écoute : ${Math.floor(warm * 100)} % de ${mb} Mo` : "L'écoute est presque prête.";
+  if (warm === 'failed') return "Écoute non téléchargée, je réessaierai";
   return told ? "L'écoute est prête." : null;
 };
 
@@ -129,7 +131,8 @@ export const Recite: React.FC<{
     setPrefs({ surah: first.s, from: first.from, to: first.to });
     return true;
   };
-  const turn = (step: 1 | -1) => void goPage(wanted.current + step);
+  const turn = (step: 1 | -1) => goPage(wanted.current + step);
+  const [zoomed, setZoomed] = useState(false);
   const latestTurn = useRef(turn);
   latestTurn.current = turn;
   const covered = settings || !!picked || !!result;
@@ -138,12 +141,13 @@ export const Recite: React.FC<{
     // Le mushaf se lit de droite à gauche : la page suivante est à gauche.
     const press = (e: KeyboardEvent) => {
       if (document.querySelector('[role="dialog"]')) return;
-      if (e.key === 'ArrowLeft') latestTurn.current(1); else if (e.key === 'ArrowRight') latestTurn.current(-1);
+      if (e.key === 'ArrowLeft') void latestTurn.current(1); else if (e.key === 'ArrowRight') void latestTurn.current(-1);
     };
     window.addEventListener('keydown', press);
     return () => window.removeEventListener('keydown', press);
   }, [covered]);
-  const touch = useRef<[number, number] | null>(null);
+  const [hushed, setHushed] = useState(false);
+  useEffect(() => { setHushed(false); }, [take.error, failed]);
 
   const inPassage = (w: PageWord) => w.s === surah && w.n >= from && w.n <= to;
   const look = (w: PageWord) => {
@@ -162,8 +166,7 @@ export const Recite: React.FC<{
     <header className={`zy-band ${result ? 'sticky top-0 z-[19]' : ''}`}>
       <div>
         <button className="btn btn-ghost btn-icon shrink-0 zy-phone" aria-label="Accueil" disabled={busy} onClick={onHome}><House className="w-[22px] h-[22px]" strokeWidth={1.7} /></button>
-        <h1 className="flex-1 min-w-0"><SurahPicker value={surah} disabled={busy} onPick={n => setPrefs(toPageEnd(n, 1))}
-          place={`${from === to ? `Verset ${from}` : `Versets ${from} à ${to}`}, page ${page}`} /></h1>
+        <h1><SurahPicker value={surah} disabled={busy} onPick={n => setPrefs(toPageEnd(n, 1))} place={(!result && warmNote) || `Page ${page} · Juz ${juzOf(page)} · Hizb ${hizbOf(page)}`} /></h1>
         <button className="btn btn-secondary btn-icon shrink-0" aria-label="Réglages" disabled={busy} onClick={() => setSettings(true)}><Gear className="w-[21px] h-[21px]" strokeWidth={1.7} /></button>
       </div>
     </header>
@@ -189,31 +192,43 @@ export const Recite: React.FC<{
     </>
   );
 
+  const notice = take.error ?? (failed ? "Cette page n'a pas pu se charger. Vérifiez votre connexion." : null);
   if (!result) return (
     <div className="zy-read">
-      {recording ? <div className="pt-[env(safe-area-inset-top)] bg-paper" /> : header}
-      <main className="flex-1 min-h-0 w-full max-w-3xl mx-auto px-1 sm:px-2 touch-pan-y"
-        onTouchStart={e => { touch.current = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }}
-        onTouchEnd={e => {
-          const a = touch.current, b = e.changedTouches[0]; touch.current = null;
-          if (!a) return;
-          const dx = b.clientX - a[0], dy = b.clientY - a[1];
-          if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) turn(dx > 0 ? 1 : -1);
-        }}>
-        <WithText surahs={pageParts(page).map(p => p.s)} label={`la page ${page}`}>
-          <MushafPage page={page} plain={!prefs.colors} zoom={prefs.zoom} setZoom={zoom => setPrefs({ zoom })} onWord={onWord} look={look} follow={follow} />
-        </WithText>
+      {recording ? <header className="zy-band"><div><div className="zy-live"><LiveNote ear={direct ? ear : null} surah={surah} /></div></div></header> : header}
+      <main className="zy-stage">
+        <MushafPage page={page} plain={!prefs.colors} zoomed={zoomed} setZoomed={setZoomed} onWord={onWord} look={look} follow={follow} onTurn={busy ? null : turn} />
+        {!recording && <>
+          <button className="zy-turn zy-turn-next" aria-label="Page suivante" disabled={busy || home === PAGE_COUNT} onClick={() => void turn(1)}><ChevronLeft className="w-6 h-6" /></button>
+          <button className="zy-turn zy-turn-prev" aria-label="Page précédente" disabled={busy || home === 1} onClick={() => void turn(-1)}><ChevronRight className="w-6 h-6" /></button>
+        </>}
       </main>
-      <PageDock take={take} note={direct && <LiveNote ear={ear} />}
-        caption={failed ? "Cette page n'a pas pu se charger. Vérifiez votre connexion." : warmNote ?? (direct && firstUse && ear.warm === null ? `${size} Mo à charger au premier essai, de préférence en Wi-Fi` : null)}
-        focus={focus} clearFocus={() => setFocus(null)}>
-        <button className="btn btn-ghost !w-12 !h-12 !p-0" aria-label="Page suivante" disabled={busy || home === PAGE_COUNT} onClick={() => turn(1)}><ChevronLeft className="w-6 h-6" /></button>
-        <Sheikh s={surah} from={from} to={to} stopWhen={busy} icon onVerse={setSheikhAt} />
-        <button className="btn btn-primary !h-12 !px-7 !text-base" disabled={busy} onClick={() => void take.start()}>{take.state === 'analysing' ? 'Analyse…' : <><Mic className="w-5 h-5" />Réciter</>}</button>
-        <button className="btn btn-ghost !w-12 !h-12 !p-0" aria-label={prefs.zoom > 1 ? 'Voir la page entière' : 'Agrandir le texte'} onClick={() => setPrefs({ zoom: prefs.zoom > 1 ? 1 : 1.5 })}>
-          {prefs.zoom > 1 ? <ZoomOut className="w-5 h-5" /> : <ZoomIn className="w-5 h-5" />}</button>
-        <button className="btn btn-ghost !w-12 !h-12 !p-0" aria-label="Page précédente" disabled={busy || home === 1} onClick={() => turn(-1)}><ChevronRight className="w-6 h-6" /></button>
-      </PageDock>
+      <section aria-label={recording ? 'Enregistrement' : 'Commandes'} className="zy-dock">
+        {notice && !hushed && <p role="alert" className="zy-notice"><span>{notice}</span><button aria-label="Fermer le message" onClick={() => setHushed(true)}><X className="w-5 h-5" /></button></p>}
+        {focus && !recording && (!notice || hushed) && (
+          <button className="btn !bg-[var(--zy-inset)] border border-line shadow-[var(--zy-float)] absolute -top-11 left-1/2 -translate-x-1/2 z-10" style={{ color: FAMILY_COLOR[RULES[focus].fam] }} onClick={() => setFocus(null)} aria-label={`Ne plus suivre : ${RULES[focus].n}`}>
+            {RULES[focus].n}<X className="w-4 h-4" />
+          </button>
+        )}
+        <div>
+          {recording ? (
+            <>
+              <div className="flex-1 min-w-0"><VoiceLine take={take} height={64} /></div>
+              <p className="zy-cue !flex-none">Terminer<small>{Math.floor(take.seconds / 60)}:{String(Math.floor(take.seconds % 60)).padStart(2, '0')}</small></p>
+            </>
+          ) : (
+            <>
+              <div className="zy-tools">
+                <Sheikh s={surah} from={from} to={to} stopWhen={busy} icon onVerse={setSheikhAt} />
+                <ToolButton icon={Palette} text="Couleurs" label={prefs.colors ? 'Masquer les couleurs du tajwid' : 'Montrer les couleurs du tajwid'} on={prefs.colors} onClick={() => setPrefs({ colors: !prefs.colors })} />
+                <ToolButton icon={zoomed ? ZoomOut : ZoomIn} text={zoomed ? 'Réduire' : 'Zoom'} label={zoomed ? 'Voir la page entière' : 'Agrandir la page'} on={zoomed} onClick={() => setZoomed(!zoomed)} />
+              </div>
+              <p className="zy-cue">{take.state === 'analysing' ? 'Analyse…' : <>Réciter<small>{direct && firstUse && ear.warm === null ? `${size} Mo à charger` : from === to ? `verset ${from}` : `versets ${from} à ${to}`}</small></>}</p>
+            </>
+          )}
+          <SealButton state={recording ? 'on' : take.state === 'analysing' ? 'wait' : 'idle'} label={recording ? 'Terminer' : 'Réciter'} onClick={recording ? take.stop : () => void take.start()} />
+        </div>
+      </section>
       {dialogs}
     </div>
   );
@@ -268,37 +283,5 @@ export const Recite: React.FC<{
       </main>
       {dialogs}
     </>
-  );
-};
-
-/** Sous la page : les commandes, puis pendant la prise la dernière erreur, la ligne de la voix et le bouton d'arrêt. */
-const PageDock: React.FC<{ take: Take; note: React.ReactNode; caption: React.ReactNode; focus: string | null; clearFocus: () => void; children: React.ReactNode }> = ({ take, note, caption, focus, clearFocus, children }) => {
-  const { seconds } = take;
-  if (take.state === 'recording') return (
-    <section aria-label="Enregistrement" className="bg-stage text-stage-ink border-t border-line rounded-t-[32px] px-4 pt-3 animate-enter pb-[max(10px,env(safe-area-inset-bottom))]">
-      <div className="max-w-3xl mx-auto space-y-1.5">
-        {note}
-        <div className="flex items-center gap-3">
-          <div className="flex-1 min-w-0"><VoiceLine take={take} height={window.innerHeight >= 720 ? 72 : 52} /></div>
-          <div className="text-center shrink-0">
-            <button className="btn btn-stage !px-5" onClick={take.stop}><Square className="w-4 h-4 fill-current" />Terminer</button>
-            <p className="text-[13px] mt-1 tabular-nums opacity-70">{Math.floor(seconds / 60)}:{String(Math.floor(seconds % 60)).padStart(2, '0')}</p>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-  return (
-    <section aria-label="Commandes" className="relative px-3 pt-1 pb-[max(10px,env(safe-area-inset-bottom))]">
-      {focus && (
-        <button className="btn !bg-[var(--zy-inset)] border border-line shadow-[var(--zy-float)] absolute -top-12 left-1/2 -translate-x-1/2 z-10" style={{ color: FAMILY_COLOR[RULES[focus].fam] }} onClick={clearFocus} aria-label={`Ne plus suivre : ${RULES[focus].n}`}>
-          {RULES[focus].n}<X className="w-4 h-4" />
-        </button>
-      )}
-      {take.error
-        ? <p role="alert" className="text-center text-[13px] leading-tight text-bad mb-1.5">{take.error}</p>
-        : <p aria-live="polite" className="text-center text-[13px] leading-tight text-muted mb-1.5 empty:hidden">{caption}</p>}
-      <div className="max-w-[400px] mx-auto flex items-center justify-between rounded-full bg-soft border border-line p-1.5">{children}</div>
-    </section>
   );
 };

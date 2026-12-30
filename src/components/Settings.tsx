@@ -5,7 +5,6 @@ import { FAMILY_COLOR, RULES } from '../coach/rules';
 import { furthest, info, loadPage, PAGE_COUNT, toPageEnd, verses } from '../coach/text';
 import type { Take } from '../coach/useTake';
 import { LIGHT_MB, PRECISE_MB, type Prefs } from '../services/prefs';
-import { cleanZoom, MAX_ZOOM } from './MushafPage';
 import { ImportButton } from './Recorder';
 import { Sheet } from '../design/components';
 import { Logo } from './ui';
@@ -96,10 +95,6 @@ export const Settings: React.FC<{
 
         <Group title="Affichage">
           <div className="divide-y divide-line">
-            <label className="block px-[18px] py-3.5">Taille du texte
-              <span className="block text-[13px] text-muted">{prefs.zoom > 1 ? `${Math.round(prefs.zoom * 100)} %` : 'Page entière'}. Sur la page, écartez deux doigts pour agrandir.</span>
-              <input type="range" className="w-full mt-2 accent-[var(--zy-gold)]" min={1} max={MAX_ZOOM} step={0.1} value={prefs.zoom} onChange={e => setPrefs({ zoom: cleanZoom(+e.target.value) })} />
-            </label>
             <Toggle label="Couleurs du tajwid" on={prefs.colors} set={colors => setPrefs({ colors })} />
             <Toggle label="Expliquer les règles depuis le début" on={prefs.beginner} set={beginner => setPrefs({ beginner })} />
           </div>

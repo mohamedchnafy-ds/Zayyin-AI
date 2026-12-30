@@ -75,9 +75,57 @@
 .zy-away-all { visibility: hidden; opacity: 0; transform: translateY(130%); }
 
 /* Écran du Coran : toute la hauteur est pour la page */
-.zy-read { height: 100dvh; min-height: 480px; display: flex; flex-direction: column; overflow: hidden; }
+.zy-read { position: fixed; inset: 0 0 auto; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; touch-action: none; overscroll-behavior: none; animation: zy-fade 0.25s both; }
 .zy-band { width: 100%; margin: 0 auto; padding: env(safe-area-inset-top) 8px 0; background: var(--zy-bg); }
-.zy-band > div { display: flex; align-items: center; gap: 4px; height: 56px; }
+.zy-band > div { display: flex; align-items: center; gap: 4px; height: 58px; }
+.zy-band h1, .zy-band .zy-live { flex: 1; min-width: 0; }
+
+/* Le nom de la sourate */
+.zy-surah { display: block; width: 100%; text-align: center; border-radius: 16px; padding: 2px 4px; }
+.zy-surah:disabled { opacity: 0.5; }
+.zy-surah > span { display: flex; align-items: center; justify-content: center; gap: 9px; height: 32px; }
+.zy-surah b { font: 800 21px/1.2 var(--zy-font); letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zy-surah i { font: 700 23px/32px "Amiri", serif; color: var(--zy-gold); white-space: nowrap; }
+.zy-surah small { display: block; font: 600 12.5px/17px var(--zy-font); color: var(--zy-text-3); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* La page, et ses voisines de chaque côté : elle se tourne et s'agrandit, elle ne défile pas */
+.zy-stage { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 768px; margin: 0 auto; }
+.zy-viewer { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.zy-strip { position: absolute; inset: 0; transform-origin: 0 0; }
+.zy-strip-move { transition: transform 0.36s var(--zy-out); }
+.zy-face { position: absolute; inset: 0; padding: 0 7px; }
+/* Une feuille à peine plus claire que le fond : l'ombre du côté de la reliure, la tranche de l'autre */
+.zy-sheetbg { position: absolute; top: 0; bottom: 0; left: 50%; translate: -50% 0; max-width: 100%; background: linear-gradient(to right, #000 0, transparent 26px) var(--zy-page); border-right: 3px double var(--zy-edge); }
+.zy-left .zy-sheetbg { background: linear-gradient(to left, #000 0, transparent 26px) var(--zy-page); border-right: 0; border-left: 3px double var(--zy-edge); }
+.zy-cartouche { display: flex; align-items: stretch; justify-content: space-between; width: 100%; font-family: "Amiri", serif; font-weight: 400; color: var(--zy-gold); background: var(--zy-gold-soft); border: 1px solid var(--zy-gold); border-radius: 7px; outline: 1px solid var(--zy-edge); outline-offset: -4px; }
+.zy-cartouche svg { height: 100%; padding: 5px 12px; fill: none; stroke: currentColor; stroke-width: 5; }
+/* Sur téléphone, on tourne la page au doigt ; ces boutons restent pour VoiceOver */
+.zy-turn { position: absolute; top: calc(50% - 26px); display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--zy-chip); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.zy-turn:focus-visible { opacity: 1; }
+.zy-turn-next { left: 8px; }
+.zy-turn-prev { right: 8px; }
+
+/* La barre du bas, à hauteur constante : la page garde sa taille quand la prise commence */
+.zy-dock { position: relative; width: 100%; max-width: 640px; margin: 0 auto; padding: 4px 14px max(8px, env(safe-area-inset-bottom)); }
+.zy-dock > div { display: flex; align-items: center; gap: 12px; height: 76px; }
+.zy-tools { display: flex; border-radius: 22px; background: var(--zy-card); border: 1px solid var(--zy-border); padding: 0 3px; }
+.zy-tool { display: grid; justify-items: center; align-content: center; gap: 4px; width: 58px; height: 58px; font: 600 10.5px/1.2 var(--zy-font); color: var(--zy-text-2); }
+.zy-tool-on { color: var(--zy-gold); }
+.zy-tool:disabled { opacity: 0.35; }
+.zy-cue { flex: 1; min-width: 0; text-align: right; font: 700 15px/1.3 var(--zy-font); letter-spacing: -0.01em; }
+.zy-cue small { display: block; font: 600 12px/1.3 var(--zy-font); letter-spacing: 0; color: var(--zy-text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 389px) { .zy-tool { width: 52px; } .zy-dock { padding-inline: 10px; } }
+.zy-seal { flex-shrink: 0; width: 76px; height: 76px; border-radius: 50%; }
+.zy-seal svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.zy-seal-star { fill: var(--zy-gold); transform-origin: 50px 50px; }
+.zy-seal path { fill: none; stroke: var(--zy-on-gold); stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
+.zy-seal-stop { fill: var(--zy-gold); }
+.zy-seal-on .zy-seal-star { fill: var(--zy-gold-soft); stroke: var(--zy-gold); stroke-width: 2.5; paint-order: stroke; animation: zy-turning 16s linear infinite; }
+.zy-seal-wait .zy-seal-star { fill: var(--zy-off); animation: zy-turning 2.4s linear infinite; }
+.zy-seal-wait path { stroke: var(--zy-text-3); }
+@keyframes zy-turning { to { transform: rotate(360deg); } }
+.zy-notice { position: absolute; z-index: 2; left: 14px; right: 14px; bottom: calc(100% + 4px); display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 18px; background: var(--zy-inset); border: 1px solid var(--zy-border); box-shadow: var(--zy-float); font: var(--zy-t-small); }
+.zy-notice span { flex: 1; }
 
 /* Choix à plusieurs cases */
 .zy-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; border-radius: 999px; background: var(--zy-off); }
@@ -131,7 +179,12 @@
 @media (min-width: 1024px) {
   .zy-band { padding: 25px 24px 14px; max-width: 1060px; }
   .zy-band > div { justify-content: space-between; }
-  .zy-band h1 { flex: 0 1 270px; }
+  .zy-band h1 { flex: 0 1 290px; }
+  .zy-surah { text-align: left; }
+  .zy-surah > span { justify-content: flex-start; }
+  .zy-turn { opacity: 1; pointer-events: auto; }
+  .zy-turn-next { left: -76px; }
+  .zy-turn-prev { right: -76px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

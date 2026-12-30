@@ -61,10 +61,11 @@ export const furthest = (n: number, from: number) => reach(verses(n), from, MAX_
 
 /* Les 604 pages du mushaf de Médine. Chaque page commence et finit avec un verset entier. */
 const PAGES = layout as [number, number, number[]][];
-/* Première page qui s'ouvre dans chaque juz : trois juz commencent au milieu d'une page. */
-const JUZ = [1, 22, 42, 62, 82, 102, 122, 142, 162, 182, 202, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 503, 522, 542, 562, 582];
+/* Première page de chaque hizb, d'après son premier verset (npm quran-meta) ; la page 62 s'ouvre un verset avant le juz 4, que les mushafs y annoncent. */
+const HIZB = [1, 12, 22, 32, 42, 52, 62, 73, 82, 93, 102, 113, 122, 132, 142, 151, 162, 173, 182, 193, 202, 212, 222, 232, 242, 252, 262, 273, 282, 293, 302, 313, 322, 332, 342, 352, 362, 372, 382, 392, 402, 414, 422, 432, 442, 452, 462, 472, 482, 492, 503, 514, 522, 532, 542, 553, 562, 572, 582, 592];
 export const PAGE_COUNT = PAGES.length;
-export const juzOf = (page: number) => JUZ.filter(p => p <= page).length;
+export const hizbOf = (page: number) => HIZB.filter(p => p <= page).length;
+export const juzOf = (page: number) => Math.ceil(hizbOf(page) / 2);
 export const pageOf = (s: number, v: number) => {
   let lo = 0, hi = PAGES.length - 1;
   while (lo < hi) { const m = (lo + hi + 1) >> 1, [a, b] = PAGES[m]; if (a < s || (a === s && b <= v)) lo = m; else hi = m - 1; }
