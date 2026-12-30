@@ -9,6 +9,7 @@ import type { Verdict } from '../coach/words/retry';
 import type { Ear } from '../coach/words/useReading';
 import type { CoachTake } from '../types/tajweed';
 import { IconButton } from '../design/components';
+import { useSmoothHeight } from '../design/alive';
 import { useDrawer } from '../design/drawer';
 import { FaultyWord } from './CoachHistory';
 import { RuleCard, SheikhVerse } from './CoachParts';
@@ -22,9 +23,10 @@ export interface Opened { word: number; c?: Check }
 export const inOrder = (ear: Ear) => [...ear.faults, ...ear.doubts].sort((x, y) => x.word - y.word || Number(isFault(y)) - Number(isFault(x)) || x.t - y.t);
 
 /** Une plaque de verre posée sur la page, sans la cacher ni la bloquer. */
-export const Glass: React.FC<React.PropsWithChildren<{ label: string; color?: string; onClose: () => void; panel?: React.Ref<HTMLElement> }>> = ({ label, color, onClose, panel, children }) => {
+export const Glass: React.FC<React.PropsWithChildren<{ label: string; color?: string; onClose: () => void; panel?: React.Ref<HTMLElement>; /** Change avec le contenu : la hauteur suit en douceur. */ content?: string }>> = ({ label, color, onClose, panel, content, children }) => {
   const close = useRef(onClose), own = useRef<HTMLElement>(null);
   useDrawer('glass', own, own, onClose);
+  useSmoothHeight(own, content);
   close.current = onClose;
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[aria-modal="true"]')) close.current(); };
@@ -43,7 +45,7 @@ const Rules: React.FC<{ word: Word; beginner: boolean; openDrill: (id: string) =
 export const WordInfo: React.FC<{
   word: PageWord; beginner: boolean; panel: React.Ref<HTMLElement>; onClose: () => void; onRecite: (alone: boolean) => void; openDrill: (id: string) => void;
 }> = ({ word: { s, n, word }, beginner, panel, onClose, onRecite, openDrill }) => (
-  <Glass label={`${spelled(word)}, verset ${n}`} onClose={onClose} panel={panel}>
+  <Glass label={`${spelled(word)}, verset ${n}`} onClose={onClose} panel={panel} content={spelled(word) + n}>
     <header>
       <div><h2>Verset {n}</h2><p>{info(s).tr}</p></div>
       <p className="ar" dir="rtl" lang="ar"><Arabic word={word} /></p>
@@ -68,6 +70,9 @@ export const Correction: React.FC<{
   const rule = c ? ruleOf(c) ?? (c.kind === 'a' ? 'madd_246' : null) : null, sure = !!c && isFault(c), said = spanOf(word), done = !!c && redone.get(c) === 'ok';
   const [more, setMore] = useState(false), [retrying, setRetrying] = useState(false);
   const body = useRef<HTMLDivElement>(null);
+  // Le mot suivant arrive de la droite, le précédent de la gauche.
+  const seen = useRef(at), way = useRef('');
+  if (seen.current !== at) { way.current = at < 0 || seen.current < 0 ? '' : at > seen.current ? 'zy-next' : 'zy-prev'; seen.current = at; }
   useEffect(() => { setMore(false); setRetrying(false); body.current?.scrollTo(0, 0); }, [word, c]);
   const close = () => { take.audio.current?.pause(); onOpen(null); };
   const go = (i: number) => { take.audio.current?.pause(); onOpen({ word: list[i].word, c: list[i] }); };
@@ -79,14 +84,14 @@ export const Correction: React.FC<{
 
   return (
     <>
-      <Glass label={`${title}, ${spelled(target.word)}`} color={c && (done ? 'var(--good)' : colorIn(ear, c))} onClose={close} panel={panel}>
+      <Glass label={`${title}, ${spelled(target.word)}`} color={c && (done ? 'var(--good)' : colorIn(ear, c))} onClose={close} panel={panel} content={`${word} ${at} ${more}`}>
         <header>
           <div><h2>{title}</h2><p>{c && !sure ? 'À vérifier, ' : ''}{rule ? `${RULES[rule].t}, ` : ''}verset {target.n}</p></div>
           <p className="ar" dir="rtl" lang="ar">{c ? <FaultyWord word={target.word} rule={rule} /> : <Arabic word={target.word} />}</p>
           <IconButton icon={X} label="Fermer" onClick={close} />
         </header>
         <div ref={body} className="zy-glass-body" data-scroll aria-live="polite">
-          <div key={c ? at : `mot ${word}`} className="zy-glass-text">
+          <div key={c ? at : `mot ${word}`} className={`zy-glass-text ${way.current}`}>
             {told ? (
               <>
                 <p>{told.heard}</p>

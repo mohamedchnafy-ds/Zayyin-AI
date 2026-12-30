@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, RotateCcw, Search } from 'lucide-react';
 import { findSurahs, hasText, info, loadPage, loadText, pageOf } from '../coach/text';
 import { Sheet } from '../design/components';
+import { Logo } from './ui';
 
 /** Attend le texte de ces sourates avant d'afficher son contenu. label : ce qui se charge, « la page 3 ». */
 export const WithText: React.FC<{ surahs: number[]; label: string; children: React.ReactNode }> = ({ surahs, label, children }) => {
@@ -13,7 +14,7 @@ export const WithText: React.FC<{ surahs: number[]; label: string; children: Rea
     return () => { alive = false; };
   }, [key, attempt]);
   if (surahs.every(hasText)) return <>{children}</>;
-  if (!failed) return <p className="text-center text-muted py-16" role="status">Je charge {label}…</p>;
+  if (!failed) return <div className="zy-opening" role="status"><Logo className="zy-opening-logo" /><span className="sr-only">Je charge {label}…</span></div>;
   return (
     <div className="well p-5 m-4 space-y-3" role="alert">
       <p><b>Je n'ai pas pu charger {label}.</b> Vérifiez votre connexion, puis réessayez.</p>
@@ -67,8 +68,8 @@ export const SurahPicker: React.FC<{ value: number; place: React.ReactNode; disa
   return (
     <>
       <button disabled={disabled} aria-haspopup="dialog" onClick={() => setOpen(true)} className="zy-surah zy-press">
-        <span><b>{now.tr}</b><i lang="ar" dir="rtl">{now.ar}</i><ChevronDown className="w-4 h-4 text-muted" strokeWidth={2.4} aria-hidden="true" /></span>
-        <small>{place}</small>
+        <span><b key={`b${value}`} className="zy-arrive">{now.tr}</b><i key={`i${value}`} className="zy-arrive" lang="ar" dir="rtl">{now.ar}</i><ChevronDown className="w-4 h-4 text-muted" strokeWidth={2.4} aria-hidden="true" /></span>
+        <small key={typeof place === 'string' ? place.replace(/\d+ %/, '') : ''} className="zy-soft">{place}</small>
       </button>
       {open && <SurahSheet value={value} onPick={onPick} onClose={() => setOpen(false)} />}
     </>

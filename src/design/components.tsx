@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, LucideIcon, X } from 'lucide-react';
+import { Count, SwapIcon, VoiceHalo } from './alive';
 import { useDrawer } from './drawer';
 import { Motion } from './motion';
 import './design.css';
@@ -51,12 +52,12 @@ export const Ring: React.FC<{ value: number; label: string }> = ({ value, label 
   <div className="zy-ring" role="img" aria-label={`${label} : ${Math.round(value * 100)} %`}>
     <svg viewBox="0 0 128 128" width="128" height="128">
       <circle cx="64" cy="64" r={R} />
-      {value > 0 && <circle cx="64" cy="64" r={R} transform="rotate(-90 64 64)" strokeDasharray={ROUND} strokeDashoffset={ROUND * (1 - value)} />}
+      {value > 0 && <circle cx="64" cy="64" r={R} transform="rotate(-90 64 64)" strokeDasharray={ROUND} strokeDashoffset={ROUND * (1 - value)} style={{ '--from': ROUND } as React.CSSProperties} />}
     </svg>
-    <b>{Math.round(value * 100)} %</b>
+    <b><Count value={value * 100} show={n => `${Math.round(n)} %`} /></b>
   </div>
 );
-export const Figure: React.FC<{ value: string; legend: string }> = ({ value, legend }) => (
+export const Figure: React.FC<{ value: React.ReactNode; legend: string }> = ({ value, legend }) => (
   <div><p className="zy-key">{value}</p><p className="zy-sub">{legend}</p></div>
 );
 export const Bar: React.FC<{ value: number; label: string }> = ({ value, label }) => (
@@ -170,15 +171,25 @@ export const Toast: React.FC<React.PropsWithChildren> = ({ children }) => <p cla
 
 /** Un outil de la barre du bas : une icône et son nom. on : l'outil est en marche. */
 export const ToolButton: React.FC<{ icon: LucideIcon; text: string; label: string; on?: boolean; disabled?: boolean; onClick: () => void }> = ({ icon, text, label, on, disabled, onClick }) => (
-  <button className={`zy-tool zy-press ${on ? 'zy-tool-on' : ''}`} aria-label={label} disabled={disabled} onClick={onClick}><Icon of={icon} />{text}</button>
+  <button className={`zy-tool zy-press ${on ? 'zy-tool-on' : ''}`} aria-label={label} disabled={disabled} onClick={onClick}><SwapIcon of={icon} />{text}</button>
+);
+
+/** Une carte d'exercice, à faire glisser avec ses voisines. art : le mot travaillé, ou rien. */
+export const Tile: React.FC<{ icon: LucideIcon; title: string; text: string; art?: React.ReactNode; onClick: () => void }> = ({ icon, title, text, art, onClick }) => (
+  <button className="zy-card zy-press zy-slide" aria-label={`Commencer : ${title}`} onClick={onClick}>
+    <span className="zy-slide-art">{art ?? <Icon of={icon} size={44} />}</span>
+    <b>{title}</b><span className="zy-sub">{text}</span>
+  </button>
 );
 
 /** Le logo, sceau doré toujours au même endroit : il lance la récitation, puis l'arrête. */
-export const SealButton: React.FC<{ state: 'idle' | 'on' | 'wait'; label: string; onClick: () => void }> = ({ state, label, onClick }) => (
+export const SealButton: React.FC<{ state: 'idle' | 'on' | 'wait'; label: string; level: React.RefObject<number>; onClick: () => void }> = ({ state, label, level, onClick }) => (
   <button className={`zy-seal zy-seal-${state} zy-press`} aria-label={label} disabled={state === 'wait'} onClick={onClick}>
+    {state === 'on' && <><VoiceHalo level={level} /><i className="zy-ripple" aria-hidden="true" /></>}
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <g className="zy-seal-star"><rect x="17" y="17" width="66" height="66" rx="9" /><rect x="17" y="17" width="66" height="66" rx="9" transform="rotate(45 50 50)" /></g>
-      {state === 'on' ? <rect className="zy-seal-stop" x="37" y="37" width="26" height="26" rx="5" /> : <path d="M25 55C32 55 33 41 40 41S48 62 55 62S62 46 75 46" />}
+      <path pathLength="1" d="M25 55C32 55 33 41 40 41S48 62 55 62S62 46 75 46" />
+      <rect className="zy-seal-stop" x="37" y="37" width="26" height="26" rx="5" />
     </svg>
   </button>
 );

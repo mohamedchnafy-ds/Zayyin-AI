@@ -121,7 +121,7 @@
 .zy-dock { position: relative; z-index: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 4px 14px max(8px, env(safe-area-inset-bottom)); }
 .zy-dock { transition: opacity 0.25s; }
 .zy-dock[inert] { opacity: 0; } /* le panneau de verre prend sa place */
-.zy-dock > div { display: flex; align-items: center; gap: 12px; height: 76px; }
+.zy-dock > div { position: relative; display: flex; align-items: center; gap: 12px; height: 76px; }
 .zy-tools { display: flex; border-radius: 22px; background: var(--zy-card); border: 1px solid var(--zy-border); padding: 0 3px; }
 .zy-tool { display: grid; justify-items: center; align-content: center; gap: 4px; width: 58px; height: 58px; font: 500 11px/1.2 var(--zy-font); color: var(--zy-text-2); }
 .zy-tool-on { color: var(--zy-gold); }
@@ -263,9 +263,123 @@
   .zy-turn-prev { right: -76px; }
 }
 
+/* ---- Petites animations ---- */
+
+/* Une icône en remplace une autre */
+.zy-swap, .zy-swap-first { display: grid; place-items: center; }
+.zy-swap { animation: zy-swap 0.34s var(--zy-pop) backwards; }
+@keyframes zy-swap { from { opacity: 0; transform: scale(0.5); filter: blur(4px); } }
+.zy-tab[aria-current] svg { animation: zy-hop 0.5s var(--zy-pop); }
+@keyframes zy-hop { 35% { transform: scale(0.82); } }
+
+/* Les cartes d'un écran, puis les lignes d'une liste, arrivent l'une après l'autre */
+.zy-home { animation: none; }
+.zy-home > *, .zy-list > *, .zy-next > div > dl > * { animation: zy-rise 0.5s var(--zy-out) backwards; }
+.zy-list > *, .zy-next > div > dl > * { animation-duration: 0.4s; }
+:is(.zy-home, .zy-list, dl) > :nth-child(2) { animation-delay: 45ms; }
+:is(.zy-home, .zy-list, dl) > :nth-child(3) { animation-delay: 90ms; }
+:is(.zy-home, .zy-list, dl) > :nth-child(4) { animation-delay: 135ms; }
+:is(.zy-home, .zy-list, dl) > :nth-child(n + 5) { animation-delay: 180ms; }
+@keyframes zy-rise { from { opacity: 0; transform: translateY(18px); } }
+.zy-ring circle + circle { animation: zy-draw 1.1s 0.15s var(--zy-out) backwards; }
+@keyframes zy-draw { from { stroke-dashoffset: var(--from, 1); } }
+.zy-bar > i { transform-origin: 0 50%; animation: zy-fill 0.9s 0.2s var(--zy-out) backwards; }
+@keyframes zy-fill { from { transform: scaleX(0); } }
+
+/* Un texte qui change : le nouveau arrive de là où il vient */
+.zy-arrive { animation: zy-arrive 0.36s var(--zy-out) backwards; }
+@keyframes zy-arrive { from { opacity: 0; transform: translateY(9px); filter: blur(3px); } }
+.zy-soft { animation: zy-fade 0.3s backwards; }
+.zy-next { animation: zy-next 0.36s var(--zy-out) backwards; }
+.zy-prev { animation: zy-prev 0.36s var(--zy-out) backwards; }
+.zy-glass-text.zy-next { animation-name: zy-next; }
+.zy-glass-text.zy-prev { animation-name: zy-prev; }
+@keyframes zy-next { from { opacity: 0; transform: translateX(28px); } }
+@keyframes zy-prev { from { opacity: 0; transform: translateX(-28px); } }
+
+/* Le bouton de récitation : l'onde s'efface, le carré se forme, une onde d'or part du sceau */
+.zy-seal { position: relative; }
+.zy-seal > svg { position: relative; }
+.zy-seal path { stroke-dasharray: 1; transition: stroke-dashoffset 0.4s var(--zy-out), opacity 0.2s; }
+.zy-seal-stop { transform-origin: 50px 50px; transform: scale(0.2); opacity: 0; transition: transform 0.4s var(--zy-pop), opacity 0.2s; }
+.zy-seal-on path { stroke-dashoffset: 1; opacity: 0; }
+.zy-seal-on .zy-seal-stop { transform: none; opacity: 1; }
+.zy-seal-wait path { animation: zy-flow 1.2s ease-in-out infinite alternate; }
+@keyframes zy-flow { from { stroke-dashoffset: 0.75; } to { stroke-dashoffset: 0; } }
+.zy-seal-star { transition: fill 0.35s; }
+.zy-ripple { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--zy-gold); opacity: 0; animation: zy-ripple 0.9s var(--zy-out); }
+@keyframes zy-ripple { from { opacity: 0.9; transform: scale(0.9); } to { opacity: 0; transform: scale(2.6); } }
+.zy-halo { position: absolute; inset: 4px; }
+.zy-halo i { position: absolute; inset: 0; border-radius: 50%; background: var(--zy-gold); opacity: 0; }
+.zy-big-halo { position: absolute; top: 34px; left: calc(50% - 64px); width: 128px; height: 128px; }
+.zy-glow { position: absolute; inset: auto 0 0; height: 210px; overflow: hidden; pointer-events: none; animation: zy-fade 0.6s backwards; }
+.zy-glow > div { position: absolute; inset: 0 -20%; transform-origin: 50% 100%; background: radial-gradient(50% 100% at 50% 100%, color-mix(in srgb, var(--zy-gold) 34%, transparent), transparent); }
+
+/* La barre du bas change de rôle ; elle monte quand le mushaf s'ouvre */
+.zy-change > * { animation: zy-arrive 0.4s var(--zy-out) backwards; }
+.zy-read > .zy-stage { animation: zy-open 0.5s var(--zy-out) backwards; }
+@keyframes zy-open { from { opacity: 0; scale: 0.975; } }
+
+/* Les mots */
+.zy-word { cursor: pointer; transition: opacity 0.2s, color 0.3s, background-color 0.3s, box-shadow 0.3s; animation: 0.5s var(--zy-pop) backwards; }
+@keyframes zy-mark { from { background: transparent; box-shadow: none; color: var(--zy-text); } 45% { filter: brightness(1.7); } }
+.zy-word-in { display: inline-block; animation: zy-word-in 0.4s var(--zy-out) backwards; }
+@keyframes zy-word-in { from { opacity: 0; transform: translateX(-10px); filter: blur(5px); } }
+
+/* Réussite */
+.zy-burst { position: absolute; inset: 0; pointer-events: none; }
+.zy-burst i { position: absolute; top: calc(50% - 3px); left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 2px; background: var(--zy-gold); opacity: 0; animation: zy-burst 0.9s 0.2s var(--zy-out); }
+@keyframes zy-burst { from { opacity: 1; transform: rotate(var(--a)) translateX(14px) scale(1.2); } to { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(0.3); } }
+.zy-perfect { position: absolute; right: 0; width: 76px; height: 76px; }
+.zy-check { position: relative; flex-shrink: 0; width: 44px; height: 44px; color: var(--good); }
+.zy-check svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.zy-check svg > * { stroke-dasharray: 1; animation: zy-draw 0.5s var(--zy-out) backwards; --from: 1; }
+.zy-check circle { transform: rotate(-90deg); transform-origin: 50% 50%; }
+.zy-check path { animation-delay: 0.28s !important; }
+
+/* Courbe tracée */
+.zy-spark { position: relative; height: 48px; margin: 14px 6px 0 0; color: var(--zy-gold); }
+.zy-spark svg { width: 100%; height: 100%; overflow: visible; animation: zy-reveal 1s 0.15s var(--zy-out) backwards; }
+@keyframes zy-reveal { from { clip-path: inset(-8px 100% -8px 0); } to { clip-path: inset(-8px -8px -8px 0); } }
+.zy-spark > span { position: absolute; right: -5px; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: currentColor; animation: zy-swap 0.4s 0.95s var(--zy-pop) backwards; }
+.zy-under-spark { margin-top: 8px; font: var(--zy-t-small); }
+
+/* Jours récités */
+.zy-weeks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px 4px; justify-items: center; }
+.zy-weeks small { font: var(--zy-t-small); color: var(--zy-text-3); }
+.zy-weeks small[data-now] { color: var(--zy-gold); }
+.zy-weeks > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font: 500 13px/1 var(--zy-font); font-variant-numeric: tabular-nums; color: var(--zy-text-3); background: var(--zy-chip); }
+.zy-weeks > .zy-day-next { background: none; }
+.zy-weeks > span[data-now]:not(.zy-day-done) { box-shadow: inset 0 0 0 1.5px var(--zy-gold); color: var(--zy-text); }
+.zy-weeks > .zy-day-done { background: none; animation: zy-star 0.55s calc(0.15s + var(--i) * 28ms) var(--zy-pop) backwards; }
+@keyframes zy-star { from { opacity: 0; transform: scale(0.3) rotate(-60deg); } }
+.zy-weeks svg { width: 38px; height: 38px; margin: -2px; fill: var(--zy-gold); }
+.zy-weeks path { fill: none; stroke: var(--zy-on-gold); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.zy-streak { margin-top: 12px; font: var(--zy-t-small); color: var(--zy-text-2); }
+.zy-streak b { font: inherit; font-weight: 700; color: var(--zy-gold-hero); }
+.zy-hero .zy-weeks { max-width: 340px; }
+.zy-both { display: flex; align-items: baseline; gap: 10px; }
+.zy-both i { font: 700 22px/1.2 "Amiri", serif; color: var(--zy-gold); white-space: nowrap; }
+
+/* Cartes à faire glisser : elles touchent les bords de l'écran et se calent d'elles-mêmes */
+.zy-rail { display: flex; gap: 12px; margin: 14px calc(-1 * var(--zy-gutter)) 0; padding: 0 var(--zy-gutter); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--zy-gutter); scrollbar-width: none; }
+.zy-rail::-webkit-scrollbar { display: none; }
+.zy .zy-slide { flex: 0 0 auto; display: flex; flex-direction: column; width: 172px; min-height: 196px; padding: 16px; scroll-snap-align: start; }
+.zy-slide b { font: var(--zy-t-row); }
+.zy-slide .zy-sub { font: var(--zy-t-small); margin-top: 3px; }
+.zy-slide-art { display: grid; place-items: center; height: 104px; margin: -4px -4px 14px; border-radius: 16px; background: radial-gradient(90% 90% at 50% 0, var(--zy-gold-soft), transparent) var(--zy-inset); color: var(--zy-gold); font-size: 25px; }
+.zy-slide-art .ar { color: var(--zy-text); }
+@media (min-width: 760px) { .zy-rail { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-inline: 0; padding: 0; overflow: visible; } .zy .zy-slide { width: auto; } }
+
+/* Ouverture : le logo se dessine */
+.zy-opening { display: grid; place-items: center; min-height: 100dvh; animation: zy-fade 0.3s 0.15s backwards; }
+.zy-opening-logo { width: 84px; color: var(--zy-gold); }
+.zy-opening-logo > * { stroke-dasharray: 1; animation: zy-draw 0.9s var(--zy-out) backwards; --from: 1; }
+.zy-opening-logo path { animation-delay: 0.4s; }
+
 /* Mouvement réduit : rien ne glisse ni ne rebondit, mais les fondus et les couleurs disent encore ce qui change */
 @media (prefers-reduced-motion: reduce) {
   .zy *, .zy *::before, .zy *::after { animation: none !important; transition-property: opacity, color, background-color !important; }
-  .zy .zy-screen, .zy .zy-glass-text, .zy .zy-toast { animation: zy-fade 0.2s backwards !important; }
+  .zy .zy-screen, .zy .zy-glass-text, .zy .zy-toast, .zy .zy-arrive, .zy .zy-next, .zy .zy-prev, .zy .zy-word-in { animation: zy-fade 0.2s backwards !important; }
   .zy-press:active, .zy .btn:not(:disabled):active { transform: none; opacity: 0.7; }
 }

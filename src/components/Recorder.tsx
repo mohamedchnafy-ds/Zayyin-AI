@@ -4,6 +4,7 @@ import { playVerses } from '../coach/player';
 import { useReciter } from '../coach/reciters';
 import type { Take } from '../coach/useTake';
 import { VoiceLine } from '../coach/VoiceLine';
+import { VoiceHalo } from '../design/alive';
 import { BigAction, ToolButton } from '../design/components';
 
 export const ImportButton: React.FC<{ take: Take; className: string; onPicked?: () => void }> = ({ take, className, onPicked }) => {
@@ -29,7 +30,7 @@ export const Recorder: React.FC<{ take: Take; dock?: boolean; /** Une action plu
       aria-label="Enregistrement"
       className={`scroll-mt-24 border border-line ${bar ? 'rounded-full p-1.5 bg-[var(--zy-bar)] backdrop-blur-xl' : 'rounded-card bg-card p-5 space-y-4'} ${dock ? 'sticky bottom-[max(12px,env(safe-area-inset-bottom))] z-20 shadow-[var(--zy-float)]' : ''}`}
     >
-      {!bar && !result && <div className="flex justify-center"><BigAction icon={recording ? Square : Mic} label={recording ? 'Terminer' : startLabel} disabled={state === 'analysing'} onClick={recording ? take.stop : () => void take.start()} /></div>}
+      {!bar && !result && <div className="relative flex justify-center">{recording && <span className="zy-big-halo"><VoiceHalo level={take.level} /></span>}<BigAction icon={recording ? Square : Mic} label={recording ? 'Terminer' : startLabel} disabled={state === 'analysing'} onClick={recording ? take.stop : () => void take.start()} /></div>}
       {!bar && result && <VoiceLine take={take} height={200} />}
       <p className={`text-center text-sm text-muted ${bar ? 'hidden' : ''}`} aria-live="polite">
         {recording ? clock

@@ -22,6 +22,7 @@ import { Recorder, Sheikh } from './Recorder';
 import { colorIn, EarStatus, nameIn, ReadingNotes, Redone, ResultBoard, spelled, titleOf, useSpokenWord } from './ResultBoard';
 import { Settings } from './Settings';
 import { SurahPicker } from './SurahPicker';
+import { Burst, Count, VoiceGlow } from '../design/alive';
 import { SealButton, ToolButton } from '../design/components';
 
 const missedStyle = (rule: string | null): React.CSSProperties => {
@@ -46,7 +47,7 @@ const LiveNote: React.FC<{ ear: EarState | null; surah: number }> = ({ ear, sura
   if (!c) return plain(place && at >= 0 ? `Je vous écoute, verset ${words[at].n}` : 'Je vous écoute.', place?.surah);
   const rule = ruleOf(c);
   return (
-    <div className="h-14 rounded-2xl bg-[var(--zy-inset)] text-ink px-3 flex items-center gap-3 overflow-hidden max-w-[640px] mx-auto">
+    <div key={`${c.word}${c.kind}`} className="zy-arrive h-14 rounded-2xl bg-[var(--zy-inset)] text-ink px-3 flex items-center gap-3 overflow-hidden max-w-[640px] mx-auto">
       <p className="ar text-2xl !leading-[1.7] shrink-0 rounded-lg px-1" dir="rtl" lang="ar" style={missedStyle(rule)}><Arabic word={words[c.word].word} /></p>
       <p className="text-[13px] leading-tight line-clamp-3"><b>{rule && RULES[rule].n}</b> <span className="text-muted">{faults.length > 1 ? `(${faults.length} erreurs)` : ''}</span> {remark(c).heard}</p>
     </div>
@@ -180,15 +181,16 @@ export const Recite: React.FC<{
   // La page corrigée : chaque mot à revoir, dans l'ordre de la page.
   const spokenWord = useSpokenWord(take, ear), remarks = result && ear.known ? inOrder(ear) : [];
   const idOf = (i: number) => wordId(surah, ear.words[i].n, ear.words[i].i);
-  const marks = new Map<string, WordCheck>();
-  remarks.forEach(c => { const id = idOf(c.word); if (!marks.has(id) || (redone.get(marks.get(id)!) === 'ok' && redone.get(c) !== 'ok')) marks.set(id, c); });
+  const marks = new Map<string, WordCheck>(), rank = new Map<string, number>();
+  remarks.forEach(c => { const id = idOf(c.word); if (!marks.has(id) || (redone.get(marks.get(id)!) === 'ok' && redone.get(c) !== 'ok')) marks.set(id, c); if (!rank.has(id)) rank.set(id, rank.size); });
   const openId = opened && ear.words[opened.word] ? idOf(opened.word) : picked ? wordId(picked.s, picked.n, picked.i) : null, spokenId = result && spokenWord >= 0 && ear.words[spokenWord] ? idOf(spokenWord) : null;
   const look = (w: PageWord) => {
     const id = wordId(w.s, w.n, w.i), wrong = missed.get(id), mark = marks.get(id);
     if (result) return {
       out: !inPassage(w), lit: spokenId === id || (sheikhAt === w.n && w.s === surah),
       label: mark && `${spelled(w.word)}, à revoir : ${nameIn(ear, mark)}`,
-      style: mark ? markStyle(redone.get(mark) === 'ok' ? 'var(--good)' : colorIn(ear, mark), openId === id)
+      // Les corrections se posent une à une, dans l'ordre de la lecture.
+      style: mark ? { ...markStyle(redone.get(mark) === 'ok' ? 'var(--good)' : colorIn(ear, mark), openId === id), animationName: 'zy-mark', animationDelay: `${Math.min(rank.get(id)! * 90, 1100)}ms` }
         : openId === id ? { boxShadow: '0 0 0 1.5px var(--ink)' } : undefined,
     };
     return {
@@ -258,6 +260,7 @@ export const Recite: React.FC<{
           <button className="zy-turn zy-turn-prev" aria-label="Page précédente" disabled={busy || page === 1} onClick={() => void turn(-1)}><ChevronRight className="w-6 h-6" /></button>
         </>}
       </main>
+      {recording && <VoiceGlow level={take.level} />}
       <section aria-label={recording ? 'Enregistrement' : 'Commandes'} inert={!!openId} className="zy-dock">
         {notice && !hushed && <p role="alert" className="zy-notice"><span>{notice}</span><button aria-label="Fermer le message" onClick={() => setHushed(true)}><X className="w-5 h-5" /></button></p>}
         {focus && !recording && !result && (!notice || hushed) && (
@@ -266,6 +269,7 @@ export const Recite: React.FC<{
           </button>
         )}
         <div>
+          <div key={recording ? 'prise' : result ? 'résultat' : 'repos'} className="zy-change contents">
           {recording ? (
             <>
               <Hearing take={take} spoken={heard?.spoken ?? []} note={heard || !direct ? 'Je vous écoute' : "L'écoute se prépare"}
@@ -278,7 +282,7 @@ export const Recite: React.FC<{
                 <ToolButton icon={AudioLines} text="Ma voix" label="Voir le graphique et les mesures de ma voix" onClick={() => { setOpened(null); setBoard(true); }} />
                 <ToolButton icon={X} text="Effacer" label="Effacer les corrections de la page" onClick={reset} />
               </div>
-              <p className="zy-cue" aria-live="polite">{checking ? "J'écoute…" : titleOf(ear)}<small>{checking ? titleOf(ear).replace(/\D+/, '') : good ? `${good} réussie${good > 1 ? 's' : ''}` : ear.doubts.length ? `${ear.doubts.length} à vérifier` : ''}</small></p>
+              <p className="zy-cue" aria-live="polite">{checking ? "J'écoute…" : ear.known && ear.faults.length ? <><Count value={ear.faults.length} /> erreur{ear.faults.length > 1 ? 's' : ''}</> : titleOf(ear)}<small>{checking ? titleOf(ear).replace(/\D+/, '') : good ? `${good} réussie${good > 1 ? 's' : ''}` : ear.doubts.length ? `${ear.doubts.length} à vérifier` : ''}</small></p>
             </>
           ) : (
             <>
@@ -290,7 +294,9 @@ export const Recite: React.FC<{
               <p className="zy-cue">{take.state === 'analysing' ? 'Analyse…' : <>Réciter<small>{direct && firstUse && ear.warm === null ? `${size} Mo à charger` : from === to ? `verset ${from}` : `versets ${from} à ${to}`}</small></>}</p>
             </>
           )}
-          <SealButton state={recording ? 'on' : take.state === 'analysing' ? 'wait' : 'idle'} label={recording ? 'Terminer' : result ? 'Réciter à nouveau' : 'Réciter'} onClick={recording ? take.stop : start} />
+          </div>
+          {!!result && ear.known && !checking && !remarks.length && <span className="zy-perfect"><Burst /></span>}
+          <SealButton state={recording ? 'on' : take.state === 'analysing' ? 'wait' : 'idle'} label={recording ? 'Terminer' : result ? 'Réciter à nouveau' : 'Réciter'} level={take.level} onClick={recording ? take.stop : start} />
         </div>
       </section>
       {status && !openId && (

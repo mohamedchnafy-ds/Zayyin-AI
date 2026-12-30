@@ -10,6 +10,7 @@ import type { Ear } from '../coach/words/useReading';
 import type { CoachTake } from '../types/tajweed';
 import { FaultyWord } from './CoachHistory';
 import { SheikhVerse } from './CoachParts';
+import { DrawnCheck } from '../design/alive';
 import { Sheet } from '../design/components';
 
 const LONGEST = 15, QUIET = 1.3, SPOKEN = 0.4; // secondes : durée maximale, silence qui termine, voix attendue avant
@@ -70,9 +71,9 @@ export const WordRetry: React.FC<{
             <div className="rounded-2xl bg-[var(--zy-inset)] p-3"><VoiceLine take={take} height={90} /></div>
           ) : waiting ? <p className="text-center text-muted pt-6">J'écoute…</p>
           : said?.verdict === 'ok' ? (
-            <div className="rounded-2xl bg-good-bg p-4"><b className="text-good">Cette fois, c'est réussi.</b><p className="text-[15px] mt-1">Redites-le encore une ou deux fois, puis récitez le verset entier pour confirmer.</p></div>
+            <div className="zy-arrive rounded-2xl bg-good-bg p-4 flex items-center gap-4"><DrawnCheck /><div><b className="text-good">Cette fois, c'est réussi.</b><p className="text-[15px] mt-1">Redites-le encore une ou deux fois, puis récitez le verset entier pour confirmer.</p></div></div>
           ) : said?.verdict === 'miss' ? (
-            <div className="rounded-2xl bg-bad-bg p-4"><b className="text-bad">Pas encore.</b><p className="text-[15px] mt-1">{advice.heard} <b>{advice.fix}</b></p></div>
+            <div className="zy-arrive rounded-2xl bg-bad-bg p-4"><b className="text-bad">Pas encore.</b><p className="text-[15px] mt-1">{advice.heard} <b>{advice.fix}</b></p></div>
           ) : said ? (
             <div className="well p-4"><b>Je n'ai pas pu juger ce mot.</b><p className="text-[15px] mt-1">Redites tous les mots affichés, sans vous arrêter entre eux.</p></div>
           ) : last === 'failed' ? (

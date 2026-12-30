@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Anchor, BookOpen, Dumbbell, Ear, House, LucideIcon, Minus, Plus, Timer, TrendingUp, Waves, Wind } from 'lucide-react';
+import { BookOpen, Dumbbell, Ear, House, Minus, Plus, Timer, TrendingUp } from 'lucide-react';
 import { DRILLS, Drill, PRIORITY, RULES } from '../coach/rules';
 import { fragment, loadPage, pageOf, pageParts, toPageEnd } from '../coach/text';
 import { drillFeedback, Feedback, fr, soundWarning } from '../coach/feedback';
@@ -17,7 +17,9 @@ import { Recorder, Sheikh } from './Recorder';
 import { Home } from './Home';
 import { Settings } from './Settings';
 import { SurahSheet, WithText } from './SurahPicker';
-import { List, ScreenTitle, Segmented, Shortcut, Tab, TabBar } from '../design/components';
+import { Count, Spark, Weeks } from '../design/alive';
+import { VOICE_ICON } from './drillIcons';
+import { Label, List, ScreenTitle, Segmented, Shortcut, Tab, TabBar } from '../design/components';
 
 type Tabs = 'home' | 'quran' | 'drills' | 'book';
 const TABS: Tab<Tabs>[] = [
@@ -74,8 +76,8 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
               <div className="max-w-md"><Segmented label="Rubriques" value={part} onChange={setPart} options={[{ id: 'history', label: 'Historique' }, { id: 'progress', label: 'Progrès' }]} /></div>
             </>
           )}
-          {part === 'history' ? <History takes={takes} opened={opened} setOpened={n => { setBack(n === null); setOpened(n); }} openDrill={openDrill} onBackup={onBackup} recite={open} />
-            : <Progress takes={takes} openDrill={openDrill} />}
+          <div key={part} className={part === 'progress' ? 'zy-next' : 'zy-prev'}>{part === 'history' ? <History takes={takes} opened={opened} setOpened={n => { setBack(n === null); setOpened(n); }} openDrill={openDrill} onBackup={onBackup} recite={open} />
+            : <Progress takes={takes} openDrill={openDrill} />}</div>
         </main>
       )}
       <TabBar tabs={TABS} value={view} away={busy ? 'all' : view === 'quran' ? 'phone' : undefined} onChange={go} />
@@ -94,8 +96,6 @@ const Fragment: React.FC<{ drill: Drill; className?: string }> = ({ drill, class
 );
 
 /* ---------- Exercices ---------- */
-
-const VOICE_ICON: Record<string, LucideIcon> = { tenue: Waves, souffle: Wind, ancre: Anchor, glisse: TrendingUp };
 
 const DrillList: React.FC<{ openDrill: (id: string) => void }> = ({ openDrill }) => (
   <div>
@@ -182,21 +182,6 @@ const UNITS: Record<string, [string, number, string]> = {
   ancre: ['demi-ton', 2, 'plus bas, plus juste'], glisse: ['demi-tons', 1, 'étendue'],
 };
 
-const Spark: React.FC<{ values: number[] }> = ({ values }) => {
-  if (values.length < 2) return null;
-  const lo = Math.min(...values), hi = Math.max(...values);
-  const Y = (v: number) => 6 + (1 - (hi > lo ? (v - lo) / (hi - lo) : 0.5)) * 36; // sur 48 px de haut
-  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 200},${Y(v)}`);
-  return (
-    <div className="relative h-12 mt-3 mr-1.5 text-gilt" aria-hidden="true">
-      <svg viewBox="0 0 200 48" preserveAspectRatio="none" className="w-full h-full overflow-visible">
-        <polyline points={pts.join(' ')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <span className="absolute right-0 w-2.5 h-2.5 -mr-[5px] -mt-[5px] rounded-full bg-current" style={{ top: Y(values[values.length - 1]) }} />
-    </div>
-  );
-};
-
 const Progress: React.FC<{ takes: CoachTake[]; openDrill: (id: string) => void }> = ({ takes, openDrill }) => {
   if (!takes.length) return (
     <section className="py-6 space-y-4 max-w-md">
@@ -218,7 +203,11 @@ const Progress: React.FC<{ takes: CoachTake[]; openDrill: (id: string) => void }
   ].filter(r => r.values.length);
   return (
     <div className="space-y-6">
-      <h2 className="zy-h">{takes.length} prise{takes.length > 1 ? 's' : ''} sur {days} jour{days > 1 ? 's' : ''}</h2>
+      <section className="surface p-5 min-[760px]:flex items-center gap-10">
+        <div className="shrink-0"><Label>Régularité</Label>
+          <p className="mt-2 mb-5"><span className="zy-key"><Count value={days} /></span> jour{days > 1 ? 's' : ''}, {takes.length} prise{takes.length > 1 ? 's' : ''}</p></div>
+        <div className="flex-1 max-w-md"><Weeks times={takes.map(t => t.t)} weeks={4} /></div>
+      </section>
       {review.length > 0 && (
         <section className="surface p-5">
           <h3 className="label !text-gilt">Règles que vous avez notées à revoir</h3>
@@ -229,7 +218,7 @@ const Progress: React.FC<{ takes: CoachTake[]; openDrill: (id: string) => void }
         {rows.map(({ name, values, unit: [u, digits, hint] }) => (
           <div key={name} className="surface p-5">
             <dt className="font-medium">{name}</dt>
-            <dd><span className="zy-key block mt-1.5 mb-1">{fr(values[values.length - 1], digits)} {u}</span>
+            <dd><span className="zy-key block mt-1.5 mb-1"><Count value={values[values.length - 1]} show={n => `${fr(n, digits)} ${u}`} /></span>
               <span className="text-sm text-muted">{hint}, {values.length} mesure{values.length > 1 ? 's' : ''}</span><Spark values={values.slice(-20)} /></dd>
           </div>
         ))}

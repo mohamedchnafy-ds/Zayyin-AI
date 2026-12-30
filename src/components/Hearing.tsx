@@ -14,7 +14,7 @@ export const Hearing: React.FC<{ take: Take; spoken: Spoken[]; note: string; col
         {spoken.length ? "J'entends" : note}<time>{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</time>
       </p>
       <div className="ar" dir="rtl" lang="ar" aria-label="Ce que l'app entend">
-        <span>{spoken.map((x, i) => <React.Fragment key={i}><span style={{ color: color(x.word) }}>{x.text}</span>{' '}</React.Fragment>)}</span>
+        <span>{spoken.map((x, i) => <React.Fragment key={i}><span className="zy-word-in" style={{ color: color(x.word) }}>{x.text}</span>{' '}</React.Fragment>)}</span>
       </div>
     </div>
   );

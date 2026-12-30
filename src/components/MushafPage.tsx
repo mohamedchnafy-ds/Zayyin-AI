@@ -57,7 +57,7 @@ const Face: React.FC<{ page: number; plain: boolean; look: Look; onWord: (w: Pag
       <React.Fragment key={id}>
         <span role="button" tabIndex={0} data-id={id} aria-label={seen.label} style={seen.style} onClick={() => onWord(w)}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onWord(w); } }}
-          className={`cursor-pointer rounded-md transition-opacity ${seen.lit ? 'bg-gilt-soft' : ''} ${seen.dim ? 'opacity-40' : ''}`}>
+          className={`zy-word rounded-md ${seen.lit ? 'bg-gilt-soft' : ''} ${seen.dim ? 'opacity-40' : ''}`}>
           <Arabic word={w.word} plain={plain} />{w.word.stop && <span className="text-muted">{w.word.stop}</span>}
         </span>{number(w, seen)}
       </React.Fragment>
