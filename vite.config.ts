@@ -34,7 +34,7 @@ export default defineConfig(({ command }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         runtimeCaching: [
-          // L'écoute mot à mot pèse environ 40 Mo : gardée après le premier usage, jamais téléchargée d'avance.
+          // L'écoute mot à mot pèse environ 40 Mo : l'app la télécharge dès qu'on ouvre le Coran, puis la garde.
           {
             urlPattern: /\.(?:onnx|wasm)$/,
             handler: 'CacheFirst',

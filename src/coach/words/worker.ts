@@ -13,6 +13,8 @@ import searchUrl from './search.txt?url&no-inline';
 export interface Job extends Passage { id: number; unit?: number; anywhere?: boolean; samples: Float32Array; phrases: { a: number; b: number }[] }
 /** Premier message : le modèle à charger. Pour en changer, on relance un worker neuf : un téléphone ne tient pas deux modèles en mémoire. */
 export interface Choice { precise: boolean }
+/** Charger le modèle d'avance, sans rien écouter. */
+export interface Warm { warm: number }
 /** Pendant la récitation : on ouvre l'écoute, on envoie le son au fil de la voix, on ferme. */
 export type LiveJob = { live: number } & ({ open: Passage } | { sound: Float32Array } | { close: true });
 /** place : la récitation a été retrouvée ailleurs que dans le passage demandé. twin : un autre endroit du Coran dit la même chose. */
@@ -21,6 +23,7 @@ export type Reply = { id: number } & (
   | { step: 'load' | 'listen'; progress: number }
   | Done
   | { step: 'live'; reading: LiveReading }
+  | { step: 'ready' }
   | { step: 'error'; network: boolean });
 
 /** Un modèle peut être coupé en morceaux : Cloudflare refuse les fichiers de plus de 25 Mio. */
@@ -77,9 +80,20 @@ const getFinder = () => finding ??= fetch(new URL(searchUrl, self.location.href)
   return finder = new Finder(await r.text());
 }).catch(() => finding = null);
 
-/** Un seul téléchargement ; son avancée va à la dernière demande. */
-let asking = 0;
-function prepare(id: number) { asking = id; return ready ??= load(precise ? PRECISE : LIGHT, progress => send({ id: asking, step: 'load', progress })).then(modelOf); }
+/** Un seul téléchargement ; son avancée va à la dernière demande, et à celle qui charge d'avance. */
+let asking = 0, warming = 0;
+function prepare(id: number) {
+  asking = id;
+  return ready ??= load(precise ? PRECISE : LIGHT, progress => { for (const to of new Set([asking, warming])) if (to) send({ id: to, step: 'load', progress }); }).then(modelOf);
+}
+
+/** Sans réseau, rien n'est perdu : la prochaine demande réessaie. */
+async function warm(id: number) {
+  warming = id;
+  void getFinder();
+  const mine = ready ?? prepare(id);
+  try { await mine; send({ id, step: 'ready' }); } catch { if (ready === mine) ready = null; send({ id, step: 'error', network: true }); }
+}
 
 async function handle({ id, samples, phrases, unit, anywhere, ...passage }: Job) {
   let loaded = false;
@@ -133,7 +147,7 @@ function onLive(m: LiveJob) {
   }
 }
 
-self.onmessage = (e: MessageEvent<Choice | Job | LiveJob>) => {
+self.onmessage = (e: MessageEvent<Choice | Warm | Job | LiveJob>) => {
   const m = e.data;
-  if ('precise' in m) precise = m.precise; else if ('live' in m) onLive(m); else queue = queue.then(() => handle(m));
+  if ('precise' in m) precise = m.precise; else if ('warm' in m) void warm(m.warm); else if ('live' in m) onLive(m); else queue = queue.then(() => handle(m));
 };

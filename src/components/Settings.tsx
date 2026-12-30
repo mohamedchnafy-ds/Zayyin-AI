@@ -86,7 +86,7 @@ export const Settings: React.FC<{
         <Group title="Pendant la récitation">
           <Toggle label="Montrer mes erreurs pendant que je récite" note={firstUse ? `Premier usage : ${prefs.precise ? PRECISE_MB : LIGHT_MB} Mo à télécharger, mieux vaut être en Wi-Fi.` : undefined}
             on={prefs.words && prefs.live} set={on => setPrefs(on ? { words: true, live: true } : { live: false })} />
-          <Toggle label="Écoute plus précise (essai)" note={`Trouve plus d'erreurs, mais répond moins vite. ${PRECISE_MB} Mo à télécharger une fois, de préférence en Wi-Fi.`}
+          <Toggle label="Écoute plus précise (essai)" note={`Trouve plus d'erreurs, mais répond moins vite. ${PRECISE_MB} Mo à télécharger une fois, dès que vous l'activez, de préférence en Wi-Fi.`}
             on={prefs.precise} set={precise => setPrefs({ precise })} />
           <div className="px-[18px] py-3.5 space-y-2 leading-snug">
             <p>Cet Enseignant du Coran est un modèle d'intelligence artificielle qui peut commettre des erreurs. Il n'est destiné qu'à l'assistance et ne doit pas être considéré comme fiable. Il ne remplace pas un enseignant compétent et dûment autorisé, car le Coran n'est reçu que par transmission orale (mushafahah).</p>
