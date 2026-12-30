@@ -1,6 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, LucideIcon, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LucideIcon, X } from 'lucide-react';
+import { useDrawer } from './drawer';
+import { Motion } from './motion';
 import './design.css';
 
 /** Une seule famille d'icônes, au trait. */
@@ -79,25 +81,21 @@ export interface Tab<T extends string> { id: T; label: string; icon: LucideIcon 
  * away : la barre s'efface partout, ou seulement sur téléphone, pour laisser la place à la page.
  */
 export function TabBar<T extends string>({ tabs, value, away, onChange }: { tabs: Tab<T>[]; value: T; away?: 'all' | 'phone'; onChange: (id: T) => void }) {
-  const bar = useRef<HTMLElement>(null), drop = useRef<HTMLSpanElement>(null), last = useRef<number | null>(null);
+  const bar = useRef<HTMLElement>(null), drop = useRef<HTMLSpanElement>(null), spring = useRef<Motion<'x'>>(null);
   useLayoutEffect(() => {
     const el = drop.current!, nav = bar.current!;
-    const place = () => {
-      const x = nav.querySelector<HTMLElement>('[aria-current] span')!.getBoundingClientRect().left - nav.getBoundingClientRect().left - nav.clientLeft;
-      el.style.transform = `translateX(${x}px)`;
-      return x;
-    };
-    const from = last.current, to = place(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    last.current = to;
-    if (from !== null && from !== to && !still) {
-      const start = Math.min(from, to), long = Math.abs(to - from) + 48;
-      el.animate([
-        { transform: `translateX(${from}px)`, width: '48px', height: '36px', top: '9px' },
-        { transform: `translateX(${start}px)`, width: `${long}px`, height: '26px', top: '14px', offset: 0.45 },
-        { transform: `translateX(${to}px)`, width: '48px', height: '36px', top: '9px' },
-      ], { duration: 420, easing: 'cubic-bezier(.22,.8,.24,1)' });
+    const goal = () => nav.querySelector<HTMLElement>('[aria-current] span')!.getBoundingClientRect().left - nav.getBoundingClientRect().left - nav.clientLeft;
+    // La goutte s'étire selon sa vitesse ; touchée en route, elle repart d'où elle est.
+    if (spring.current) spring.current.go({ x: goal() }, { response: 0.36, damping: 0.86 });
+    else {
+      spring.current = new Motion({ x: goal() }, ({ x }, { x: v }) => {
+        const long = Math.min(56, Math.abs(v) * 0.045), thin = long * 0.18;
+        Object.assign(el.style, { transform: `translate(${x - long / 2}px, ${thin / 2}px)`, width: `${48 + long}px`, height: `${36 - thin}px` });
+      });
+      spring.current.set({});
     }
-    const ro = new ResizeObserver(() => { last.current = place(); });
+    const place = () => { if (!spring.current!.moving) spring.current!.set({ x: goal() }); };
+    const ro = new ResizeObserver(place);
     ro.observe(nav);
     return () => ro.disconnect();
   }, [value]);
@@ -116,6 +114,28 @@ export function TabBar<T extends string>({ tabs, value, away, onChange }: { tabs
   );
 }
 
+/** Le titre d'un écran : grand en haut, il passe dans une barre de verre quand le contenu monte. back : l'écran d'où l'on vient. */
+export const ScreenTitle: React.FC<{ title: string; back?: { to: string; label: string; onClick: () => void } }> = ({ title, back }) => {
+  const head = useRef<HTMLHeadingElement>(null), [under, setUnder] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setUnder(!e.isIntersecting && e.boundingClientRect.top < 100), { rootMargin: '-52px 0px 0px' });
+    io.observe(head.current!);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <>
+      <div className={`zy-top ${under ? 'zy-top-on' : ''} ${back ? 'zy-top-back' : ''}`}>
+        {back && <button className="zy-back zy-press" aria-label={back.label} onClick={back.onClick}><Icon of={ChevronLeft} size={24} />{back.to}</button>}
+        <b aria-hidden="true">{title}</b>
+      </div>
+      <h1 ref={head} className="zy-title">{title}</h1>
+    </>
+  );
+};
+
+/** Une liste groupée : une seule carte, des lignes séparées par un filet. */
+export const List: React.FC<React.PropsWithChildren> = ({ children }) => <div className="zy-list">{children}</div>;
+
 export function Segmented<T extends string>({ label, options, value, onChange }: { label: string; options: { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
   return (
     <div className="zy-seg" role="group" aria-label={label} style={{ '--n': options.length, '--at': options.findIndex(o => o.id === value) } as React.CSSProperties}>
@@ -126,7 +146,8 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
 
 /** La feuille du bas, commune à tous les dialogues ; au centre sur grand écran. */
 export const Sheet: React.FC<React.PropsWithChildren<{ title: string; subtitle?: React.ReactNode; onClose: () => void }>> = ({ title, subtitle, onClose, children }) => {
-  const box = useRef<HTMLDivElement>(null), close = useRef(onClose);
+  const veil = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), close = useRef(onClose);
+  useDrawer('sheet', veil, box, onClose);
   close.current = onClose;
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null, key = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
@@ -137,10 +158,10 @@ export const Sheet: React.FC<React.PropsWithChildren<{ title: string; subtitle?:
   }, []);
   // Hors de la page : un parent animé ou masqué décalerait la feuille.
   return createPortal(
-    <div className="zy-veil" onClick={onClose}>
+    <div ref={veil} className="zy-veil" onClick={onClose}>
       <div ref={box} tabIndex={-1} className="zy zy-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
-        <header><div><h2 className="zy-h">{title}</h2>{subtitle && <p className="zy-sub">{subtitle}</p>}</div><IconButton icon={X} label="Fermer" onClick={onClose} /></header>
-        <div className="zy-sheet-body">{children}</div>
+        <header><i className="zy-grab" aria-hidden="true" /><div><h2 className="zy-h">{title}</h2>{subtitle && <p className="zy-sub">{subtitle}</p>}</div><IconButton icon={X} label="Fermer" onClick={onClose} /></header>
+        <div className="zy-sheet-body" data-scroll>{children}</div>
       </div>
     </div>, document.body);
 };

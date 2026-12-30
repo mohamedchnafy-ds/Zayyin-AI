@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, Minus, RotateCcw, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Minus, RotateCcw, X } from 'lucide-react';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
 import { arabicNumber, info, toWords, verses, Word } from '../coach/text';
 import { fr } from '../coach/feedback';
 import { Change, dayTime, Outcome, surahOf, track, Tracked, versesOf, wordAt } from '../coach/history';
 import { doubtName, remark, ruleFor } from '../coach/words/remarks';
 import { WithText } from './SurahPicker';
+import { ScreenTitle } from '../design/components';
 import type { CoachTake, WordNote } from '../types/tajweed';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
@@ -109,10 +110,9 @@ const SurahHistory: React.FC<{ n: number; takes: CoachTake[]; retries: CoachTake
   const [from, to] = versesOf(list[0]);
   return (
     <div className="space-y-6">
-      <button className="btn btn-ghost -ml-4 !text-muted" onClick={onBack}><ArrowLeft className="w-4 h-4" />Toutes les sourates</button>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <ScreenTitle title={info(n).tr} back={{ to: 'Suivi', label: 'Toutes les sourates', onClick: onBack }} />
+      <div className="!mt-1 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="zy-title">{info(n).tr}</h2>
           <p className="text-sm text-muted">{plural(takes.length, 'récitation')}{listened > 0 && `, ${todo.length} à reprendre, ${plural(fixed.length, 'corrigée')}`}</p>
         </div>
         <button className="btn btn-primary" onClick={() => recite(n, from, to)}><RotateCcw className="w-4 h-4" />Réciter à nouveau</button>
@@ -169,18 +169,19 @@ export const History: React.FC<{
   const last = (g: CoachTake[]) => g[g.length - 1].t;
   return (
     <div className="space-y-5">
-      <ul className="grid min-[760px]:grid-cols-2 gap-[var(--zy-gap)]">
+      <ul className="zy-list">
         {[...groups].sort((a, b) => last(b[1]) - last(a[1])).map(([n, g]) => {
           const words = track(g, n), todo = words.filter(x => !x.fixed).length, fixed = words.length - todo;
           return (
             <li key={n}>
-              <button className="zy-card zy-press !flex h-full items-center justify-between gap-4" onClick={() => show(n)}>
-                <span><b className="block font-display text-[17px]">{n}. {info(n).tr}</b>
+              <button className="zy-line" onClick={() => show(n)}>
+                <span className="flex-1 min-w-0"><b className="block">{info(n).tr}</b>
                   <span className="text-sm text-muted">{plural(g.length, 'récitation')}, {dayTime(last(g))}</span></span>
                 <span className="text-sm text-right shrink-0">
                   {todo > 0 && <span className="block text-bad">{todo} à reprendre</span>}
                   {fixed > 0 && <span className="block text-good">{plural(fixed, 'corrigée')}</span>}
                 </span>
+                <ChevronRight className="w-[18px] h-[18px] text-muted" strokeWidth={1.7} aria-hidden="true" />
               </button>
             </li>
           );

@@ -249,7 +249,7 @@ export const Recite: React.FC<{
   const good = remarks.filter(c => redone.get(c) === 'ok').length, checking = !!result && (ear.state.step === 'load' || ear.state.step === 'listen');
   const status = !!result && !told && (ear.state.step === 'idle' || ear.state.step === 'error' || ear.unrecognised || ear.twin);
   if (!board || !result) return (
-    <div className="zy-read">
+    <div className={`zy-read ${zoomed || openId ? 'zy-under' : ''}`}>
       {recording ? <header className="zy-band"><div><div className="zy-live"><LiveNote ear={direct ? ear : null} surah={surah} /></div></div></header> : header}
       <main ref={stage} className="zy-stage" onClick={e => { if (openId && !(e.target as Element).closest('[data-id], button')) { take.audio.current?.pause(); openWord(null); setPicked(null); } }}>
         <MushafPage page={page} room={openId ? 0.35 : undefined} plain={!prefs.colors || !!marks.size} zoomed={zoomed} setZoomed={setZoomed} onWord={onWord} look={look} follow={follow} onTurn={busy ? null : turn} />
@@ -302,7 +302,7 @@ export const Recite: React.FC<{
           </div>
         </Glass>
       )}
-      {picked && <WordInfo key={openId} word={picked} beginner={prefs.beginner} panel={panel} openDrill={openDrill} onClose={() => setPicked(null)}
+      {picked && <WordInfo word={picked} beginner={prefs.beginner} panel={panel} openDrill={openDrill} onClose={() => setPicked(null)}
         onRecite={alone => { setPrefs(alone ? { surah: picked.s, from: picked.n, to: picked.n } : toPageEnd(picked.s, picked.n)); setPicked(null); }} />}
       {opened && ear.known && ear.words[opened.word] && (
         <Correction ear={ear} take={take} surahNumber={surah} opened={opened} beginner={prefs.beginner} redone={redone} panel={panel} onOpen={openWord} onRedone={onRedone} openDrill={openDrill} save={save} />

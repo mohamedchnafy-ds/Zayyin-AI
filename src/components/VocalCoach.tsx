@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Anchor, ArrowLeft, BookOpen, Dumbbell, Ear, House, LucideIcon, Minus, Plus, Timer, TrendingUp, Waves, Wind } from 'lucide-react';
+import { Anchor, BookOpen, Dumbbell, Ear, House, LucideIcon, Minus, Plus, Timer, TrendingUp, Waves, Wind } from 'lucide-react';
 import { DRILLS, Drill, PRIORITY, RULES } from '../coach/rules';
 import { fragment, loadPage, pageOf, pageParts, toPageEnd } from '../coach/text';
 import { drillFeedback, Feedback, fr, soundWarning } from '../coach/feedback';
@@ -17,7 +17,7 @@ import { Recorder, Sheikh } from './Recorder';
 import { Home } from './Home';
 import { Settings } from './Settings';
 import { SurahSheet, WithText } from './SurahPicker';
-import { Segmented, Shortcut, Tab, TabBar } from '../design/components';
+import { List, ScreenTitle, Segmented, Shortcut, Tab, TabBar } from '../design/components';
 
 type Tabs = 'home' | 'quran' | 'drills' | 'book';
 const TABS: Tab<Tabs>[] = [
@@ -33,6 +33,8 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
   const [opened, setOpened] = useState<number | null>(null), [part, setPart] = useState<'history' | 'progress'>('history');
   const [sheet, setSheet] = useState<'surahs' | 'settings' | null>(null);
   const begin = useRef(false);
+  /** Un écran ouvert vient de la droite ; en revenir ramène la liste par la gauche. */
+  const [back, setBack] = useState(false), slide = (deep: boolean) => (deep ? 'zy-push' : back ? 'zy-pop' : '');
 
   const setPrefs = (p: Partial<Prefs>) => setPrefsState(old => {
     const next = { ...old, ...p };
@@ -40,7 +42,7 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
     return next;
   });
   const save = (t: CoachTake) => setTakes(saveTake(t));
-  const go = (v: Tabs) => { setView(v); setDrill(null); setOpened(null); window.scrollTo({ top: 0 }); };
+  const go = (v: Tabs) => { setBack(false); setView(v); setDrill(null); setOpened(null); window.scrollTo({ top: 0 }); };
   const openDrill = (id: string) => { go('drills'); setDrill(DRILLS.find(d => d.id === id) ?? null); };
   const open = (surah: number, from: number, to: number) => { setPrefs({ surah, from, to }); go('quran'); };
 
@@ -58,21 +60,21 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
         </WithText>
       )}
       {view === 'drills' && (
-        <main key={drill?.id ?? 'liste'} className="zy-screen">
+        <main key={drill?.id ?? 'liste'} className={`zy-screen ${slide(!!drill)}`}>
           {drill
-            ? <DrillView drill={drill} prefs={prefs} setPrefs={setPrefs} save={save} onBack={() => { setDrill(null); window.scrollTo({ top: 0 }); }} />
+            ? <DrillView drill={drill} prefs={prefs} setPrefs={setPrefs} save={save} onBack={() => { setBack(true); setDrill(null); window.scrollTo({ top: 0 }); }} />
             : <DrillList openDrill={openDrill} />}
         </main>
       )}
       {view === 'book' && (
-        <main className="zy-screen space-y-5">
+        <main key={opened ?? 'liste'} className={`zy-screen space-y-5 ${slide(!!opened)}`}>
           {!opened && (
             <>
-              <h1 className="zy-title">Suivi</h1>
+              <ScreenTitle title="Suivi" />
               <div className="max-w-md"><Segmented label="Rubriques" value={part} onChange={setPart} options={[{ id: 'history', label: 'Historique' }, { id: 'progress', label: 'Progrès' }]} /></div>
             </>
           )}
-          {part === 'history' ? <History takes={takes} opened={opened} setOpened={setOpened} openDrill={openDrill} onBackup={onBackup} recite={open} />
+          {part === 'history' ? <History takes={takes} opened={opened} setOpened={n => { setBack(n === null); setOpened(n); }} openDrill={openDrill} onBackup={onBackup} recite={open} />
             : <Progress takes={takes} openDrill={openDrill} />}
         </main>
       )}
@@ -96,20 +98,22 @@ const Fragment: React.FC<{ drill: Drill; className?: string }> = ({ drill, class
 const VOICE_ICON: Record<string, LucideIcon> = { tenue: Waves, souffle: Wind, ancre: Anchor, glisse: TrendingUp };
 
 const DrillList: React.FC<{ openDrill: (id: string) => void }> = ({ openDrill }) => (
-  <div className="space-y-9">
-    <h1 className="zy-title">Exercices</h1>
+  <div>
+    <ScreenTitle title="Exercices" />
+    <div className="grid min-[760px]:grid-cols-2 gap-x-[var(--zy-gap)] gap-y-9 mt-6">
     {([['voix', 'Embellir la voix', 'Quelques minutes par jour, sans jamais forcer.'], ['tajwid', 'Régler les durées', 'Un mot, une règle, un chronomètre à votre tempo.']] as const).map(([g, title, sub]) => (
       <section key={g}>
         <h2 className="zy-h">{title}</h2>
         <p className="zy-sub mt-1 mb-4">{sub}</p>
-        <div className="grid min-[760px]:grid-cols-2 gap-[var(--zy-gap)]">
+        <List>
           {DRILLS.filter(d => d.g === g).map(d => (
             <Shortcut key={d.id} icon={VOICE_ICON[d.id] ?? (d.ear ? Ear : Timer)} name={`Commencer : ${d.n}`} title={d.n} text={d.goal ?? RULES[d.r!].t} onClick={() => openDrill(d.id)}
               side={d.w && <Fragment drill={d} className="text-[24px] !leading-[1.7] shrink-0" />} />
           ))}
-        </div>
+        </List>
       </section>
     ))}
+    </div>
   </div>
 );
 
@@ -137,9 +141,8 @@ const DrillView: React.FC<{
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
-      <button className="btn btn-ghost -ml-4 !text-muted" onClick={onBack}><ArrowLeft className="w-4 h-4" />Tous les exercices</button>
-      <section className="space-y-3">
-        <h1 className="zy-title">{d.n}</h1>
+      <ScreenTitle title={d.n} back={{ to: 'Exercices', label: 'Tous les exercices', onClick: onBack }} />
+      <section className="space-y-3 !mt-3">
         {d.w ? (
           <>
             <Fragment drill={d} className="text-[44px] !leading-[1.9] text-center" />

@@ -16,8 +16,9 @@
   --zy-border: rgba(255, 255, 255, 0.1);
   --zy-hero: linear-gradient(155deg, #303030 0%, #121212 90%);
   --zy-bar: rgba(24, 24, 24, 0.8);
-  --zy-veil: rgba(0, 0, 0, 0.6);
   --zy-glass: rgba(26, 26, 26, 0.62);
+  --zy-chrome: rgba(10, 10, 10, 0.72);
+  --zy-hair: rgba(255, 255, 255, 0.09);
   --zy-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -12px 24px -14px rgba(255, 255, 255, 0.14);
 
   /* Textes */
@@ -40,17 +41,22 @@
   --zy-done: #8c9bf2;
   --zy-error: #f28b82;
 
-  /* Typographie : graisse taille/interligne police */
-  --zy-font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --zy-t-screen: 700 32px/1.15 var(--zy-font);
-  --zy-t-hero: 800 29px/1.14 var(--zy-font);
-  --zy-t-card: 700 21px/1.25 var(--zy-font);
-  --zy-t-body: 500 15px/1.4 var(--zy-font);
-  --zy-t-lead: 500 16px/1.4 var(--zy-font);
-  --zy-t-label: 700 11.5px/1.3 var(--zy-font);
-  --zy-t-key: 800 26px/1.1 var(--zy-font);
-  --zy-t-button: 700 16.5px/1 var(--zy-font);
-  --zy-t-small: 600 13px/1.35 var(--zy-font);
+  /* Typographie : la police du système sur les appareils Apple (San Francisco, taille optique comprise), Inter ailleurs.
+     En rem : le texte suit la taille choisie dans le navigateur. graisse taille/interligne police */
+  --zy-font: -apple-system, "Inter", system-ui, sans-serif;
+  --zy-t-screen: 700 2.125rem/1.12 var(--zy-font);
+  --zy-t-hero: 700 1.875rem/1.13 var(--zy-font);
+  --zy-t-card: 700 1.3125rem/1.22 var(--zy-font);
+  --zy-t-row: 600 1.0625rem/1.3 var(--zy-font);
+  --zy-t-body: 400 1rem/1.42 var(--zy-font);
+  --zy-t-lead: 400 1.0625rem/1.41 var(--zy-font);
+  --zy-t-label: 600 0.8125rem/1.35 var(--zy-font);
+  --zy-t-key: 700 1.625rem/1.1 var(--zy-font);
+  --zy-t-button: 600 1.0625rem/1 var(--zy-font);
+  --zy-t-small: 500 0.8125rem/1.38 var(--zy-font);
+  /* L'interlettrage dépend de la taille : serré en grand, neutre en petit */
+  --zy-tight: -0.022em;
+  --zy-snug: -0.014em;
 
   /* Formes et espaces */
   --zy-gutter: 16px;
@@ -66,4 +72,12 @@
   /* Mouvement */
   --zy-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
   --zy-out: cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+/* Contraste renforcé : des surfaces pleines, des contours francs */
+@media (prefers-contrast: more) {
+  :root { --zy-border: rgba(255, 255, 255, 0.45); --zy-hair: rgba(255, 255, 255, 0.4); --zy-text-2: #ffffff; --zy-text-3: #d6d6d3; --zy-chip: #333333; }
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root { --zy-bar: #181818; --zy-glass: #1f1f1f; --zy-chrome: #0a0a0a; }
 }

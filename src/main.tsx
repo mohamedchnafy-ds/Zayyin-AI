@@ -13,6 +13,9 @@ registerSW({
   },
 });
 
+// Safari sur iPhone n'applique :active, l'appui visible sous le doigt, que si la page écoute les touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />

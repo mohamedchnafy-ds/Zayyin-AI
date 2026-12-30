@@ -37,7 +37,7 @@ export const SurahSheet: React.FC<{ value: number; onPick: (n: number) => void; 
   };
   return (
       <Sheet onClose={onClose} title="Choisir une sourate">
-        <label className="sticky top-0 z-10 bg-card pb-3 block">
+        <label className="sticky -top-px z-10 bg-card pt-1 pb-3 block">
           <span className="sr-only">Chercher une sourate</span>
           <span className="field flex items-center gap-2"><Search className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
             <input type="search" className="w-full bg-transparent text-base outline-none" placeholder="Nom ou numéro" value={asked} onChange={e => setAsked(e.target.value)} /></span>

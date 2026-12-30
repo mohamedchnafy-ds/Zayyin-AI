@@ -9,6 +9,7 @@ import type { Verdict } from '../coach/words/retry';
 import type { Ear } from '../coach/words/useReading';
 import type { CoachTake } from '../types/tajweed';
 import { IconButton } from '../design/components';
+import { useDrawer } from '../design/drawer';
 import { FaultyWord } from './CoachHistory';
 import { RuleCard, SheikhVerse } from './CoachParts';
 import { Arabic } from './MushafPage';
@@ -22,14 +23,15 @@ export const inOrder = (ear: Ear) => [...ear.faults, ...ear.doubts].sort((x, y) 
 
 /** Une plaque de verre posée sur la page, sans la cacher ni la bloquer. */
 export const Glass: React.FC<React.PropsWithChildren<{ label: string; color?: string; onClose: () => void; panel?: React.Ref<HTMLElement> }>> = ({ label, color, onClose, panel, children }) => {
-  const close = useRef(onClose);
+  const close = useRef(onClose), own = useRef<HTMLElement>(null);
+  useDrawer('glass', own, own, onClose);
   close.current = onClose;
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[aria-modal="true"]')) close.current(); };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, []);
-  return <section ref={panel} className="zy-glass" role="dialog" aria-label={label} style={color ? { '--zy-tone': color } as React.CSSProperties : undefined}>{children}</section>;
+  return <section ref={el => { own.current = el; if (typeof panel === 'function') panel(el); else if (panel) panel.current = el; }} className="zy-glass" role="dialog" aria-label={label} style={color ? { '--zy-tone': color } as React.CSSProperties : undefined}><i className="zy-grab" aria-hidden="true" />{children}</section>;
 };
 
 /** Les règles que porte un mot, chacune avec son explication. */
@@ -47,7 +49,7 @@ export const WordInfo: React.FC<{
       <p className="ar" dir="rtl" lang="ar"><Arabic word={word} /></p>
       <IconButton icon={X} label="Fermer" onClick={onClose} />
     </header>
-    <div className="zy-glass-body"><div className="zy-glass-text"><Rules word={word} beginner={beginner} openDrill={openDrill} /></div></div>
+    <div key={spelled(word) + n} className="zy-glass-body" data-scroll><div className="zy-glass-text"><Rules word={word} beginner={beginner} openDrill={openDrill} /></div></div>
     <div className="zy-glass-acts">
       <button className="btn btn-primary" onClick={() => onRecite(false)}><Flag className="w-5 h-5" />Partir d'ici</button>
       <button className="btn btn-secondary" onClick={() => onRecite(true)}><Target className="w-5 h-5" />Ce verset seul</button>
@@ -83,7 +85,7 @@ export const Correction: React.FC<{
           <p className="ar" dir="rtl" lang="ar">{c ? <FaultyWord word={target.word} rule={rule} /> : <Arabic word={target.word} />}</p>
           <IconButton icon={X} label="Fermer" onClick={close} />
         </header>
-        <div ref={body} className="zy-glass-body" aria-live="polite">
+        <div ref={body} className="zy-glass-body" data-scroll aria-live="polite">
           <div key={c ? at : `mot ${word}`} className="zy-glass-text">
             {told ? (
               <>

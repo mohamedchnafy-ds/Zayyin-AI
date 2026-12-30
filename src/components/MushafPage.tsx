@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FAMILY_COLOR } from '../coach/rules';
+import { Motion, project, rubber, Trail } from '../design/motion';
 import { arabicNumber, BASMALA, hasText, info, loadPage, PAGE_COUNT, PageLine, pageLines, pageParts, PageWord, Word } from '../coach/text';
 
 export const Arabic: React.FC<{ word: Word; plain?: boolean }> = ({ word, plain }) => (
@@ -113,17 +114,21 @@ export const MushafPage: React.FC<{
   look: Look;
 }> = ({ page, plain, zoomed, setZoomed, onWord, onTurn, follow, room = 0.7, look }) => {
   const box = useRef<HTMLDivElement>(null), strip = useRef<HTMLDivElement>(null);
-  // La vue change à chaque image d'un geste : elle vit hors de React.
-  const view = useRef({ x: 0, y: 0, z: 1 });
+  // La vue change à chaque image d'un geste : elle vit hors de React, portée par un ressort qu'on peut rattraper.
+  const spring = useRef<Motion<'x' | 'y' | 'z'>>(null!);
+  spring.current ??= new Motion({ x: 0, y: 0, z: 1 }, ({ x, y, z }) => {
+    if (!strip.current || !box.current) return;
+    strip.current.style.transform = x || y || z !== 1 ? `translate(${x}px, ${y}px) scale(${z})` : '';
+    box.current.dataset.zoom = z.toFixed(2);
+  }, ['z']);
+  useEffect(() => () => spring.current.stop(), []);
+  /** Le doigt posé sur la page, et la vue au moment où il s'est posé. */
+  const held = useRef<{ x: number; y: number; view: { x: number; y: number; z: number } } | null>(null);
   const now = useRef({ page, onTurn, setZoomed });
   now.current = { page, onTurn, setZoomed };
 
   const show = useCallback((x: number, y: number, z: number, move: boolean) => {
-    view.current = { x, y, z };
-    const el = strip.current!;
-    el.classList.toggle('zy-strip-move', move);
-    el.style.transform = x || y || z !== 1 ? `translate(${x}px, ${y}px) scale(${z})` : '';
-    box.current!.dataset.zoom = z.toFixed(2);
+    if (move) spring.current.go({ x, y, z }, { response: 0.4 }); else spring.current.set({ x, y, z });
   }, []);
   /** La vue la plus proche où la page remplit l'écran. */
   const inside = useCallback((x: number, y: number, z: number) => {
@@ -146,17 +151,18 @@ export const MushafPage: React.FC<{
     const step = page - shown.current;
     shown.current = page;
     if (!step) return;
-    const { x, z } = view.current;
-    if (z > 1) now.current.setZoomed(false);
+    const m = spring.current, wide = box.current!.clientWidth + GUTTER;
+    if (m.to.z > 1) now.current.setZoomed(false);
     if (Math.abs(step) > 1) { show(0, 0, 1, false); return; }
-    show((z > 1 ? 0 : x) - step * (box.current!.clientWidth + GUTTER), 0, 1, false);
-    void strip.current!.offsetWidth; // le départ est posé avant que le mouvement commence
-    show(0, 0, 1, true);
+    if (m.to.z > 1) { show(-step * wide, 0, 1, false); show(0, 0, 1, true); return; }
+    // Le repère change de page, le mouvement continue à la même vitesse
+    m.shift('x', -step * wide);
+    if (held.current) held.current.view.x -= step * wide; else m.go({ x: 0, y: 0, z: 1 }, { response: 0.4 });
   }, [page, show]);
 
   // La loupe : on agrandit le début de la page, en haut à droite.
   useEffect(() => {
-    if (zoomed === view.current.z > 1) return;
+    if (zoomed === spring.current.to.z > 1) return;
     show(...(zoomed ? inside(-Infinity, 0, ZOOM) : [0, 0, 1] as const), true);
   }, [zoomed, show, inside]);
 
@@ -164,56 +170,81 @@ export const MushafPage: React.FC<{
   useLayoutEffect(() => {
     const el = box.current!;
     const fingers = new Map<number, { x: number; y: number }>();
-    let from: { x: number; y: number; t: number; view: { x: number; y: number; z: number } } | null = null;
     let pair: { gap: number; px: number; py: number; view: { x: number; y: number; z: number } } | null = null;
-    let moved = false, swallow = false;
+    let moved = false, swallow = false, caught = false;
+    const m = spring.current, trail = new Trail();
     const at = (e: { clientX: number; clientY: number }) => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    const settle = () => { if (!box.current) return; const v = inside(view.current.x, view.current.y, view.current.z); show(...(v[2] < 1.08 ? [0, 0, 1] as const : v), true); now.current.setZoomed(view.current.z > 1); };
+    const can = (over: number) => !!now.current.onTurn && (over > 0 ? now.current.page < PAGE_COUNT : now.current.page > 1);
+    /** La page se pose : là où l'élan l'emporte si elle est agrandie, entière sinon. */
+    const settle = (v = { x: 0, y: 0 }) => {
+      if (!box.current) return;
+      const { x, y, z } = m.at, k = z < 1.08 ? 1 : z, fast = k > 1 && Math.hypot(v.x, v.y) > 50, [tx, ty, tz] = inside(x + (k > 1 ? project(v.x) : 0), y + (k > 1 ? project(v.y) : 0), k);
+      m.go({ x: tx, y: ty, z: tz }, { velocity: { x: v.x, y: k > 1 ? v.y : 0 }, response: fast ? 0.7 : 0.4 });
+      now.current.setZoomed(tz > 1);
+    };
     const anchor = () => {
       const [a, b] = [...fingers.values()];
-      pair = b ? { gap: Math.hypot(a.x - b.x, a.y - b.y) || 1, px: (a.x + b.x) / 2, py: (a.y + b.y) / 2, view: { ...view.current } } : null;
-      from = a && !b ? { ...a, t: performance.now(), view: { ...view.current } } : null;
+      m.stop();
+      pair = b ? { gap: Math.hypot(a.x - b.x, a.y - b.y) || 1, px: (a.x + b.x) / 2, py: (a.y + b.y) / 2, view: { ...m.at } } : null;
+      held.current = a && !b ? { ...a, view: { ...m.at } } : null;
+      trail.clear();
+      if (held.current) trail.add(a.x, a.y);
     };
     const down = (e: PointerEvent) => {
       if ((e.pointerType === 'mouse' && e.button !== 0) || fingers.size >= 2) return;
-      if (!fingers.size) { moved = false; swallow = false; }
+      if (!fingers.size) {
+        moved = false;
+        // Un doigt posé sur une page en mouvement l'arrête : il n'ouvre pas de mot.
+        caught = m.moving;
+        swallow = caught && Math.hypot(m.at.x - m.to.x, m.at.y - m.to.y) > 10;
+        if (caught && m.to.z === 1 && m.at.z < 1.02) m.at.z = 1;
+      }
       fingers.set(e.pointerId, at(e));
       if (fingers.size === 2) moved = swallow = true;
       anchor();
     };
     const move = (e: PointerEvent) => {
       if (!fingers.has(e.pointerId)) return;
-      const p = at(e);
+      const p = at(e), from = held.current;
       fingers.set(e.pointerId, p);
       if (pair) {
-        const [a, b] = [...fingers.values()], z = Math.max(0.85, Math.min(MAX_ZOOM * 1.1, (pair.view.z * Math.hypot(a.x - b.x, a.y - b.y)) / pair.gap));
+        const [a, b] = [...fingers.values()], want = (pair.view.z * Math.hypot(a.x - b.x, a.y - b.y)) / pair.gap;
+        const z = want > MAX_ZOOM ? MAX_ZOOM + rubber(want - MAX_ZOOM, 1) : want < 1 ? 1 + rubber(want - 1, 0.4) : want;
         // Le mot sous les doigts reste sous les doigts.
         show((a.x + b.x) / 2 - ((pair.px - pair.view.x) * z) / pair.view.z, (a.y + b.y) / 2 - ((pair.py - pair.view.y) * z) / pair.view.z, z, false);
       } else if (from) {
         const dx = p.x - from.x, dy = p.y - from.y;
-        if (!moved && Math.hypot(dx, dy) < SLOP) return;
-        moved = swallow = true;
-        const z = from.view.z, x = from.view.x + dx, [ix, iy] = inside(x, from.view.y + dy, z), over = x - ix, can = now.current.onTurn && (over > 0 ? now.current.page < PAGE_COUNT : now.current.page > 1);
-        show(ix + over * (can ? 1 : 0.2), z > 1 ? iy : 0, z, false);
+        if (!moved) {
+          if (Math.hypot(dx, dy) < SLOP) return;
+          moved = swallow = true;
+          held.current = { ...p, view: from.view }; // la page part sans saut
+          return;
+        }
+        trail.add(p.x, p.y);
+        const z = from.view.z, x = from.view.x + dx, y = from.view.y + dy, [ix, iy] = inside(x, y, z), over = x - ix;
+        show(ix + (can(over) ? over : rubber(over, el.clientWidth)), z > 1 ? iy + rubber(y - iy, el.clientHeight) : 0, z, false);
       }
     };
     const up = (e: PointerEvent) => {
       if (!fingers.delete(e.pointerId)) return;
       if (fingers.size) { anchor(); return; }
-      const start = from;
-      from = pair = null;
-      if (!moved) return;
-      const [ix] = inside(view.current.x, 0, view.current.z), over = view.current.x - ix, whole = view.current.z === 1;
-      const speed = start && whole ? Math.abs(over) / Math.max(1, performance.now() - start.t) : 0;
-      const far = Math.abs(over) > el.clientWidth * (whole ? 0.25 : 0.18) || (speed > 0.35 && Math.abs(over) > 24), turn = now.current.onTurn;
-      if (start && e.type === 'pointerup' && far && turn) void turn(over > 0 ? 1 : -1).then(ok => { if (!ok) settle(); }); else settle();
+      const one = !!held.current;
+      held.current = pair = null;
+      if (!moved) { if (caught) settle(); return; }
+      const lifted = e.type === 'pointerup', v = one && lifted ? trail.speed() : { x: 0, y: 0 }, { x, z } = m.at, [ix] = inside(x, 0, z), over = x - ix, whole = z === 1, w = el.clientWidth;
+      // La page choisie est la plus proche du point où l'élan mènerait, pas de celui où le doigt s'est levé.
+      const end = over + project(v.x), far = whole ? Math.abs(end) > w / 2 && end * over > 0 : Math.abs(over) > w * 0.18, turn = now.current.onTurn;
+      if (!one || !lifted || !far || !turn || !can(over)) { settle(v); return; }
+      const step = over > 0 ? 1 : -1;
+      if (whole) m.go({ x: step * (w + GUTTER) }, { velocity: { x: v.x }, response: 0.4 });
+      void turn(step).then(ok => { if (!ok && !held.current) settle(); });
     };
     // Après un geste, le navigateur envoie parfois encore un clic : il n'ouvre pas de mot.
     const click = (e: MouseEvent) => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } };
     // Pavé tactile et molette, sur ordinateur.
     let rest: number | undefined;
     const wheel = (e: WheelEvent) => {
-      const { x, y, z } = view.current;
+      const { x, y, z } = m.at;
       if (!e.ctrlKey && z === 1) return;
       e.preventDefault();
       if (e.ctrlKey) {
@@ -221,11 +252,11 @@ export const MushafPage: React.FC<{
         show(...inside(p.x - ((p.x - x) * k) / z, p.y - ((p.y - y) * k) / z, k), false);
       } else show(...inside(x - e.deltaX, y - e.deltaY, z), false);
       window.clearTimeout(rest);
-      rest = window.setTimeout(settle, 200);
+      rest = window.setTimeout(() => settle(), 200);
     };
     const stop = (e: Event) => e.preventDefault(); // Safari zoomerait toute la page, boutons compris
     const home = () => { el.scrollTop = el.scrollLeft = 0; }; // le clavier peut faire défiler une boîte masquée
-    const ro = new ResizeObserver(() => { if (!fingers.size) show(...inside(view.current.x, view.current.y, view.current.z), false); });
+    const ro = new ResizeObserver(() => { if (!fingers.size && !m.moving) show(...inside(m.at.x, m.at.y, m.at.z), false); });
     ro.observe(el);
     el.addEventListener('pointerdown', down); el.addEventListener('click', click, true); el.addEventListener('wheel', wheel, { passive: false });
     el.addEventListener('gesturestart', stop); el.addEventListener('scroll', home); el.addEventListener('dragstart', stop);
@@ -240,7 +271,7 @@ export const MushafPage: React.FC<{
 
   // Page agrandie : elle accompagne la récitation, de mot en mot.
   useEffect(() => {
-    const { x, y, z } = view.current, el = box.current!, w = follow && strip.current!.querySelector<HTMLElement>(`[data-page] [data-id="${follow}"]`);
+    const { x, y, z } = spring.current.at, el = box.current!, w = follow && strip.current!.querySelector<HTMLElement>(`[data-page] [data-id="${follow}"]`);
     if (z === 1 || !w) return;
     const b = el.getBoundingClientRect(), r = w.getBoundingClientRect(), left = r.left - b.left, top = r.top - b.top;
     const wide = left < 12 || left + r.width > b.width - 12, high = top < 12 || top + r.height > b.height * room;
