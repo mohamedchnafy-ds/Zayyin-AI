@@ -270,3 +270,16 @@ body { background: var(--zy-desk); }
 .bk-past li b + small { margin-left: 8px; }
 .bk-hear { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--zy-wax); color: var(--zy-on-wax); }
 .bk-hear svg { width: 19px; height: 19px; fill: currentColor; }
+
+/* Les outils du mushaf : trois rubans pris sous le livre ; celui qui sert descend plus bas */
+.zy-dock .zy-tools { align-self: flex-start; gap: 7px; margin-top: -8px; padding: 0; border: 0; border-radius: 0; background: none; animation: none; }
+.zy-dock .zy-tool { --rb: #2a4fa8; width: 60px; height: 74px; padding-bottom: 12px; color: #fff8e6; background: linear-gradient(rgba(4, 8, 28, 0.5), transparent 9px), var(--rb); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 12px), 0 100%); transform-origin: 50% 0; transition: height 0.35s var(--zy-pop), padding 0.35s var(--zy-out), opacity 0.2s, transform 0.2s; animation: bk-unroll 0.45s var(--zy-out) backwards; }
+.zy-dock .zy-tool:nth-child(2) { --rb: #8a6414; animation-delay: 0.05s; }
+.zy-dock .zy-tool:nth-child(3) { --rb: #1d6b4a; animation-delay: 0.1s; }
+.zy-dock .zy-tool-on { height: 88px; padding-top: 12px; }
+.zy-dock .zy-tool:focus-visible { outline: 2px solid #fff8e6; outline-offset: -5px; }
+:root[data-paper="nuit"] .zy-dock .zy-tool { --rb: #243f86; }
+:root[data-paper="nuit"] .zy-dock .zy-tool:nth-child(2) { --rb: #6f5116; }
+:root[data-paper="nuit"] .zy-dock .zy-tool:nth-child(3) { --rb: #17543b; }
+@keyframes bk-unroll { from { transform: translateY(-100%); } }
+@media (max-width: 389px) { .zy-dock .zy-tools { gap: 5px; } .zy-dock .zy-tool { width: 55px; font-size: 12.5px; } }

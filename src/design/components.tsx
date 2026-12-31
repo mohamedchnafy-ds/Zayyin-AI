@@ -108,13 +108,14 @@ export const ToolButton: React.FC<{ icon: LucideIcon; text: string; label: strin
   <button className={`zy-tool zy-press ${on ? 'zy-tool-on' : ''}`} aria-label={label} disabled={disabled} onClick={onClick}><SwapIcon of={icon} />{text}</button>
 );
 
-/** Le logo, sceau doré toujours au même endroit : il lance la récitation, puis l'arrête. */
+/** Le sceau de cire et son micro, toujours au même endroit : il lance la récitation, puis l'arrête. */
 export const SealButton: React.FC<{ state: 'idle' | 'on' | 'wait'; label: string; level: React.RefObject<number>; onClick: () => void }> = ({ state, label, level, onClick }) => (
   <button className={`zy-seal zy-seal-${state} zy-press`} aria-label={label} disabled={state === 'wait'} onClick={onClick}>
     {state === 'on' && <><VoiceHalo level={level} /><i className="zy-ripple" aria-hidden="true" /></>}
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <g className="zy-seal-star"><rect x="17" y="17" width="66" height="66" rx="9" /><rect x="17" y="17" width="66" height="66" rx="9" transform="rotate(45 50 50)" /></g>
-      <path pathLength="1" d="M25 55C32 55 33 41 40 41S48 62 55 62S62 46 75 46" />
+      <rect className="zy-seal-mic" x="41.5" y="25" width="17" height="31" rx="8.5" />
+      <path pathLength="1" d="M33 46.5a17 17 0 0 0 34 0" /><path pathLength="1" d="M50 63.5V74" />
       <rect className="zy-seal-stop" x="37" y="37" width="26" height="26" rx="5" />
     </svg>
   </button>
