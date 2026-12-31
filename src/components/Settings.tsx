@@ -4,7 +4,7 @@ import { RECITERS } from '../coach/reciters';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
 import { furthest, info, loadPage, PAGE_COUNT, toPageEnd, verses } from '../coach/text';
 import type { Take } from '../coach/useTake';
-import { LIGHT_MB, PRECISE_MB, type Prefs } from '../services/prefs';
+import { LIGHT_MB, PRECISE_MB, type Paper, type Prefs } from '../services/prefs';
 import { clearVoice, onVoice, voiceSize } from '../services/voice';
 import { ImportButton } from './Recorder';
 import { Segmented, Sheet } from '../design/components';
@@ -39,6 +39,7 @@ const PageJump: React.FC<{ page: number; goPage: (p: number) => Promise<boolean>
 };
 
 const SELECT = 'field';
+const PAPERS: { id: Paper; label: string }[] = [{ id: 'auto', label: 'Automatique' }, { id: 'jour', label: 'Jour' }, { id: 'nuit', label: 'Nuit' }];
 
 /** Ce que l'écran du Coran ajoute aux réglages : la page ouverte, la prise et les règles du passage. */
 export interface OnPage { page: number; goPage: (p: number) => Promise<boolean>; take: Take; rules: string[]; focus: string | null; setFocus: (r: string | null) => void }
@@ -141,7 +142,10 @@ export const Settings: React.FC<{
 
         <Group title="Affichage">
           <div className="divide-y divide-line">
-            <Toggle label="Papier de nuit" on={prefs.night} set={night => setPrefs({ night })} />
+            <div className="px-[18px] py-3 space-y-2">
+              <p className="leading-snug">Papier{prefs.paper === 'auto' && <span className="block text-[13px] text-muted">Papier de nuit dès que votre appareil est en mode sombre.</span>}</p>
+              <Segmented label="Papier" options={PAPERS} value={prefs.paper} onChange={paper => setPrefs({ paper })} />
+            </div>
             <Toggle label="Couleurs du tajwid" on={prefs.colors} set={colors => setPrefs({ colors })} />
             <Toggle label="Expliquer les règles depuis le début" on={prefs.beginner} set={beginner => setPrefs({ beginner })} />
           </div>

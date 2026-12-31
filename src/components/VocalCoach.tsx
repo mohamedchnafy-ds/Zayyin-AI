@@ -11,7 +11,7 @@ import { Book, BookPage } from './Book';
 import { History, SurahPage } from './CoachHistory';
 import { DrillEntry } from './DrillEntry';
 import { DrillView } from './DrillView';
-import { useSpread } from './MushafPage';
+import { useDark, useSpread } from './MushafPage';
 import { Recite } from './Recite';
 import { Contents, Today } from './Home';
 import { Session, SessionPlan } from './Session';
@@ -55,7 +55,8 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
     return () => clearTimeout(t);
   }, [at, drillId, surahId, wide]);
 
-  useLayoutEffect(() => { document.documentElement.dataset.paper = prefs.night ? 'nuit' : 'jour'; }, [prefs.night]);
+  const dark = useDark(), paper = prefs.paper === 'auto' ? (dark ? 'nuit' : 'jour') : prefs.paper;
+  useLayoutEffect(() => { document.documentElement.dataset.paper = paper; }, [paper]);
 
   const page = pageOf(prefs.surah, prefs.from);
   // La page est prête avant qu'on touche « Réciter » : le micro s'ouvre alors dans le geste même, ce que Safari exige.

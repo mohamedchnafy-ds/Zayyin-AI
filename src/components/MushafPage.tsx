@@ -168,10 +168,13 @@ export function leaf(strip: HTMLElement, t: number, w: number, wide: boolean) {
 
 const WIDE = '(min-width: 900px) and (min-height: 560px)';
 /** Assez large pour deux pages : les impaires sont à droite, comme dans un mushaf ouvert. */
-export function useSpread() {
-  const [wide, setWide] = useState(() => matchMedia(WIDE).matches);
-  useEffect(() => { const m = matchMedia(WIDE), on = () => setWide(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
-  return wide;
+export const useSpread = () => useMedia(WIDE);
+/** L'appareil est en mode sombre ; suit le réglage même s'il change pendant que l'app est ouverte. */
+export const useDark = () => useMedia('(prefers-color-scheme: dark)');
+function useMedia(query: string) {
+  const [yes, setYes] = useState(() => matchMedia(query).matches);
+  useEffect(() => { const m = matchMedia(query), on = () => setYes(m.matches); on(); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, [query]);
+  return yes;
 }
 /** Une page dans son cadre, avec son numéro en bas. */
 const Leaf: React.FC<{ page: number; children: React.ReactNode }> = ({ page, children }) => (

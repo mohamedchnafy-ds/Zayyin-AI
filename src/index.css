@@ -56,6 +56,8 @@
 }
 :root { color-scheme: light; }
 :root[data-paper="nuit"] { color-scheme: dark; }
+/* Le temps que l'app démarre, pas d'éclair clair sur un appareil en mode sombre. */
+@media (prefers-color-scheme: dark) { :root:not([data-paper]) { --paper: #141d38; } }
 
 html, body {
   background-color: var(--paper);
