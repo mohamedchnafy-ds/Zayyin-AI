@@ -8,7 +8,7 @@ import { isFault } from './remarks';
 
 /** at : le mot en cours, ou -1 ; faults : les erreurs affirmées jusqu'ici.
     lost : ce n'est pas le passage choisi, et on ne sait pas encore où c'est. place : retrouvé ailleurs, les rangs des mots sont ceux de ce passage. */
-export interface LiveReading { at: number; heardWords: number[]; faults: Check[]; /** Les derniers sons à tenir, reconnus et déjà dépassés. */ held?: Check[]; lost?: boolean; place?: Place; /** Les derniers sons entendus, tels quels, coupés là où les mots commencent. */ spoken?: Spoken[] }
+export interface LiveReading { at: number; /** Jusqu'où le son a été écouté, en secondes. */ end?: number; heardWords: number[]; faults: Check[]; /** Les derniers sons à tenir, reconnus et déjà dépassés. */ held?: Check[]; lost?: boolean; place?: Place; /** Les derniers sons entendus, tels quels, coupés là où les mots commencent. */ spoken?: Spoken[] }
 /** word : le mot de la page auquel ces sons répondent, ou -1. */
 export interface Spoken { word: number; text: string }
 export const NOTHING: LiveReading = { at: -1, heardWords: [], faults: [] };
@@ -78,8 +78,8 @@ export class LiveEar {
     const fresh = part(all, first, last);
     const heard = join(this.past, fresh);
     if (end - this.from > WINDOW) this.freeze(fresh, end);
-    if (!(await this.locate(heard.text))) return { ...NOTHING, lost: true, spoken: spoken(heard, []) };
-    return { ...this.judge(await this.words, heard, end), place: this.place };
+    if (!(await this.locate(heard.text))) return { ...NOTHING, end, lost: true, spoken: spoken(heard, []) };
+    return { ...this.judge(await this.words, heard, end), end, place: this.place };
   }
 
   /** Faux tant qu'il récite ailleurs que dans le passage choisi sans que l'on sache où. */

@@ -2,10 +2,11 @@
 import { SR } from './dsp';
 
 const PROCESSOR = `registerProcessor('tap', class extends AudioWorkletProcessor {
-  constructor() { super(); this.b = new Float32Array(4096); this.n = 0; }
+  constructor() { super(); this.b = new Float32Array(2048); this.n = 0; }
   process([input]) {
     const x = input[0];
-    if (x) { this.b.set(x, this.n); this.n += x.length; if (this.n + 128 > 4096) { this.port.postMessage(this.b.slice(0, this.n)); this.n = 0; } }
+    // Par morceaux de 40 ms environ : le suivi du mot ne doit pas attendre le son.
+    if (x) { this.b.set(x, this.n); this.n += x.length; if (this.n + 128 > 2048) { this.port.postMessage(this.b.slice(0, this.n)); this.n = 0; } }
     return true;
   }
 });`;

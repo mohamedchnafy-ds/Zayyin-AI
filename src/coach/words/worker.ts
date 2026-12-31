@@ -5,6 +5,7 @@ import { read, Reading, WordForms } from './align';
 import { Finder, Passage, Place } from './find';
 import { hear, Model } from './hear';
 import { LiveEar, LiveReading } from './live';
+import { Tracker, Tracking } from './track';
 import { NEMO, WHISPER } from './mel';
 import { refsUrl } from './refsUrl';
 import searchUrl from './search.txt?url&no-inline';
@@ -14,15 +15,18 @@ export interface Job extends Passage { id: number; unit?: number; anywhere?: boo
 /** Premier message : le modèle à charger. Pour en changer, on relance un worker neuf : un téléphone ne tient pas deux modèles en mémoire. */
 export interface Choice { precise: boolean }
 /** Charger le modèle d'avance, sans rien écouter. */
-export interface Warm { warm: number }
+export interface Warm { warm: number; /** Le modèle seul, sans l'index du Coran. */ bare?: boolean }
 /** Pendant la récitation : on ouvre l'écoute, on envoie le son au fil de la voix, on ferme. */
 export type LiveJob = { live: number } & ({ open: Passage } | { sound: Float32Array } | { close: true });
+/** Le mot en cours seulement, dans un worker à part : il ne doit jamais attendre l'écoute qui juge. resync : il s'est perdu, repartir de ce mot. */
+export type TrackJob = { track: number } & ({ open: Passage; origin: number } | { sound: Float32Array } | { resync: number } | { close: true });
 /** place : la récitation a été retrouvée ailleurs que dans le passage demandé. twin : un autre endroit du Coran dit la même chose. */
 export interface Done { step: 'done'; reading: Reading; place?: Place; twin?: boolean }
 export type Reply = { id: number } & (
   | { step: 'load' | 'listen'; progress: number }
   | Done
   | { step: 'live'; reading: LiveReading }
+  | { step: 'track'; tracking: Tracking }
   | { step: 'ready' }
   | { step: 'error'; network: boolean });
 
@@ -88,9 +92,9 @@ function prepare(id: number) {
 }
 
 /** Sans réseau, rien n'est perdu : la prochaine demande réessaie. */
-async function warm(id: number) {
+async function warm(id: number, bare = false) {
   warming = id;
-  void getFinder();
+  if (!bare) void getFinder();
   const mine = ready ?? prepare(id);
   try { await mine; send({ id, step: 'ready' }); } catch { if (ready === mine) ready = null; send({ id, step: 'error', network: true }); }
 }
@@ -147,7 +151,36 @@ function onLive(m: LiveJob) {
   }
 }
 
-self.onmessage = (e: MessageEvent<Choice | Warm | Job | LiveJob>) => {
+let track: { id: number; ear: Tracker } | null = null, chasing = false;
+
+async function chase() {
+  try {
+    while (track) {
+      const { id, ear } = track;
+      if (!ear.waiting) break;
+      const tracking = await ear.step();
+      if (track?.id === id) send({ id, step: 'track', tracking });
+      await new Promise(r => setTimeout(r));
+    }
+  } catch { track = null; } finally { chasing = false; }
+}
+
+function onTrack(m: TrackJob) {
+  if ('open' in m) {
+    const id = m.track, model = prepare(id);
+    track = { id, ear: new Tracker(m.open, wordsOf, { front: precise ? NEMO : WHISPER, run: async (mel, frames) => (await model).run(mel, frames) }, {}, m.origin) };
+    // Sans lui, l'écoute qui juge suit le mot, avec son retard.
+    model.catch(() => { ready = null; });
+    Promise.all([model, wordsOf(m.open)]).catch(() => { if (track?.id === id) track = null; });
+  } else if (track?.id === m.track) {
+    if ('close' in m) { track = null; return; }
+    if ('resync' in m) { track.ear.resync(m.resync); return; }
+    track.ear.push(m.sound);
+    if (!chasing && track.ear.waiting) { chasing = true; queue = queue.then(chase); }
+  }
+}
+
+self.onmessage = (e: MessageEvent<Choice | Warm | Job | LiveJob | TrackJob>) => {
   const m = e.data;
-  if ('precise' in m) precise = m.precise; else if ('warm' in m) void warm(m.warm); else if ('live' in m) onLive(m); else queue = queue.then(() => handle(m));
+  if ('precise' in m) precise = m.precise; else if ('warm' in m) void warm(m.warm, m.bare); else if ('live' in m) onLive(m); else if ('track' in m) onTrack(m); else queue = queue.then(() => handle(m));
 };

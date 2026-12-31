@@ -9,7 +9,7 @@ import type { Place } from './find';
 import { NOTHING } from './live';
 import { around, judge } from './retry';
 import { isDoubt, isFault, ruleFor } from './remarks';
-import { LiveState, useWords, WordsState } from './useWords';
+import { LiveState, useLeadWord, useWords, WordsState } from './useWords';
 
 export interface PassageVerse { n: number; words: Word[] }
 /** Un mot du passage : verset, rang dans le verset, et s'il termine le verset. */
@@ -22,7 +22,7 @@ export function useReading({ take, surahNumber, verses, auto, direct, precise, o
   /** La récitation est ailleurs : aller à ce passage, sans arrêter la prise. Faux si son texte n'a pas pu se charger. */
   onPlace: (p: Place) => Promise<boolean>;
 }) {
-  const { state: heardState, listen, ask, reset, live: heardLive, open, close, warm } = useWords(precise, auto);
+  const { state: heardState, listen, ask, reset, live: heardLive, open, close, warm, lead } = useWords(precise, auto);
   const words = useMemo<PassageWord[]>(() => verses.flatMap(v => v.words.map((w, i) => ({ n: v.n, i, word: w, end: i === v.words.length - 1 }))), [verses]);
   // Une écoute qui a trouvé la récitation ailleurs ne vaut qu'une fois l'écran arrivé à ce passage.
   const [unreachable, setUnreachable] = useState(false);
@@ -53,6 +53,8 @@ export function useReading({ take, surahNumber, verses, auto, direct, precise, o
   take.listener.current = direct ? () => open(passage()) : null;
   const recording = take.state === 'recording';
   useEffect(() => { if (recording) return close; }, [recording, close]);
+  // Le mot en cours vient d'un suivi plus rapide que l'écoute qui juge ; ailleurs que sur ce passage, il ne vaut rien.
+  const led = useLeadWord(lead, recording && direct), leading = liveHere && led < words.length ? led : -1;
   const latest = useRef(start);
   latest.current = start;
   const latestRetry = useRef(retry);
@@ -83,7 +85,7 @@ export function useReading({ take, surahNumber, verses, auto, direct, precise, o
     return {
       /** Ce mot est dans un verset récité ; vrai partout tant que rien n'est reconnu. */
       recited: (w: PassageWord) => !at.length || (w.n >= first && w.n <= last),
-      warm, state, live, start: () => latest.current(), words, twin: state.step === 'done' && !!state.twin,
+      warm, state, live, /** Le mot à éclairer pendant la récitation, ou -1. */ at: leading, start: () => latest.current(), words, twin: state.step === 'done' && !!state.twin,
       /** Écouter un autre son, sans toucher à cette lecture. */
       ask: ((j: Parameters<typeof ask>[0]) => latestAsk.current(j)) as typeof ask,
       retry: (c: Check, samples: Float32Array, phrases: Phrase[]) => latestRetry.current(c, samples, phrases), known, unrecognised: !!reading && !known, heardText: reading?.text ?? '', checks, said,
@@ -96,6 +98,6 @@ export function useReading({ take, surahNumber, verses, auto, direct, precise, o
         return near === undefined ? all[all.length - 1] : all.sort((x, y) => Math.abs((x.a + x.b) / 2 - near) - Math.abs((y.a + y.b) / 2 - near))[0];
       },
     };
-  }, [warm, state, live, words, known, reading, phrases]);
+  }, [warm, state, live, leading, words, known, reading, phrases]);
 }
 export type Ear = ReturnType<typeof useReading>;

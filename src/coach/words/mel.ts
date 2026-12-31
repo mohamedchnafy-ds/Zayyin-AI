@@ -90,10 +90,9 @@ export class MelStream {
     while (this.rows.length * HOP + N / 2 <= x.length) { const r = new Float32Array(MELS); this.front.measure(at, this.rows.length * HOP, r); this.rows.push(r); }
     return this.rows.length;
   }
-  /** Les mesures de from à to, entourées de lead mesures de silence. Ce qui précède from n'est plus gardé. */
-  window(from: number, to: number, lead: number) {
+  /** Les mesures de from à to, entre lead mesures de silence avant et after mesures après. Ce qui précède from n'est plus gardé. */
+  window(from: number, to: number, lead: number, after = lead) {
     for (let t = from - 1; t >= 0 && this.rows[t]; t--) this.rows[t] = null;
-    const pad = Array<null>(lead).fill(null);
-    return this.front.scale([...pad, ...this.rows.slice(from, to), ...pad]);
+    return this.front.scale([...Array<null>(lead).fill(null), ...this.rows.slice(from, to), ...Array<null>(after).fill(null)]);
   }
 }

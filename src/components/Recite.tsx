@@ -152,7 +152,7 @@ export const Recite: React.FC<{
   // Pendant la récitation : les mots manqués, en couleur, et le mot en cours.
   const heard = ear.live?.step === 'live' ? ear.live.reading : null;
   const missed = new Map<string, WordCheck>((heard?.faults ?? []).map(c => { const w = ear.words[c.word]; return [wordId(surah, w.n, w.i), c] as const; }));
-  const now = heard && ear.words[heard.at], nowId = now ? wordId(surah, now.n, now.i) : null;
+  const now = ear.words[ear.at], nowId = now ? wordId(surah, now.n, now.i) : null;
 
   // Le verset récité s'agrandit dès qu'il est reconnu, et reprend sa place à la fin ; une hésitation de l'écoute ne le referme pas.
   const [aim, setAim] = useState<{ n: number; i: number } | null>(null);

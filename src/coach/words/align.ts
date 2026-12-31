@@ -16,7 +16,11 @@ export interface Check { word: number; kind: Kind; ok: boolean | null; fault?: '
 /** Un mot tel qu'il a été dit : une lecture, avec son début et sa fin approchés, en secondes. */
 export interface Said { word: number; a: number; b: number }
 /** recognised : le passage a été reconnu. text : ce que le modèle a écrit. unit : durée du madd naturel de ce récitateur, en secondes ; NaN s'il en manque pour la mesurer. */
-export interface Reading { checks: Check[]; heardWords: number[]; said: Said[]; recognised: boolean; text: string; unit: number }
+export interface Reading { checks: Check[]; heardWords: number[]; said: Said[]; recognised: boolean; text: string; unit: number; /** Le dernier mot abordé, même à peine entamé : hit sons reconnus sur core, depuis a. */ reach?: Reach }
+export interface Reach { word: number; a: number; hit: number; core: number }
+
+/** Pour suivre une voix qui n'a pas fini. open : le dernier mot peut n'être qu'entamé. free : elle peut avoir commencé à n'importe quel mot, et non au début d'un verset. */
+export interface Going { open?: boolean; free?: boolean }
 
 const MIN_PROB = 0.3;
 /** Un madd allongé dure au moins deux madds naturels du même récitateur ; en dessous de ce rapport, il est trop court. */
@@ -36,7 +40,7 @@ const MINE = 0.45, BEYOND = 20, SURE = 0.7;
 export const NOT_CORE = new Set('اۥۦَُِںڇ۾ـٲؙ۪ۜ');
 
 /** Chemin le moins coûteux à travers les mots : arrêts, reprises quelques mots plus haut, versets enchaînés ou non. */
-function path(words: WordForms[], verseEnd: boolean[], h: string) {
+function path(words: WordForms[], verseEnd: boolean[], h: string, { free = false, open = false }: Going) {
   const W = words.length, N = h.length;
   const base: number[] = [], len: number[] = [], sym: string[] = [], owner: number[] = [];
   for (let w = 0; w < W; w++) for (let f = 0; f < 4; f++) {
@@ -76,9 +80,12 @@ function path(words: WordForms[], verseEnd: boolean[], h: string) {
     }
   };
   // On commence au début du passage, ou plus loin, au début d'un autre verset.
-  for (let w = 0; w < W; w++) if (w === 0 || verseEnd[w - 1]) for (const f of [2, 3]) {
-    const n = w * 4 + f;
-    if (len[n] >= 0) { prev[base[n]] = w ? LATE : 0; spare[base[n]] = 1; }
+  for (let w = 0; w < W; w++) {
+    const verse = w === 0 || verseEnd[w - 1];
+    if (verse || free) for (const f of [2, 3]) {
+      const n = w * 4 + f;
+      if (len[n] >= 0) { prev[base[n]] = !w ? 0 : verse ? LATE : LATE + 1; if (verse) spare[base[n]] = 1; }
+    }
   }
   from.fill(-1, 0, S);
   relax(prev, 0);
@@ -95,7 +102,10 @@ function path(words: WordForms[], verseEnd: boolean[], h: string) {
   // On peut s'arrêter avant la fin du passage choisi.
   let best = Infinity, s = -1, unread = 0;
   for (let w = W - 1; w >= 0; w--) {
-    for (const f of [1, 3]) { const n = w * 4 + f; if (len[n] >= 0) { const e = base[n] + len[n], v = prev[e] + Math.min(LATE, unread * UNREAD); if (v < best) { best = v; s = e; } } }
+    const left = Math.min(LATE, unread * UNREAD);
+    for (const f of [1, 3]) { const n = w * 4 + f; if (len[n] >= 0) { const e = base[n] + len[n], v = prev[e] + left; if (v < best) { best = v; s = e; } } }
+    // La voix continue : le dernier mot peut n'être qu'entamé.
+    if (open) for (let f = 0; f < 4; f++) { const n = w * 4 + f; for (let e = base[n] + 1; e < base[n] + len[n] + (f % 2 ? 0 : 1); e++) if (prev[e] + left < best) { best = prev[e] + left; s = e; } }
     unread += words[w][3]![0].length;
   }
   const steps: { s: number; j: number; how: number }[] = [];
@@ -108,11 +118,11 @@ function path(words: WordForms[], verseEnd: boolean[], h: string) {
   return { steps: steps.reverse(), sym, owner };
 }
 
-/** known : le madd naturel mesuré dans une prise plus longue, pour juger un mot repris seul. */
-export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, known = NaN): Reading {
+/** known : le madd naturel mesuré dans une prise plus longue, pour juger un mot repris seul. going : pendant la récitation, voir Going. */
+export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, known = NaN, going: Going = {}): Reading {
   const h = heard.text, none: Reading = { checks: [], heardWords: [], said: [], recognised: false, text: h, unit: NaN };
   if (!h || !words.length) return none;
-  const { steps, sym, owner } = path(words, verseEnd, h);
+  const { steps, sym, owner } = path(words, verseEnd, h, going);
 
   // Texte attendu tel qu'il a été récité, et position entendue de chaque son attendu.
   let ref = '';
@@ -239,5 +249,6 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
     recognised: whole >= WHOLE || (hits >= 5 && span >= PART && again >= letters(h) * MINE) || (hits >= BEYOND && span >= SURE),
     text: h,
     unit: own,
+    reach: visits.length ? (({ word, a, hit, core }) => ({ word, a, hit, core }))(visits[visits.length - 1]) : undefined,
   };
 }
