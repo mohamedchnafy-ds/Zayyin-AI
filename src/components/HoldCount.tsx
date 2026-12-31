@@ -15,7 +15,7 @@ function lengthAt(ear: HoldEar, t: number): number | null {
  * Pendant la récitation, dans la marge au-dessus de la page : le trait d'or s'allonge tant que la voix tient un son, avec le nombre de temps.
  * La durée est montrée tout de suite ; le nom de la règle suit, quand l'écoute a reconnu le mot.
  */
-export const HoldCount: React.FC<{ ear: RefObject<HoldEar | null>; on: boolean; beat: number; held: Check[]; nameOf: (c: Check) => string }> = ({ ear, on, beat, held, nameOf }) => {
+export const HoldCount: React.FC<{ ear: RefObject<HoldEar | null>; on: boolean; beat: number; held: Check[]; nameOf: (c: Check) => string; /** Posé sur la page, il s'écrit à l'encre. */ paper?: boolean }> = ({ ear, on, beat, held, nameOf, paper }) => {
   const told = useRef<Check | null>(null), line = useRef<HTMLElement>(null), count = useRef<HTMLOutputElement>(null);
   const [last, setLast] = useState<{ key: string; name: string; beats: number } | null>(null);
   useEffect(() => {
@@ -47,7 +47,7 @@ export const HoldCount: React.FC<{ ear: RefObject<HoldEar | null>; on: boolean; 
     told.current = c; setLast({ key, name: nameOf(c), beats: Math.max(1, Math.round(s / beat)) });
   }, [key, on]);
   return (
-    <div className={`bk-count ${on ? 'bk-on' : ''}`} aria-hidden="true">
+    <div className={`bk-count ${on ? 'bk-on' : ''} ${paper ? 'zy-paper' : ''}`} aria-hidden="true">
       <p>{last && <span key={last.key} className="zy-soft">{last.name} <b>{last.beats}</b></span>}</p>
       <div>{[1, 2, 3, 4, 5, 6].map(k => <span key={k} style={{ right: `${(k / LENGTH) * 100}%` }} />)}<i ref={line} data-off="" /></div>
       <output ref={count} data-off="" />
