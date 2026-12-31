@@ -7,6 +7,7 @@ import type { Take } from '../coach/useTake';
 import { LIGHT_MB, PRECISE_MB, type Prefs } from '../services/prefs';
 import { ImportButton } from './Recorder';
 import { Segmented, Sheet } from '../design/components';
+import { COVERS, coverOf } from '../design/covers';
 import { BEATS, nearBeat } from './HoldMadd';
 import { Logo } from './ui';
 
@@ -64,10 +65,33 @@ const Passage: React.FC<{ prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; o
   );
 };
 
+/** La couverture du livre : le modèle, puis sa teinte. */
+const Covers: React.FC<{ prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; onSee: () => void }> = ({ prefs, setPrefs, onSee }) => {
+  const { style, tint } = coverOf(prefs.cover, prefs.tint);
+  return (
+    <Group title="Couverture du livre" plain>
+      <div className="space-y-3">
+        <div className="bk-shelf" role="radiogroup" aria-label="Couverture du livre">
+          {COVERS.map(c => (
+            <label key={c.id}><input type="radio" name="cover" aria-label={c.name} checked={c === style} onChange={() => setPrefs({ cover: c.id, tint: 0 })} />
+              <img src={coverOf(c.id, c === style ? prefs.tint : 0).small} alt="" /></label>
+          ))}
+        </div>
+        <p className="leading-snug pt-1">{style.name}<span className="block text-[13px] text-muted">{style.text}</span></p>
+        <div className="bk-tints" role="radiogroup" aria-label="Teinte de la couverture">
+          {style.tints.map((t, i) => <label key={t[0]}><input type="radio" name="tint" aria-label={t[0]} checked={t === tint} onChange={() => setPrefs({ tint: i })} /><i style={{ background: t[1] }} /></label>)}
+          <span className="pl-2 text-muted">{tint[0]}</span>
+        </div>
+        <button className="btn btn-secondary" onClick={onSee}>Voir la couverture</button>
+      </div>
+    </Group>
+  );
+};
+
 /** L'engrenage, ouvert depuis l'accueil ou depuis une page du Coran. */
 export const Settings: React.FC<{
-  onClose: () => void; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; onPage?: OnPage; firstUse: boolean; onBackup: () => void;
-}> = ({ onClose, prefs, setPrefs, onPage, firstUse, onBackup }) => {
+  onClose: () => void; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; onPage?: OnPage; firstUse: boolean; onBackup: () => void; onShut: () => void;
+}> = ({ onClose, prefs, setPrefs, onPage, firstUse, onBackup, onShut }) => {
   return (
     <Sheet onClose={onClose} title="Réglages">
       <div className="space-y-7">
@@ -103,6 +127,8 @@ export const Settings: React.FC<{
             <Toggle label="Expliquer les règles depuis le début" on={prefs.beginner} set={beginner => setPrefs({ beginner })} />
           </div>
         </Group>
+
+        <Covers prefs={prefs} setPrefs={setPrefs} onSee={() => { onClose(); onShut(); }} />
 
         {onPage && onPage.rules.length > 0 && (
           <Group title="Suivre une règle sur la page" plain>

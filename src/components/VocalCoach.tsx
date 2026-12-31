@@ -79,13 +79,13 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
     <ReciterContext value={prefs.reciter}>
       {at === 'quran' ? (
         <WithText surahs={pageParts(page).map(p => p.s)} label={`la page ${page}`}>
-          <Recite prefs={prefs} setPrefs={setPrefs} takes={takes} save={save} openDrill={openDrill} onHome={() => go('sommaire')} onBackup={onBackup} onBusy={setBusy} begin={begin} />
+          <Recite prefs={prefs} setPrefs={setPrefs} takes={takes} save={save} openDrill={openDrill} onHome={() => go('sommaire')} onBackup={onBackup} onShut={onShut} onBusy={setBusy} begin={begin} />
         </WithText>
       ) : <Book pages={pages} at={at} onTurn={setAt} onShut={onShut} />}
       {sweep > 0 && <div key={sweep} className="bk-sweep" aria-hidden="true"><i /><b /></div>}
       <Ribbons ribbons={RIBBONS} value={partOf(at)} away={busy ? 'all' : at === 'quran' ? 'phone' : undefined} onChange={id => go(id === 'quran' ? id : FIRST[id])} />
       {sheet === 'surahs' && <SurahSheet value={prefs.surah} onClose={() => setSheet(null)} onPick={n => { setPrefs(toPageEnd(n, 1)); go('quran'); }} />}
-      {sheet === 'settings' && <Settings onClose={() => setSheet(null)} prefs={prefs} setPrefs={setPrefs} firstUse={!takes.some(t => t.words)} onBackup={onBackup} />}
+      {sheet === 'settings' && <Settings onClose={() => setSheet(null)} prefs={prefs} setPrefs={setPrefs} firstUse={!takes.some(t => t.words)} onBackup={onBackup} onShut={onShut} />}
     </ReciterContext>
   );
 };

@@ -1,52 +1,70 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { coverOf } from '../design/covers';
 import { still } from '../design/motion';
+import { loadPrefs } from '../services/prefs';
 
 const OPEN = 850; // millisecondes : la couverture tourne, puis s'efface
-const star = (n: number, R: number, r: number, cx: number, cy: number) => Array.from({ length: n * 2 }, (_, i) => {
-  const a = ((i * 180) / n - 90) * (Math.PI / 180), q = i % 2 ? r : R;
-  return `${(cx + q * Math.cos(a)).toFixed(1)},${(cy + q * Math.sin(a)).toFixed(1)}`;
-}).join(' ');
-const GOLD = '#d9ae4a', RED = '#a51d2a', X = 170, Y = 250;
+const REST: [number, number] = [0.28, 0.12]; // la lampe des images : en haut à gauche
+const chosen = () => { const p = loadPrefs(); return coverOf(p.cover, p.tint); };
 
 /**
- * La couverture : lapis, or et rouge, comme une reliure ancienne. Au lancement elle s'ouvre seule, ou dès qu'on la touche.
- * shut : on a refermé le livre ; il reste alors fermé jusqu'à ce qu'on le touche.
+ * La couverture : cuir et or en relief, au choix dans les réglages. Au lancement elle s'ouvre seule, ou dès qu'on la touche.
+ * shut : on a refermé le livre ; il reste alors fermé jusqu'à ce qu'on le touche, et l'or suit le doigt.
  */
 export const Cover: React.FC<{ shut: boolean; onOpened: () => void }> = ({ shut, onOpened }) => {
   const [state, setState] = useState<'shut' | 'opening' | 'gone' | 'closing'>('shut');
+  const [cover, setCover] = useState(chosen), [ready, setReady] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null), aim = useRef<((x: number, y: number) => void) | null>(null), from = useRef<[number, number] | null>(null), dragged = useRef(false);
+  // L'image d'abord : on n'ouvre pas un livre dont la couverture n'est pas encore là. Mais jamais plus de 1,5 s d'attente.
+  useEffect(() => { const t = setTimeout(() => setReady(true), 1500); return () => clearTimeout(t); }, []);
   useEffect(() => {
-    if (state === 'gone' || (state === 'shut' && shut)) return;
+    if (state === 'gone' || (state === 'shut' && (shut || !ready))) return;
     const wait = state === 'closing' ? 30 : state === 'shut' ? (still() ? 300 : 900) : still() ? 250 : OPEN;
     const t = setTimeout(() => { if (state === 'opening') { setState('gone'); onOpened(); } else setState(state === 'closing' ? 'shut' : 'opening'); }, wait);
     return () => clearTimeout(t);
-  }, [state, shut]);
+  }, [state, shut, ready]);
   // Refermer : la couverture part ouverte, puis se rabat.
-  useLayoutEffect(() => { if (shut) setState('closing'); }, [shut]);
-  const open = () => { if (state === 'shut') setState('opening'); };
-  const art = useMemo(() => (
-    <>
-      <svg viewBox="0 0 340 500" preserveAspectRatio="none" fill="none" stroke={GOLD}>
-        <rect x="10" y="12" width="304" height="476" strokeWidth="2.5" /><rect x="16" y="19" width="292" height="462" />
-        {[[22, 26, 0], [302, 26, 90], [302, 474, 180], [22, 474, 270]].map(([x, y, a]) => (
-          <g key={a} transform={`translate(${x} ${y}) rotate(${a})`} fill={GOLD} stroke="none"><path d="M0 0H62Q58 10 46 13Q50 26 32 28Q28 50 13 46Q10 58 0 62Z" /><path d="M6 6H36Q32 20 20 20Q20 32 6 36Z" fill={RED} /></g>
-        ))}
-      </svg>
-      <svg viewBox="0 0 340 500"><g transform="translate(15 27) scale(.88)">
-        {([[128, 0.86, RED], [116, 0.7, '#1f49a8'], [96, 0.76, '#0c1d4d']] as const).map(([r, k, c]) => <polygon key={r} points={star(16, r, r * k, X, Y)} fill={c} stroke={GOLD} strokeWidth="1.6" />)}
-        {Array.from({ length: 16 }, (_, i) => <g key={i} transform={`rotate(${i * 22.5} ${X} ${Y})`}><path d={`M${X} ${Y - 122}q13 -20 0 -44q-13 24 0 44z`} fill={GOLD} /><circle cx={X} cy={Y - 103} r="2.6" fill="#f4d98c" /></g>)}
-        <circle cx={X} cy={Y} r="72" fill="#0c1d4d" stroke={GOLD} strokeWidth="1.5" />
-        {/* L'étoile du mushaf, traversée par la ligne d'une voix : le logo */}
-        <g transform={`translate(${X - 52} ${Y - 52}) scale(1.04)`} fill="none" stroke="#f4d98c" strokeWidth="4.5" strokeLinejoin="round" strokeLinecap="round">
-          <rect x="22" y="22" width="56" height="56" /><rect x="22" y="22" width="56" height="56" transform="rotate(45 50 50)" /><path d="M32 54C37 54 38 42 43 42S49 60 54 60S60 46 68 46" />
-        </g>
-      </g></svg>
-    </>
-  ), []);
+  useLayoutEffect(() => { if (shut) { setCover(chosen()); setState('closing'); } }, [shut]);
+
+  // Le livre refermé prend vraiment la lumière. Sans WebGL 2, l'image suffit.
+  useEffect(() => {
+    if (!shut || state !== 'shut') return;
+    let off = false, raf = 0, drop = () => {};
+    const start = setTimeout(async () => {
+      try {
+        const { setup, render, release } = await import('../design/cover/light');
+        const ctx = canvas.current?.getContext('2d');
+        if (off || !ctx || !setup()) return;
+        drop = release; ctx.imageSmoothingQuality = 'high';
+        let touched = false;
+        const paint = (x: number, y: number) => { if (!off && render(cover.style, cover.tint, [x, y], ctx)) ctx.canvas.style.opacity = '1'; };
+        paint(...REST);
+        aim.current = (x, y) => { touched = true; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paint(x, y)); };
+        if (still()) return;
+        // Un seul reflet traverse l'or quand le livre se pose.
+        const t0 = performance.now();
+        const glide = (t: number) => { if (touched || off) return; const k = Math.min(1, Math.max(0, (t - t0) / 1900)), e = Math.sin(k * Math.PI); paint(REST[0] + e * 0.85, REST[1] + e * 0.4); if (k < 1) raf = requestAnimationFrame(glide); };
+        raf = requestAnimationFrame(glide);
+      } catch { /* l'image reste */ }
+    }, still() ? 0 : OPEN);
+    return () => { off = true; aim.current = null; clearTimeout(start); cancelAnimationFrame(raf); setTimeout(drop, OPEN + 100); };
+  }, [shut, state === 'shut', cover]);
+
   if (state === 'gone') return null;
+  const open = () => { if (state === 'shut' && !dragged.current) setState('opening'); };
+  const move = (e: React.PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (from.current && Math.hypot(e.clientX - from.current[0], e.clientY - from.current[1]) > 10) dragged.current = true;
+    aim.current?.((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  };
   return (
-    <div className={`bk-cover ${state === 'opening' ? 'bk-opening' : state === 'closing' ? 'bk-opening bk-closing' : ''}`} aria-hidden={!shut} onClick={open}>
-      <div className="bk-vol"><span className="bk-in" /><span className="bk-ribbon" /><div className="bk-front">{art}</div></div>
-      {shut && <button autoFocus className="bk-open">Touchez le livre pour l’ouvrir</button>}
+    <div className={`bk-cover ${state === 'opening' ? 'bk-opening' : state === 'closing' ? 'bk-opening bk-closing' : ''}`} aria-hidden={!shut} onClick={open}
+      onPointerDown={e => { from.current = [e.clientX, e.clientY]; dragged.current = false; }} onPointerUp={() => { from.current = null; }}>
+      <div className="bk-vol" style={{ '--bk-skin': cover.tint[1] } as React.CSSProperties} onPointerMove={move}>
+        <span className="bk-in" /><span className="bk-ribbon" />
+        <div className="bk-front"><img src={cover.url} alt="" draggable={false} onLoad={() => setReady(true)} onError={() => setReady(true)} /><canvas ref={canvas} width={850} height={1250} /></div>
+      </div>
+      {shut && <button autoFocus className="bk-open" onClick={() => { dragged.current = false; }}>Touchez le livre pour l’ouvrir</button>}
     </div>
   );
 };

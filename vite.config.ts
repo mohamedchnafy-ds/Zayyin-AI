@@ -46,6 +46,12 @@ export default defineConfig(({ command }) => ({
             handler: 'CacheFirst',
             options: { cacheName: 'zayyin-mushaf', expiration: { maxEntries: 700 }, cacheableResponse: { statuses: [200] } },
           },
+          // Les couvertures du livre : gardées dès qu'on les a vues.
+          {
+            urlPattern: /\/assets\/[^/]+\.webp$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'zayyin-couvertures', expiration: { maxEntries: 60 }, cacheableResponse: { statuses: [200] } },
+          },
           // Le texte et la prononciation d'une sourate sont gardés dès qu'on l'ouvre, et l'index qui retrouve l'endroit récité.
           {
             urlPattern: /\/assets\/(?:\d+-[^/]+\.json|search-[^/]+\.txt)$/,

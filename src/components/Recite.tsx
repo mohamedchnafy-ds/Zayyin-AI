@@ -65,10 +65,10 @@ const useWarmNote = (warm: WarmState, mb: number): string | null => {
 
 export const Recite: React.FC<{
   prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; takes: CoachTake[]; save: (t: CoachTake) => void;
-  openDrill: (id: string) => void; onHome: () => void; onBackup: () => void; onBusy: (busy: boolean) => void;
+  openDrill: (id: string) => void; onHome: () => void; onBackup: () => void; onShut: () => void; onBusy: (busy: boolean) => void;
   /** Vrai quand on arrive par « Réciter » : la prise commence aussitôt. */
   begin: React.RefObject<boolean>;
-}> = ({ prefs, setPrefs, takes, save, openDrill, onHome, onBackup, onBusy, begin }) => {
+}> = ({ prefs, setPrefs, takes, save, openDrill, onHome, onBackup, onShut, onBusy, begin }) => {
   const { surah, from, to } = prefs, all = textOf(surah), key = `${surah}:${from}-${to}`;
   const [settings, setSettings] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
@@ -249,7 +249,7 @@ export const Recite: React.FC<{
   );
   const dialogs = (
     <>
-      {settings && <Settings onClose={() => setSettings(false)} prefs={prefs} setPrefs={setPrefs} firstUse={firstUse} onBackup={onBackup}
+      {settings && <Settings onClose={() => setSettings(false)} prefs={prefs} setPrefs={setPrefs} firstUse={firstUse} onBackup={onBackup} onShut={onShut}
         onPage={{ page: home, goPage, take, rules: rules.map(r => r.id), focus, setFocus }} />}
     </>
   );

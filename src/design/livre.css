@@ -64,11 +64,11 @@
 /* La couverture : elle s'ouvre seule quand la page est prête */
 .bk-cover { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) 22px max(20px, env(safe-area-inset-bottom)); background: radial-gradient(120% 80% at 50% 0, var(--zy-desk), var(--zy-desk-2)); transition: opacity 0.3s 0.5s; }
 .bk-vol { position: relative; width: min(100%, 58dvh, 420px); aspect-ratio: 0.68; perspective: 1500px; transition: transform 0.85s cubic-bezier(0.5, 0, 0.15, 1); }
-.bk-in { position: absolute; inset: 4px 4px 0 9px; border-radius: 8px 3px 3px 8px; background: repeating-linear-gradient(90deg, #efe3c4 0 2px, #c4b182 2px 3px); box-shadow: 0 22px 44px rgba(2, 5, 20, 0.6); }
+.bk-in { position: absolute; inset: 4px 4px 0 9px; border-radius: 4px 3px 3px 4px; background: linear-gradient(90deg, transparent, rgba(60, 34, 0, 0.45) 9px), repeating-linear-gradient(90deg, #e6c06f 0 1px, #b98a38 1px 2px); box-shadow: 0 22px 44px rgba(2, 5, 20, 0.6); }
 .bk-in::after { content: ""; position: absolute; inset: 3px 0 5px 9px; border-radius: 6px 0 0 6px; background: var(--zy-page); box-shadow: inset -16px 0 22px rgba(60, 38, 6, 0.25); }
-.bk-front { position: absolute; inset: 0 0 5px 2px; overflow: hidden; border-radius: 13px 4px 4px 13px; background: #0c1d4d; transform-origin: 100% 50%; transition: transform 0.85s cubic-bezier(0.5, 0, 0.2, 1); backface-visibility: visible; }
-.bk-front svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.bk-front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(270deg, rgba(0, 0, 0, 0.42), rgba(255, 255, 255, 0.12) 13px, rgba(0, 0, 0, 0.34) 20px, transparent 34px); }
+.bk-front { position: absolute; inset: 0 0 5px 2px; overflow: hidden; border-radius: 5px 3px 3px 5px; background: var(--bk-skin); transform-origin: 100% 50%; transition: transform 0.85s cubic-bezier(0.5, 0, 0.2, 1); backface-visibility: visible; }
+.bk-front > * { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.bk-front canvas { opacity: 0; }
 .bk-ribbon { position: absolute; left: 19%; bottom: -20px; width: 20px; height: 60px; background: #a51d2a; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); transition: opacity 0.3s; }
 .bk-opening { opacity: 0; pointer-events: none; }
 .bk-opening .bk-front { transform: rotateY(112deg); }
@@ -210,7 +210,7 @@ body { background: var(--zy-desk); }
 .bk-closing { transition-delay: 0s; opacity: 1; }
 .bk-open { position: absolute; bottom: max(26px, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 16px; font: 500 1.15rem/1 "Alegreya", serif; color: #f1e3bb; }
 .bk-cover:has(.bk-open) { padding-bottom: 92px; cursor: pointer; }
-.bk-cover:has(.bk-open) .bk-vol { width: min(100%, (100dvh - 170px) * 0.68, 420px); }
+.bk-cover:has(.bk-open) .bk-vol { touch-action: none; width: min(100%, (100dvh - 170px) * 0.68, 420px); }
 :is(.bk-prose, .zy-sheet) ::placeholder { color: var(--zy-text-3); opacity: 1; }
 
 @media (min-width: 760px) {
@@ -247,3 +247,15 @@ body { background: var(--zy-desk); }
 .bk-count > div > i { position: absolute; inset: 5px 0 auto; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #f7dd98, #d6a53a); transform-origin: 100% 50%; transform: scaleX(0); transition: transform 0.1s linear, opacity 0.35s; }
 .bk-count > output { width: 1.1em; text-align: center; font: 700 22px/24px var(--zy-font); font-variant-numeric: lining-nums; color: var(--zy-gold); transition: opacity 0.35s; }
 .bk-count [data-off] { opacity: 0; }
+
+/* ---------- Choisir la couverture, dans les réglages ---------- */
+.bk-shelf { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.bk-shelf label { position: relative; }
+.bk-shelf img { display: block; width: 100%; aspect-ratio: 0.68; border-radius: 3px; box-shadow: 0 3px 8px rgba(40, 24, 4, 0.4); }
+.bk-shelf input, .bk-tints input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.bk-shelf input:checked + img { outline: 2px solid var(--zy-text); outline-offset: 3px; }
+.bk-tints { display: flex; flex-wrap: wrap; align-items: center; margin-left: -8px; }
+.bk-tints label { position: relative; display: grid; place-items: center; width: 44px; height: 44px; }
+.bk-tints i { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+.bk-tints input:checked + i { outline: 2px solid var(--zy-text); outline-offset: 2px; }
+.bk-shelf input:focus-visible + img, .bk-tints input:focus-visible + i { outline: 3px solid var(--zy-gold); outline-offset: 3px; }
