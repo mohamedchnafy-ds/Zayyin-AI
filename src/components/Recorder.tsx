@@ -18,18 +18,20 @@ export const ImportButton: React.FC<{ take: Take; className: string; onPicked?: 
   );
 };
 
-/** Panneau d'enregistrement d'un exercice. */
-export const Recorder: React.FC<{ take: Take; beat?: number; slowTail?: boolean; startLabel: string }> = ({ take, beat, slowTail, startLabel }) => {
+/** Le dernier mot de la prise, à réécouter au ralenti. */
+export const endOf = ({ result }: Take) => (result ? Math.max(0, (result.phrases[result.phrases.length - 1]?.b ?? result.dur) - 1.3) : 0);
+
+/** Panneau d'enregistrement d'un exercice. bare : les boutons sont ailleurs, au bas de la note. */
+export const Recorder: React.FC<{ take: Take; beat?: number; slowTail?: boolean; bare?: boolean; startLabel: string }> = ({ take, beat, slowTail, bare, startLabel }) => {
   const { state, result, seconds } = take, recording = state === 'recording';
   const light = 'btn btn-stage-quiet';
   const clock = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-  const tail = () => (result!.phrases[result!.phrases.length - 1]?.b ?? result!.dur) - 1.3;
   return (
     <section
       aria-label="Enregistrement"
       className="scroll-mt-24 border border-line rounded-card bg-card p-5 space-y-4"
     >
-      {!result && <div className="relative flex justify-center">{recording && <span className="zy-big-halo"><VoiceHalo level={take.level} /></span>}<BigAction icon={recording ? Square : Mic} label={recording ? 'Terminer' : startLabel} disabled={state === 'analysing'} onClick={recording ? take.stop : () => void take.start()} /></div>}
+      {!result && !bare && <div className="relative flex justify-center">{recording && <span className="zy-big-halo"><VoiceHalo level={take.level} /></span>}<BigAction icon={recording ? Square : Mic} label={recording ? 'Terminer' : startLabel} disabled={state === 'analysing'} onClick={recording ? take.stop : () => void take.start()} /></div>}
       {result && <VoiceLine take={take} height={200} />}
       <p className="text-center text-sm text-muted" aria-live="polite">
         {recording ? clock
@@ -40,15 +42,15 @@ export const Recorder: React.FC<{ take: Take; beat?: number; slowTail?: boolean;
       {recording && <VoiceLine take={take} height={160} />}
       <div className="flex flex-wrap items-center justify-center gap-2">
         {recording && beat && <span aria-hidden="true" className="w-3.5 h-3.5 rounded-full bg-current" style={{ opacity: seconds % beat < 0.14 ? 1 : 0.25 }} />}
-        {result && <button className="btn btn-stage !h-[54px] !px-7 !text-[16.5px]" disabled={state === 'analysing'} onClick={recording ? take.stop : () => void take.start()}>
+        {result && !bare && <button className="btn btn-stage !h-[54px] !px-7 !text-[16.5px]" disabled={state === 'analysing'} onClick={recording ? take.stop : () => void take.start()}>
           {recording ? <Square className="w-4 h-4 fill-current" /> : result ? <RotateCcw className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           {recording ? 'Terminer' : result ? 'Recommencer' : startLabel}
         </button>}
-        {result && <button className={light} onClick={() => take.play()}>{take.isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}{take.isPlaying ? 'Pause' : 'Tout écouter'}</button>}
-        {result && <button className={light} onClick={() => take.play(slowTail ? Math.max(0, tail()) : 0, 0.5)}><Snail className="w-4 h-4" />Au ralenti</button>}
-        {!recording && <ImportButton take={take} className={light} />}
+        {result && !bare && <button className={light} onClick={() => take.play()}>{take.isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}{take.isPlaying ? 'Pause' : 'Tout écouter'}</button>}
+        {result && !bare && <button className={light} onClick={() => take.play(slowTail ? endOf(take) : 0, 0.5)}><Snail className="w-4 h-4" />Au ralenti</button>}
+        {!recording && !bare && <ImportButton take={take} className={light} />}
       </div>
-      {take.error && <p role="alert" className="mt-1.5 rounded-2xl bg-bad-bg text-ink text-sm p-3">{take.error}</p>}
+      {take.error && <p role="alert" className="bk-alert">{take.error}</p>}
     </section>
   );
 };

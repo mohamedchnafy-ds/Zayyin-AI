@@ -1,21 +1,18 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Minus, Plus } from 'lucide-react';
 import { DRILLS, Drill, PRIORITY, RULES } from '../coach/rules';
 import { loadPage, pageOf, pageParts, toPageEnd } from '../coach/text';
-import { drillFeedback, Feedback, fr, soundWarning } from '../coach/feedback';
-import { useTake } from '../coach/useTake';
+import { fr } from '../coach/feedback';
 import { ReciterContext } from '../coach/reciters';
 import { loadPrefs, Prefs, storePrefs } from '../services/prefs';
 import { saveTake } from '../services/storage';
 import { CoachTake } from '../types/tajweed';
 import { Book, BookPage } from './Book';
 import { History, SurahPage } from './CoachHistory';
-import { RuleCard, SelfCheck, Stats } from './CoachParts';
-import { DrillEntry, Stroke } from './DrillEntry';
-import { Fragment, useSpread } from './MushafPage';
+import { DrillEntry } from './DrillEntry';
+import { DrillView } from './DrillView';
+import { useSpread } from './MushafPage';
 import { Recite } from './Recite';
-import { Recorder, Sheikh } from './Recorder';
 import { Contents, Today } from './Home';
 import { Settings } from './Settings';
 import { SurahSheet, WithText } from './SurahPicker';
@@ -79,7 +76,7 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
     <ReciterContext value={prefs.reciter}>
       {at === 'quran' ? (
         <WithText surahs={pageParts(page).map(p => p.s)} label={`la page ${page}`}>
-          <Recite prefs={prefs} setPrefs={setPrefs} takes={takes} save={save} openDrill={openDrill} onHome={() => go('sommaire')} onBackup={onBackup} onShut={onShut} onBusy={setBusy} begin={begin} />
+          <Recite prefs={prefs} setPrefs={setPrefs} takes={takes} save={save} onHome={() => go('sommaire')} onBackup={onBackup} onShut={onShut} onBusy={setBusy} begin={begin} />
         </WithText>
       ) : <Book pages={pages} at={at} onTurn={setAt} onShut={onShut} />}
       {sweep > 0 && <div key={sweep} className="bk-sweep" aria-hidden="true"><i /><b /></div>}
@@ -89,12 +86,6 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
     </ReciterContext>
   );
 };
-
-/* ---------- Morceaux communs ---------- */
-
-const FragmentLine: React.FC<{ drill: Drill; className?: string }> = ({ drill, className = '' }) => (
-  <span className={`ar block ${className}`} dir="rtl" lang="ar"><Fragment drill={drill} /></span>
-);
 
 /* ---------- Exercices ---------- */
 
@@ -107,64 +98,6 @@ const DrillList: React.FC<{ g: Drill['g']; openDrill: (id: string) => void }> = 
   </>
 );
 
-const DrillView: React.FC<{
-  drill: Drill; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; save: (t: CoachTake) => void;
-  onBack: () => void;
-}> = ({ drill: d, prefs, setPrefs, save, onBack }) => {
-  const [current, setCurrent] = useState<CoachTake | null>(null);
-  const taps = useRef<number[]>([]);
-  const take = useTake(r => {
-    const f = drillFeedback(r, d, prefs.beat);
-    if (f.value === undefined && !d.ear) { setCurrent(null); return; }
-    const t: CoachTake = { t: Date.now(), kind: d.id, value: f.value };
-    setCurrent(t); save(t);
-  });
-  const feedback: Feedback | null = take.result ? drillFeedback(take.result, d, prefs.beat) : null;
-  const warning = take.result && soundWarning(take.result);
-  const setBeat = (v: number) => setPrefs({ beat: Math.min(0.9, Math.max(0.25, Math.round(v * 100) / 100)) });
-  const tap = () => {
-    const now = performance.now(), l = taps.current;
-    if (l.length && now - l[l.length - 1] > 1500) l.length = 0;
-    l.push(now);
-    if (l.length > 2) setBeat((now - l[0]) / (l.length - 1) / 1000);
-  };
-
-  return (
-    <div className="space-y-5">
-      <Chapter title={d.n} back={{ to: 'Exercices', label: 'Tous les exercices', onClick: onBack }} />
-      <section className="space-y-3 !mt-3">
-        {d.w ? (
-          <>
-            <FragmentLine drill={d} className="text-[44px] !leading-[1.9] text-center" />
-            <RuleCard id={d.r!} beginner={prefs.beginner} />
-            <p className="text-sm text-muted">{d.ear ? 'Arrêtez-vous sur le dernier mot, puis réécoutez la fin au ralenti.' : 'Réglez le tempo, suivez le point qui bat, et ne récitez que ces mots.'}</p>
-            <Sheikh s={d.w[0]} from={d.w[1]} to={d.w[1]} stopWhen={take.state === 'recording'} />
-          </>
-        ) : (<><Stroke id={d.id} /><p className="leading-relaxed">{d.go}</p><p className="text-muted leading-relaxed">{d.tip}</p></>)}
-      </section>
-      {d.pick && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm">Un temps dure <b className="tabular-nums">{fr(prefs.beat, 2)} s</b></span>
-          <button className="btn btn-secondary btn-icon" aria-label="Temps plus court" onClick={() => setBeat(prefs.beat - 0.03)}><Minus className="w-4 h-4" /></button>
-          <button className="btn btn-secondary btn-icon" aria-label="Temps plus long" onClick={() => setBeat(prefs.beat + 0.03)}><Plus className="w-4 h-4" /></button>
-          <button className="btn btn-secondary" onClick={tap}>Taper le tempo</button>
-        </div>
-      )}
-      <Recorder take={take} beat={d.pick ? prefs.beat : undefined} slowTail={d.ear} startLabel="Commencer" />
-      {feedback && (
-        <section className="space-y-4" aria-live="polite">
-          {warning && <p className="well p-4 text-sm">{warning}</p>}
-          <h3 className="font-display text-[26px] leading-tight">{feedback.title}</h3>
-          <p className="leading-relaxed">{feedback.advice}</p>
-          {d.ear && current && <SelfCheck label={d.n} value={current.self?.[d.r!]} onChange={ok => { const t = { ...current, self: { [d.r!]: ok } }; setCurrent(t); save(t); }} />}
-          <Stats stats={feedback.stats} />
-          {feedback.note && <p className="text-sm text-muted">{feedback.note}</p>}
-        </section>
-      )}
-    </div>
-  );
-};
-
 /* ---------- Progrès ---------- */
 
 const UNITS: Record<string, [string, number, string]> = {
@@ -175,7 +108,7 @@ const UNITS: Record<string, [string, number, string]> = {
 const Progress: React.FC<{ takes: CoachTake[]; openDrill: (id: string) => void }> = ({ takes, openDrill }) => {
   if (!takes.length) return (
     <section className="space-y-4">
-      <Chapter title="Vos progrès">Votre première prise ouvrira cette page.</Chapter>
+      <Chapter title="Mes progrès">Votre première prise ouvrira cette page.</Chapter>
       <p>Vous y suivrez votre souffle, votre stabilité et vos durées. Tout reste sur cet appareil.</p>
       <button className="btn btn-primary" onClick={() => openDrill('tenue')}>Commencer par la note droite</button>
     </section>
@@ -193,7 +126,7 @@ const Progress: React.FC<{ takes: CoachTake[]; openDrill: (id: string) => void }
   ].filter(r => r.values.length);
   return (
     <div className="space-y-5">
-      <Chapter title="Vos progrès">{days} jour{days > 1 ? 's' : ''}, {takes.length} prise{takes.length > 1 ? 's' : ''}</Chapter>
+      <Chapter title="Mes progrès">{days} jour{days > 1 ? 's' : ''}, {takes.length} prise{takes.length > 1 ? 's' : ''}</Chapter>
       {review.length > 0 && (
         <section className="surface py-4">
           <h3 className="label !text-gilt">Règles que vous avez notées à revoir</h3>

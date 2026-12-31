@@ -40,6 +40,13 @@ function useClips(word: string) {
   return { clips, playing, toggle };
 }
 
+/** Le bouton pour se réécouter sur un mot, au jour t ou la dernière fois ; rien quand aucun son n'a été gardé. */
+export const HearWord: React.FC<{ word: string; t?: number }> = ({ word, t }) => {
+  const { clips, playing, toggle } = useClips(word), at = t ?? Math.max(...clips.keys());
+  if (!clips.has(at)) return null;
+  return <button className="bk-hear" aria-label={`${playing === at ? 'Arrêter' : 'Me réécouter'}, ${dayTime(at)}`} onClick={() => toggle(at)}>{playing === at ? <Pause /> : <Play />}</button>;
+};
+
 /** Ce mot, d'une récitation à l'autre : l'erreur entendue ou la réussite, et sa propre voix à ce moment-là. now : la prise déjà expliquée au-dessus. */
 export const WordHistory: React.FC<{ takes: CoachTake[]; s: number; n: number; i: number; now?: number }> = ({ takes, s, n, i, now }) => {
   const at = `${n}.${i}`, { past, heard } = pastOf(takes, s, at), rows = past.filter(p => p.t !== now);

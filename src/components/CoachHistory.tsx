@@ -5,6 +5,7 @@ import { arabicNumber, info, toWords, verses, Word } from '../coach/text';
 import { fr } from '../coach/feedback';
 import { Change, dayTime, Outcome, surahOf, track, Tracked, versesOf, wordAt } from '../coach/history';
 import { doubtName, remark, ruleFor } from '../coach/words/remarks';
+import { HearWord } from './WordHistory';
 import { WithText } from './SurahPicker';
 import { Weeks } from '../design/alive';
 import { Chapter, Entry, Toc } from '../design/components';
@@ -64,7 +65,10 @@ const TrackedWord: React.FC<{ n: number; x: Tracked; openDrill: (id: string) => 
             return <li key={k} className={`w-7 h-7 rounded-full flex items-center justify-center ${tone}`}><Icon className="w-4 h-4" aria-hidden="true" /><span className="sr-only">{label}</span></li>;
           })}
         </ol>
-        {!x.fixed && drill && <button className="btn btn-secondary" onClick={() => openDrill(drill)}>S'exercer</button>}
+        <span className="flex items-center gap-2">
+          {!x.fixed && drill && <button className="btn btn-secondary" onClick={() => openDrill(drill)}>S'exercer</button>}
+          <HearWord word={`${n}:${x.at}`} />
+        </span>
       </div>
     </li>
   );
@@ -79,7 +83,7 @@ const PastTake: React.FC<{ n: number; t: CoachTake }> = ({ n, t }) => {
     const { word, next } = wordAt(n, x.at), id = ruleFor(x.kind, word, next), { heard, fix } = remark(x);
     return (
       <li key={i} className="py-3 text-[15px] leading-relaxed">
-        <span className="ar text-2xl float-right ml-4" dir="rtl" lang="ar">{word && <FaultyWord word={word} rule={id} />}</span>
+        <span className="float-right ml-4 flex items-center gap-3"><span className="ar text-2xl" dir="rtl" lang="ar">{word && <FaultyWord word={word} rule={id} />}</span><HearWord word={`${n}:${x.at}`} t={t.t} /></span>
         <b style={id ? { color: FAMILY_COLOR[RULES[id].fam] } : undefined}>{id ? RULES[id].n : doubtName(x)}</b>
         <span className="block">{heard}</span><span className="block text-muted">{fix}</span>
       </li>
@@ -91,7 +95,7 @@ const PastTake: React.FC<{ n: number; t: CoachTake }> = ({ n, t }) => {
         {verses(n).filter(v => v[0] >= from && v[0] <= to).map(v => (
           <React.Fragment key={v[0]}>
             {toWords(v).map((x, i) => {
-              const at = `${v[0]}.${i}`, tone = sure.some(s => s.at === at) ? 'word-fault rounded-lg px-1' : doubts.some(s => s.at === at) ? 'word-doubt rounded-lg px-1' : at in w.ok ? '' : 'opacity-40';
+              const at = `${v[0]}.${i}`, tone = sure.some(s => s.at === at) ? 'word-fault px-1' : doubts.some(s => s.at === at) ? 'word-doubt px-1' : at in w.ok ? '' : 'opacity-40';
               return <React.Fragment key={i}><span className={tone}>{spelled(x)}</span>{' '}</React.Fragment>;
             })}
             <span className="text-[0.62em] text-gilt">﴿{arabicNumber(v[0])}﴾ </span>
@@ -125,7 +129,7 @@ const SurahHistory: React.FC<{ n: number; takes: CoachTake[]; retries: CoachTake
       {fixed.length > 0 && <section><h3 className="font-display text-xl mb-3">Corrigées</h3><ul className="surface divide-y divide-line">{fixed.map(x => <TrackedWord key={x.at + x.kind} n={n} x={x} openDrill={openDrill} />)}</ul></section>}
       {words.length > 0 && <p className="text-sm text-muted">Chaque rond est une récitation, la plus récente à droite. Un tiret : le coach n'a pas pu se prononcer. « Corrigée » veut dire que le coach n'entend plus l'erreur ; il peut en laisser passer.</p>}
       <section>
-        <h3 className="font-display text-xl mb-3">Vos récitations</h3>
+        <h3 className="font-display text-xl mb-3">Mes récitations</h3>
         <div className="surface divide-y divide-line">
           {list.map(t => {
             const [a, b] = versesOf(t), bad = t.words?.notes.filter(x => x.sure).length;
@@ -165,11 +169,11 @@ export const History: React.FC<{ takes: CoachTake[]; onOpen: (n: number) => void
   const groups = bySurah(takes), last = (g: CoachTake[]) => g[g.length - 1].t;
   return (
     <>
-      <Chapter title="Votre carnet">Un sceau pour chaque jour récité</Chapter>
+      <Chapter title="Mon carnet">Un sceau pour chaque jour récité</Chapter>
       <Weeks times={takes.map(t => t.t)} weeks={groups.size ? 4 : 2} />
       {!groups.size ? (
         <section className="space-y-4">
-          <h2>Vos récitations s’écriront ici</h2>
+          <h2>Mes récitations s’écriront ici</h2>
           <p>Récitez une sourate plusieurs fois : vous verrez quels mots vous avez corrigés et lesquels reprendre.</p>
           <div className="flex flex-wrap gap-2">
             <button className="btn btn-primary" onClick={() => recite(1, 1, 7)}>Commencer par Al-Fâtiha</button>
@@ -178,7 +182,7 @@ export const History: React.FC<{ takes: CoachTake[]; onOpen: (n: number) => void
         </section>
       ) : (
         <>
-          <h2>Vos récitations</h2>
+          <h2>Mes récitations</h2>
           <Toc>
             {[...groups].sort((a, b) => last(b[1]) - last(a[1])).map(([n, g]) => {
               const words = track(g, n), todo = words.filter(x => !x.fixed).length, fixed = words.length - todo;
@@ -186,7 +190,7 @@ export const History: React.FC<{ takes: CoachTake[]; onOpen: (n: number) => void
                 side={todo ? <em className="text-bad">{todo} à reprendre</em> : fixed ? <em className="text-good">{plural(fixed, 'corrigée')}</em> : undefined} />;
             })}
           </Toc>
-          <p className="zy-sub bk-foot">L'historique reste sur cet appareil, dans ce navigateur. Votre voix n'est gardée que sur les mots manqués : touchez un mot du mushaf pour la réécouter. Pour ne rien perdre, <button className="underline" onClick={onBackup}>gardez-en une copie</button> de temps en temps.</p>
+          <p className="zy-sub bk-foot">L'historique reste sur cet appareil, dans ce navigateur. Votre voix n'est gardée que sur les mots manqués : réécoutez-la en touchant le mot dans le mushaf, ou ici, dans une sourate. Pour ne rien perdre, <button className="underline" onClick={onBackup}>gardez-en une copie</button> de temps en temps.</p>
         </>
       )}
     </>

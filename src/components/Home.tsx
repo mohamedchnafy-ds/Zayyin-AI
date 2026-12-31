@@ -53,12 +53,12 @@ export const Today: React.FC<{ takes: CoachTake[]; onDrill: (id: string) => void
       <Toc>{drills.map((d, i) => <DrillEntry key={d.id} drill={d} why={i ? undefined : s.drillWhy} onClick={() => onDrill(d.id)} />)}</Toc>
       {s.tracked > 0 && (
         <>
-          <h2>Vos corrections</h2>
+          <h2>Mes corrections</h2>
           <div className="bk-figures">
             <Figure value={`${s.fixed} sur ${s.tracked}`} legend="mots corrigés" />
             {s.breath !== null && <Figure value={<Count value={s.breath} show={n => `${fr(n)} s`} />} legend="plus long souffle" />}
           </div>
-          {breaths.length > 2 && <><Spark values={breaths} /><p className="zy-sub zy-under-spark">Votre souffle, au fil des récitations</p></>}
+          {breaths.length > 2 && <><Spark values={breaths} /><p className="zy-sub zy-under-spark">Mon souffle, au fil des récitations</p></>}
         </>
       )}
     </>

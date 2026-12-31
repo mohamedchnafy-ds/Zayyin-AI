@@ -20,7 +20,7 @@ export const RuleCard: React.FC<{ id: string; beginner: boolean; /** Le nom et l
       <p>{r.how}</p>
       <p className="text-muted">À éviter : {r.err[0].toLowerCase() + r.err.slice(1)}</p>
       <div className="flex flex-wrap gap-2 pt-1">
-        {r.d && openDrill && <button className="btn btn-primary" onClick={() => openDrill(r.d!)}>S'exercer</button>}
+        {r.d && openDrill && <button className="btn btn-secondary" onClick={() => openDrill(r.d!)}>S'exercer</button>}
         <a className="btn btn-secondary" href={COURSE} target="_blank" rel="noreferrer"><BookOpen className="w-4 h-4" />Cours, chapitre {r.ch}</a>
       </div>
     </div>

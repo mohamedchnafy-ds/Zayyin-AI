@@ -14,12 +14,12 @@ import { IconButton } from '../design/components';
 import type { CoachTake } from '../types/tajweed';
 import { SinceLast } from './CoachHistory';
 import { SelfCheck, Stats } from './CoachParts';
-import { Glass } from './Correction';
+import { Glass, Panel } from './Glass';
 import { colorIn, momentIn, nameIn, ReadingNotes, spelled } from './ResultBoard';
 
 /** Sa voix, dans le même panneau que les mots : la page corrigée reste dessous, et le mot entendu s'y allume. */
 export const VoicePanel: React.FC<{
-  take: Take; result: Analysis; ear: Ear; surahNumber: number; current: CoachTake; takes: CoachTake[]; rules: { id: string; verses: number[] }[]; panel: React.Ref<HTMLElement>;
+  take: Take; result: Analysis; ear: Ear; surahNumber: number; current: CoachTake; takes: CoachTake[]; rules: { id: string; verses: number[] }[]; panel: Panel;
   onClose: () => void; /** Une erreur touchée sur la ligne s'explique comme sur la page. */ onPin: (c: Check) => void; onSelf: (rule: string, ok: boolean) => void; openDrill: (id: string) => void;
 }> = ({ take, result, ear, surahNumber, current, takes, rules, panel, onClose, onPin, onSelf, openDrill }) => {
   const { words, faults, doubts, known } = ear, [view, setView] = useState<Span | null>(null), [more, setMore] = useState(false);
@@ -67,7 +67,7 @@ export const VoicePanel: React.FC<{
             {change && <SinceLast surahNumber={surahNumber} change={change} />}
             {known && <ReadingNotes ear={ear} />}
             {heard.length > 0 && <section>
-              <h3>Votre tajwīd, à l'oreille</h3>
+              <h3>Mon tajwīd, à l'oreille</h3>
               <p className="text-muted">Votre oreille reste le meilleur juge : réécoutez-vous et notez chaque règle.</p>
               <ul>
                 {heard.map(r => (
