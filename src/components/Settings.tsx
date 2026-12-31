@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Archive, Check } from 'lucide-react';
 import { RECITERS } from '../coach/reciters';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
 import { furthest, info, loadPage, PAGE_COUNT, toPageEnd, verses } from '../coach/text';
 import type { Take } from '../coach/useTake';
 import { LIGHT_MB, PRECISE_MB, type Prefs } from '../services/prefs';
+import { clearVoice, onVoice, voiceSize } from '../services/voice';
 import { ImportButton } from './Recorder';
 import { Segmented, Sheet } from '../design/components';
 import { COVERS, coverOf } from '../design/covers';
@@ -88,6 +89,22 @@ const Covers: React.FC<{ prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; on
   );
 };
 
+/** Sa voix sur les mots manqués : la garder ou non, voir sa place, tout effacer en deux touches. */
+const MyVoice: React.FC<{ prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void }> = ({ prefs, setPrefs }) => {
+  const [size, setSize] = useState({ clips: 0, bytes: 0 }), [sure, setSure] = useState(false);
+  useEffect(() => { const read = () => void voiceSize().then(setSize); read(); return onVoice(read); }, []);
+  const { clips, bytes } = size, mb = bytes / 1e6;
+  return (
+    <Group title="Ma voix">
+      <Toggle label="Garder ma voix sur mes erreurs" note="De courts extraits, sur cet appareil seulement, à réécouter en touchant le mot sur la page." on={prefs.voice} set={voice => setPrefs({ voice })} />
+      {clips > 0 && <div className="flex flex-wrap items-center justify-between gap-3 px-[18px] py-3">
+        <span className="text-muted">{clips} extrait{clips > 1 ? 's' : ''}, {mb < 1 ? 'moins de 1' : Math.round(mb)} Mo</span>
+        <button className={`btn btn-secondary ${sure ? '!text-bad' : ''}`} onBlur={() => setSure(false)} onClick={() => { if (sure) void clearVoice(); setSure(!sure); }}>{sure ? 'Effacer pour toujours ?' : 'Tout effacer'}</button>
+      </div>}
+    </Group>
+  );
+};
+
 /** L'engrenage, ouvert depuis l'accueil ou depuis une page du Coran. */
 export const Settings: React.FC<{
   onClose: () => void; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; onPage?: OnPage; firstUse: boolean; onBackup: () => void; onShut: () => void;
@@ -119,6 +136,8 @@ export const Settings: React.FC<{
             <p dir="rtl" lang="ar">هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ؛ فهو للإعانة فقط ولا يُعتمد عليه، وليس بديلاً عن معلّمٍ مُتقِنٍ مُجاز؛ لأنّ القرآن لا يُؤخذ إلا بالمشافهة.</p>
           </div>
         </Group>
+
+        <MyVoice prefs={prefs} setPrefs={setPrefs} />
 
         <Group title="Affichage">
           <div className="divide-y divide-line">
@@ -153,7 +172,7 @@ export const Settings: React.FC<{
           Texte coranique : <a className="underline" href="https://tanzil.net">Tanzil Project</a>, édition uthmani. Écriture du mushaf de Médine : Uthman Taha, © complexe du roi Fahd pour l'impression du noble Coran, d'après <a className="underline" href="https://qul.tarteel.ai">QUL</a>, pour un usage gratuit. Pages et lignes :{' '}
           <a className="underline" href="https://github.com/MohamadHajjRabee/quran-qcf4">quran-qcf4</a> (MIT). Repérage des règles :{' '}
           <a className="underline" href="https://github.com/cpfair/quran-tajweed">quran-tajweed</a> (CC BY 4.0). Écoute mot à mot :{' '}
-          <a className="underline" href="https://huggingface.co/Hisnlabs/tajweed-v2">HisnLabs Tajweed v2</a> (Apache-2.0) ; écoute plus précise : <a className="underline" href="https://huggingface.co/obadx/muaalem-fastconformer-base-v1">Quran Muaalem</a> (<a className="underline" href={`${import.meta.env.BASE_URL}models/MUAALEM-LICENSE.txt`}>QML 1.1</a>). Récitations : <a className="underline" href="https://everyayah.com">EveryAyah</a> et <a className="underline" href="https://www.mp3quran.net">MP3Quran</a>. Le son est analysé sur votre appareil, il n'est ni envoyé ni gardé.
+          <a className="underline" href="https://huggingface.co/Hisnlabs/tajweed-v2">HisnLabs Tajweed v2</a> (Apache-2.0) ; écoute plus précise : <a className="underline" href="https://huggingface.co/obadx/muaalem-fastconformer-base-v1">Quran Muaalem</a> (<a className="underline" href={`${import.meta.env.BASE_URL}models/MUAALEM-LICENSE.txt`}>QML 1.1</a>). Récitations : <a className="underline" href="https://everyayah.com">EveryAyah</a> et <a className="underline" href="https://www.mp3quran.net">MP3Quran</a>. Le son est analysé sur votre appareil, il n'est jamais envoyé.
           Le coach aide à s'entraîner ; il ne remplace pas l'oreille d'un professeur.
         </footer>
       </div>

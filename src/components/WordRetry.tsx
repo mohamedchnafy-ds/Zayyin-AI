@@ -7,6 +7,7 @@ import type { Check } from '../coach/words/align';
 import { remark } from '../coach/words/remarks';
 import { around, Verdict } from '../coach/words/retry';
 import type { Ear } from '../coach/words/useReading';
+import { keepVoice } from '../services/voice';
 import type { CoachTake } from '../types/tajweed';
 import { FaultyWord } from './CoachHistory';
 import { SheikhVerse } from './CoachParts';
@@ -42,8 +43,10 @@ export const WordRetry: React.FC<{
       setLast(res); setTries(t => [...t, res.verdict]); onVerdict(res.verdict);
       if (res.verdict === 'unclear') return;
       const at = `${target.n}.${target.i}`, k = res.check;
+      const t = Date.now(), { a } = r.phrases[0], { b } = r.phrases[r.phrases.length - 1];
+      void keepVoice(sound, t, [{ word: `${surahNumber}:${at}`, span: [a, b] }]);
       save({
-        t: Date.now(), kind: 'mot', word: `${surahNumber}:${at}`,
+        t, kind: 'mot', word: `${surahNumber}:${at}`,
         words: k ? { ok: { [at]: '' }, notes: [{ at, kind: k.kind, fault: k.fault, letter: k.letter, ratio: k.ratio, got: k.got, sure: true }] } : { ok: { [at]: c.kind }, notes: [] },
       });
     } catch { if (alive.current && mine === turn.current) setLast('failed'); }

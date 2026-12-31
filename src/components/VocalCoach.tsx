@@ -176,7 +176,7 @@ const Progress: React.FC<{ takes: CoachTake[]; openDrill: (id: string) => void }
   if (!takes.length) return (
     <section className="space-y-4">
       <Chapter title="Vos progrès">Votre première prise ouvrira cette page.</Chapter>
-      <p>Vous y suivrez votre souffle, votre stabilité et vos durées. Seuls les chiffres sont gardés, jamais votre voix.</p>
+      <p>Vous y suivrez votre souffle, votre stabilité et vos durées. Tout reste sur cet appareil.</p>
       <button className="btn btn-primary" onClick={() => openDrill('tenue')}>Commencer par la note droite</button>
     </section>
   );
@@ -209,7 +209,7 @@ const Progress: React.FC<{ takes: CoachTake[]; openDrill: (id: string) => void }
           </div>
         ))}
       </dl>
-      <p className="text-sm text-muted">Seuls les chiffres sont gardés, jamais votre voix.</p>
+      <p className="text-sm text-muted">Tout reste sur cet appareil.</p>
     </div>
   );
 };

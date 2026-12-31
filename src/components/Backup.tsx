@@ -25,7 +25,7 @@ export const Backup: React.FC<{ onClose: () => void; onImported: () => void }> =
   };
   return (
     <Sheet onClose={onClose} title="Mon historique"
-      subtitle="Il reste sur cet appareil. Safari et l'icône de l'écran d'accueil gardent chacun le leur : copiez-le de l'un, collez-le dans l'autre.">
+      subtitle="Il reste sur cet appareil. Safari et l'icône de l'écran d'accueil gardent chacun le leur : copiez-le de l'un, collez-le dans l'autre. Les enregistrements de votre voix n'y sont pas.">
       <div className="space-y-6">
         <section className="space-y-3">
           <h3 className="font-semibold">Emporter</h3>

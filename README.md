@@ -11,7 +11,7 @@ Corriger son tajwid et embellir sa voix, en français. Lecture de Hafs, tout le 
 - **Exercices** : note droite, souffle, ancrage, montée douce, durées des madds et de la ghunna.
 - **Historique** : chaque mot raté est suivi jusqu'à sa correction.
 
-Le son est analysé sur l'appareil. Il n'est ni envoyé ni gardé. Le coach peut se tromper : il ne remplace pas un professeur.
+Le son est analysé sur l'appareil. Il n'est jamais envoyé ; seuls de courts extraits, sur les mots manqués, sont gardés sur l'appareil (réglage « Garder ma voix »). Le coach peut se tromper : il ne remplace pas un professeur.
 
 ## Avertissement
 

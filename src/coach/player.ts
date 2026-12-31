@@ -1,9 +1,16 @@
 /** Le son d'un verset. from, to : ses bornes en secondes, quand le fichier contient toute la sourate. */
 export interface Clip { src: string; from?: number; to?: number }
 
+/** Un seul son à la fois : quand celui-ci part, le précédent se tait. */
+let sounding: HTMLAudioElement | null = null;
+export function solo(a: HTMLAudioElement) {
+  a.addEventListener('play', () => { if (sounding !== a) sounding?.pause(); sounding = a; });
+  return a;
+}
+
 /** Lit les versets first à last. onVerse reçoit le verset en cours, puis null à la fin ou à l'arrêt. Rend de quoi arrêter. */
 export function playVerses(clip: (v: number) => Clip, first: number, last: number, onVerse: (v: number | null) => void, onFail: () => void): () => void {
-  const audio = new Audio();
+  const audio = solo(new Audio());
   let v = first, now = clip(v), over = false;
   const stop = () => {
     if (over) return;

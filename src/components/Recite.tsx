@@ -11,8 +11,9 @@ import { ALL_HOLDS, HoldEar } from '../coach/hold';
 import { doubtName, remark } from '../coach/words/remarks';
 import { Ear as EarState, useReading } from '../coach/words/useReading';
 import type { WarmState } from '../coach/words/useWords';
-import { changeSince } from '../coach/history';
+import { changeSince, pastOf } from '../coach/history';
 import { LIGHT_MB, PRECISE_MB, type Prefs } from '../services/prefs';
+import { keepVoice } from '../services/voice';
 import type { CoachTake } from '../types/tajweed';
 import { SinceLast } from './CoachHistory';
 import { SelfCheck, Stats } from './CoachParts';
@@ -21,7 +22,7 @@ import { Hearing } from './Hearing';
 import { HoldCount } from './HoldCount';
 import { Arabic, MushafPage, SurahTitle, useSpread, wordId, Written } from './MushafPage';
 import { Recorder, Sheikh } from './Recorder';
-import { colorIn, EarStatus, nameIn, ReadingNotes, Redone, ResultBoard, spelled, titleOf, useSpokenWord } from './ResultBoard';
+import { colorIn, EarStatus, momentIn, nameIn, ReadingNotes, Redone, ResultBoard, spelled, titleOf, useSpokenWord } from './ResultBoard';
 import { Settings } from './Settings';
 import { SurahPicker } from './SurahPicker';
 import { Burst, Count, VoiceGlow } from '../design/alive';
@@ -117,6 +118,18 @@ export const Recite: React.FC<{
     take, surahNumber: surah, verses, auto: prefs.words, direct, precise: prefs.precise, onPlace,
     onHeard: (w, [a, b]) => { if (latest.current) update({ ...latest.current, passage: `${surah}:${a}-${b}`, words: w }); },
   });
+
+  // Sa voix est gardée sur chaque mot manqué, et sur un mot déjà manqué qu'il réussit : il pourra s'entendre progresser.
+  useEffect(() => {
+    const t = latest.current, sound = take.samples.current;
+    if (!ear.known || !t?.words || !sound) return;
+    const before = [...takes.filter(x => x.t !== t.t), t];
+    void keepVoice(sound, t.t, [...ear.heardWords].flatMap(i => {
+      const w = ear.words[i], at = `${w.n}.${w.i}`, c = ear.faults.find(f => f.word === i), s = ear.spanOf(i);
+      if (!c && (!s || pastOf(before, surah, at).past[0]?.t !== t.t)) return [];
+      return [{ word: `${surah}:${at}`, span: c ? momentIn(ear, c) : [s!.a, s!.b] as [number, number] }];
+    }));
+  }, [ear.known, ear.checks]);
 
   // Le compteur entend le même son que l'écoute, et avant elle : elle emporte le morceau.
   const listen = take.listener.current;
@@ -316,10 +329,10 @@ export const Recite: React.FC<{
           </div>
         </Glass>
       )}
-      {picked && <WordInfo word={picked} beginner={prefs.beginner} prefs={prefs} setPrefs={setPrefs} panel={panel} openDrill={openDrill} onClose={() => setPicked(null)}
+      {picked && <WordInfo word={picked} takes={takes} beginner={prefs.beginner} prefs={prefs} setPrefs={setPrefs} panel={panel} openDrill={openDrill} onClose={() => setPicked(null)}
         onRecite={alone => { setPrefs(alone ? { surah: picked.s, from: picked.n, to: picked.n } : toPageEnd(picked.s, picked.n)); setPicked(null); }} />}
       {opened && ear.known && ear.words[opened.word] && (
-        <Correction ear={ear} take={take} surahNumber={surah} opened={opened} beginner={prefs.beginner} prefs={prefs} setPrefs={setPrefs} redone={redone} panel={panel} onOpen={openWord} onRedone={onRedone} openDrill={openDrill} save={save} />
+        <Correction ear={ear} take={take} takes={takes} now={current?.t} surahNumber={surah} opened={opened} beginner={prefs.beginner} prefs={prefs} setPrefs={setPrefs} redone={redone} panel={panel} onOpen={openWord} onRedone={onRedone} openDrill={openDrill} save={save} />
       )}
       {dialogs}
     </div>

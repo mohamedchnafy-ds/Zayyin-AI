@@ -186,7 +186,7 @@ export const History: React.FC<{ takes: CoachTake[]; onOpen: (n: number) => void
                 side={todo ? <em className="text-bad">{todo} à reprendre</em> : fixed ? <em className="text-good">{plural(fixed, 'corrigée')}</em> : undefined} />;
             })}
           </Toc>
-          <p className="zy-sub bk-foot">L'historique reste sur cet appareil, dans ce navigateur. Votre voix n'est pas gardée. Pour ne rien perdre, <button className="underline" onClick={onBackup}>gardez-en une copie</button> de temps en temps.</p>
+          <p className="zy-sub bk-foot">L'historique reste sur cet appareil, dans ce navigateur. Votre voix n'est gardée que sur les mots manqués : touchez un mot du mushaf pour la réécouter. Pour ne rien perdre, <button className="underline" onClick={onBackup}>gardez-en une copie</button> de temps en temps.</p>
         </>
       )}
     </>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { analyse, pitch, Analysis, SR } from './dsp';
+import { solo } from './player';
 import { tapMic } from './tap';
 
 export type TakeState = 'idle' | 'recording' | 'analysing' | 'done';
@@ -29,7 +30,7 @@ function micError(e: unknown): string {
   return `Le micro ne démarre pas (${name || 'panne inconnue'}). Fermez les autres applications qui l'utilisent, puis rechargez la page.`;
 }
 
-/** Une prise : micro ou fichier, analyse sur l'appareil, réécoute. Le son n'est jamais enregistré. */
+/** Une prise : micro ou fichier, analyse sur l'appareil, réécoute. Le son ne quitte jamais l'appareil. */
 export function useTake(onResult: (r: Analysis) => void) {
   const [state, setState] = useState<TakeState>('idle');
   const [result, setResult] = useState<Analysis | null>(null);
@@ -81,7 +82,7 @@ export function useTake(onResult: (r: Analysis) => void) {
       const r = analyse(sound);
       if (id !== job.current) return;
       clearAudio();
-      const a = new Audio(URL.createObjectURL(blob));
+      const a = solo(new Audio(URL.createObjectURL(blob)));
       a.onplay = () => setIsPlaying(true);
       a.onpause = a.onended = () => setIsPlaying(false);
       a.ontimeupdate = () => { if (a.currentTime >= until.current) { until.current = Infinity; a.pause(); } };

@@ -63,6 +63,21 @@ export function changeSince(takes: CoachTake[], current: CoachTake): Change | nu
   };
 }
 
+/** Une fois où ce mot a été manqué, ou réussi après l'avoir été ; notes : les erreurs, aucune si le mot est réussi. */
+export interface Past { t: number; alone: boolean; notes: WordNote[] }
+/** L'histoire d'un mot, la plus récente d'abord, repris seul compris. heard : le nombre de récitations où il a été reconnu. */
+export function pastOf(takes: CoachTake[], n: number, at: string): { past: Past[]; heard: number } {
+  const past: Past[] = [], missed = new Set<Kind>();
+  let heard = 0;
+  for (const t of takes.filter(t => t.words && (surahOf(t) === n || t.word === `${n}:${at}`)).sort((a, b) => a.t - b.t)) {
+    const w = t.words!, notes = w.notes.filter(x => x.sure && x.at === at), alone = !!t.word;
+    if (!alone && at in w.ok) heard++;
+    notes.forEach(x => missed.add(x.kind));
+    if (notes.length || [...missed].some(k => w.ok[at]?.includes(k))) past.push({ t: t.t, alone, notes });
+  }
+  return { past: past.reverse(), heard };
+}
+
 /** Le mot à cet endroit, et celui qui le suit. */
 export function wordAt(n: number, at: string): { word?: Word; next?: Word } {
   const [v, i] = at.split('.').map(Number), verses = textOf(n);

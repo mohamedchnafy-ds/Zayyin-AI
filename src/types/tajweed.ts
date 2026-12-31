@@ -5,7 +5,7 @@ export interface WordNote extends Pick<Check, 'kind' | 'fault' | 'letter' | 'rat
 /** Ce que le mot à mot a entendu dans une prise. ok : mot reconnu -> règles réussies, une lettre par règle. */
 export interface TakeWords { ok: Record<string, string>; notes: WordNote[] }
 
-/** Une prise : seulement des chiffres, jamais le son. */
+/** Une prise : seulement des chiffres. Le son des mots manqués est à part, dans services/voice.ts. */
 export interface CoachTake {
   t: number;                              // date (ms)
   kind: string;                           // 'passage', 'mot' (un mot repris seul) ou identifiant d'exercice
