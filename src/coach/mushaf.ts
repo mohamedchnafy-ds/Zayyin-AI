@@ -39,19 +39,23 @@ export function glyphLines(page: number, lines: PageLine[] = pageLines(page)): G
 export const BASMALA_GLYPHS = '\ufc41\ufc42\ufc43\ufc44'; // le premier verset, dans la police de la page 1
 export const titleGlyph = (surah: number) => String.fromCharCode(0xf100 + surah - 1);
 
-/* Les encres. Une palette ne lit pas les variables CSS : elle est écrite pour chaque papier. */
-type Ink = 'ink' | 'mut' | 'madd' | 'nez' | 'qal' | 'bad' | 'good' | 'gold' | 'ring' | 'petal' | 'fill';
+/* Les encres. Une palette ne lit pas les variables CSS : elle est écrite pour chaque papier.
+   madd, nez, qal : vives et loin de l'encre, car un trait aussi fin paraît plus sombre qu'il n'est. Le madd est orange pour ne pas se confondre avec le rouge des erreurs. */
+type Ink = 'none' | 'ink' | 'mut' | 'madd' | 'nez' | 'qal' | 'bad' | 'good' | 'gold' | 'ring' | 'petal' | 'fill';
 const INKS: Record<'jour' | 'nuit', Record<Ink, string>> = {
-  jour: { ink: '#1d1a16', mut: '#857a68', madd: '#b3202a', nez: '#0c6b43', qal: '#1b57a6', bad: '#b3202a', good: '#0c6b43', gold: '#8a6414', ring: '#1b3a86', petal: '#b88a2b', fill: '#f5e6bd' },
-  nuit: { ink: '#f4ebd2', mut: '#8f97ad', madd: '#ff9d94', nez: '#79d8a4', qal: '#8ec2ff', bad: '#ff8f86', good: '#79d8a4', gold: '#f0c75a', ring: '#c79a3c', petal: '#c79a3c', fill: '#222d50' },
+  jour: { none: '#0000', ink: '#1d1a16', mut: '#9a8f7b', madd: '#e04e00', nez: '#009440', qal: '#0a74f0', bad: '#b3202a', good: '#0c6b43', gold: '#8a6414', ring: '#1b3a86', petal: '#b88a2b', fill: '#f5e6bd' },
+  nuit: { none: '#0000', ink: '#f4ebd2', mut: '#8089a3', madd: '#ff8a3d', nez: '#2fdc7f', qal: '#45a9ff', bad: '#ff8f86', good: '#79d8a4', gold: '#f0c75a', ring: '#c79a3c', petal: '#c79a3c', fill: '#222d50' },
 };
 /** Rang de chaque couleur dans la police : 0 et 7 l'encre (7, les lettres emphatiques), 1, 2 et 15 les lettres muettes, 3, 4, 5 et 9 les madds, 6 le nez, 8 la qalqala, 10 à 13 la rosace du verset. 14 encadre des voyelles pour l'étude : ce cadre n'est pas dans le mushaf imprimé, on ne le montre pas. */
 const TAJWID: Ink[] = ['ink', 'mut', 'mut', 'madd', 'madd', 'madd', 'nez', 'ink', 'qal', 'madd', 'ring', 'petal', 'fill', 'ink', 'ink', 'mut'];
 const PLAIN = ['ink', 'bad', 'good', 'gold', 'madd', 'nez', 'qal', 'mut'] as const;
+/** Les seules lettres d'une règle, le reste transparent : reposées sur le mot, elles l'épaississent (.zy-vif). */
+const RULED: Ink[] = ['madd', 'nez', 'qal'];
+const inkOf = (p: Palette | 'vif', ink: Ink, i: number): Ink => (p === 'vif' ? (RULED.includes(ink) ? ink : 'none') : p === 'tajwid' || (i > 9 && i < 14) ? ink : p);
 export type Palette = 'tajwid' | (typeof PLAIN)[number];
 export const paletteStyle = (p: Palette) => ({ fontPalette: `var(--p-${p})` }) as React.CSSProperties;
 document.head.append(Object.assign(document.createElement('style'), {
-  textContent: (['jour', 'nuit'] as const).map(paper => `${paper === 'jour' ? ':root' : ':root[data-paper="nuit"]'}{${['tajwid', ...PLAIN].map(p => `--p-${p}:--${paper}-${p}`).join(';')}}`).join('')
+  textContent: (['jour', 'nuit'] as const).map(paper => `${paper === 'jour' ? ':root' : ':root[data-paper="nuit"]'}{${['tajwid', 'vif', ...PLAIN].map(p => `--p-${p}:--${paper}-${p}`).join(';')}}`).join('')
     + `@font-face{font-family:"mushaf titres";src:url("${titles}") format("woff2")}`,
 }));
 
@@ -60,9 +64,9 @@ export const glyphFont = (page: number) => `"${family(page)}"`;
 const loads = new Map<string, Promise<void>>(), ready = new Set<string>();
 function declare(page: number) {
   const f = glyphFont(page), css = [`@font-face{font-family:${f};src:url("${urls[page]}");font-display:block}`];
-  for (const paper of ['jour', 'nuit'] as const) for (const p of ['tajwid', ...PLAIN] as const) {
+  for (const paper of ['jour', 'nuit'] as const) for (const p of ['tajwid', 'vif', ...PLAIN] as const) {
     const c = INKS[paper];
-    css.push(`@font-palette-values --${paper}-${p}{font-family:${f};override-colors:${TAJWID.map((ink, i) => `${i} ${i === 14 ? '#0000' : c[p === 'tajwid' || (i > 9 && i < 14) ? ink : p]}`).join(',')}}`);
+    css.push(`@font-palette-values --${paper}-${p}{font-family:${f};override-colors:${TAJWID.map((ink, i) => `${i} ${i === 14 ? '#0000' : c[inkOf(p, ink, i)]}`).join(',')}}`);
   }
   document.head.append(Object.assign(document.createElement('style'), { textContent: css.join('') }));
 }

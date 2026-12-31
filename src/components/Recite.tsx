@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { AudioLines, ChevronLeft, ChevronRight, TableOfContents, Palette, Pause, Play, Settings as Gear, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { AudioLines, ChevronLeft, ChevronRight, TableOfContents, Palette, Pause, Play, Settings as Gear, X } from 'lucide-react';
 import { Drill, DRILLS, FAMILY_COLOR, PRIORITY, RULES } from '../coach/rules';
 import { hizbOf, info, juzOf, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
 import { passageFeedback } from '../coach/feedback';
@@ -29,7 +29,7 @@ import { VoicePanel } from './VoicePanel';
 import { Burst, Count, VoiceGlow } from '../design/alive';
 import { SealButton, ToolButton } from '../design/components';
 
-const missedStyle = (rule: string | null) => ({ color: rule ? 'var(--bad)' : 'var(--gold)', '--ink-line': rule ? 'var(--bad)' : 'var(--gold)' }) as React.CSSProperties;
+const missedStyle = (rule: string | null) => ({ color: rule ? 'var(--bad)' : 'var(--gold)', '--ink-line': rule ? 'var(--bad)' : 'var(--gold)', background: `color-mix(in srgb, ${rule ? 'var(--bad)' : 'var(--gold)'} 14%, transparent)` }) as React.CSSProperties;
 
 /** Sur la page corrigée : le mot est repris à l'encre rouge et souligné à la plume ; redit et réussi, il passe au vert. */
 const markStyle = (color: string, open: boolean) => ({ color, '--ink-line': color, background: open ? `color-mix(in srgb, ${color} 18%, transparent)` : undefined }) as React.CSSProperties;
@@ -284,7 +284,7 @@ export const Recite: React.FC<{
       {recording ? <header className="zy-band"><div><div className="zy-live"><LiveNote ear={direct ? ear : null} surah={surah} /></div></div></header> : header}
       {prefs.count && <HoldCount ear={counter} on={recording} beat={prefs.beat} held={heard?.held ?? NONE} nameOf={c => { const r = ear.ruleOf(c); return r ? RULES[r].n : doubtName(c); }} />}
       <main ref={stage} className="zy-stage" onClick={e => { if (over && !(e.target as Element).closest('[data-id], button')) shut(); }}>
-        <MushafPage page={page} room={openId ? 0.35 : undefined} plain={!prefs.colors || !!marks.size} zoomed={zoomed} setZoomed={setZoomed} onWord={onWord} look={look} follow={follow} onTurn={busy ? null : turn} />
+        <MushafPage page={page} room={openId ? 0.35 : undefined} plain={!prefs.colors || !!marks.size} setZoomed={setZoomed} onWord={onWord} look={look} follow={follow} onTurn={busy ? null : turn} />
         {!recording && <>
           <button className="zy-turn zy-turn-next" aria-label="Page suivante" disabled={busy || page > PAGE_COUNT - leaf} onClick={() => void turn(leaf)}><ChevronLeft className="w-6 h-6" /></button>
           <button className="zy-turn zy-turn-prev" aria-label="Page précédente" disabled={busy || page <= leaf} onClick={() => void turn(-leaf)}><ChevronRight className="w-6 h-6" /></button>
@@ -319,7 +319,6 @@ export const Recite: React.FC<{
               <div className="zy-tools">
                 <Sheikh s={surah} from={from} to={to} stopWhen={busy} icon onVerse={setSheikhAt} />
                 <ToolButton icon={Palette} text="Couleurs" label={prefs.colors ? 'Masquer les couleurs du tajwid' : 'Montrer les couleurs du tajwid'} on={prefs.colors} onClick={() => setPrefs({ colors: !prefs.colors })} />
-                <ToolButton icon={zoomed ? ZoomOut : ZoomIn} text={zoomed ? 'Réduire' : 'Zoom'} label={zoomed ? 'Voir la page entière' : 'Agrandir la page'} on={zoomed} onClick={() => setZoomed(!zoomed)} />
               </div>
               <p className="zy-cue">{take.state === 'analysing' ? 'Analyse…' : <>Réciter<small>{direct && firstUse && ear.warm === null ? `${size} Mo à charger` : from === to ? `verset ${from}` : `versets ${from} à ${to}`}</small></>}</p>
             </>

@@ -8,10 +8,14 @@ export const Arabic: React.FC<{ word: Word; plain?: boolean }> = ({ word, plain 
   <>{word.parts.map((p, i) => (p.fam && !plain ? <span key={i} style={{ color: FAMILY_COLOR[p.fam] }}>{p.t}</span> : <React.Fragment key={i}>{p.t}</React.Fragment>))}</>
 );
 
+/** Des signes à l'encre d'une palette ; aux couleurs du tajwid, les lettres d'une règle sont repassées pour être plus grasses. */
+const Ink: React.FC<{ palette: Palette; children: string }> = ({ palette, children }) => (
+  <span aria-hidden="true" className={palette === 'tajwid' ? 'zy-vif' : undefined} data-g={palette === 'tajwid' ? children : undefined} style={paletteStyle(palette)}>{children}</span>
+);
 /** Un ou plusieurs mots d'un verset, écrits comme dans le mushaf ; en attendant sa police, dans celle de l'app. */
 export const Written: React.FC<{ s: number; n: number; from: number; to?: number; palette?: Palette; children: React.ReactNode }> = ({ s, n, from, to = from, palette = 'tajwid', children }) => {
   const page = pageOf(s, n), ok = usePageFont(page, false);
-  return ok ? <span className="zy-written" role="img" aria-label={verses(s)[n - 1][1].split(' ').slice(from, to + 1).join(' ')} style={{ fontFamily: glyphFont(page), ...paletteStyle(palette) }}>{glyphsOf(s, n).slice(from, to + 1).join('')}</span> : <>{children}</>;
+  return ok ? <span className="zy-written" role="img" aria-label={verses(s)[n - 1][1].split(' ').slice(from, to + 1).join(' ')} style={{ fontFamily: glyphFont(page) }}><Ink palette={palette}>{glyphsOf(s, n).slice(from, to + 1).join('')}</Ink></span> : <>{children}</>;
 };
 /** Les mots d'un exercice. */
 export const Fragment: React.FC<{ drill: Drill }> = ({ drill: { w } }) => (
@@ -30,7 +34,7 @@ const SQUEEZE = 0.9; // les lignes les plus longues sont resserrées jusque-là,
 const GLYPH = { leading: 1.52, loose: 1.9, squeeze: 0.985 }; // l'écriture du mushaf : ses lignes ont déjà toutes la même longueur
 const TRIAL = 20;
 const TAIL = 8; // pixels sous la dernière ligne, pour ses voyelles basses
-const MAX_ZOOM = 3, ZOOM = 1.7; // au plus, à deux doigts ; et d'un coup, avec la loupe
+const MAX_ZOOM = 3; // au plus, à deux doigts
 const SLOP = 8; // pixels avant qu'un appui devienne un geste
 
 /** ink : souligné à la plume, comme par un professeur. */
@@ -77,7 +81,7 @@ const Face: React.FC<{ page: number; plain: boolean; look: Look; onWord: (w: Pag
         <span role="button" tabIndex={0} data-id={id} aria-label={seen.label ?? (glyph ? w.word.parts.map(p => p.t).join('') : undefined)} style={seen.style} onClick={() => onWord(w)}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onWord(w); } }}
           className={`zy-word rounded-md ${seen.lit ? 'zy-lit' : ''} ${seen.dim ? 'opacity-40' : ''} ${seen.ink ? 'zy-inked' : ''}`}>
-          {glyph ? <span aria-hidden="true" style={paletteStyle(PALETTE[seen.style?.color ?? ''] ?? (plain ? 'ink' : 'tajwid'))}>{glyph}</span>
+          {glyph ? <Ink palette={PALETTE[seen.style?.color ?? ''] ?? (plain ? 'ink' : 'tajwid')}>{glyph}</Ink>
             : <><Arabic word={w.word} plain={plain} />{w.word.stop && <span className="text-muted">{w.word.stop}</span>}</>}
         </span>{!glyph && number(w, seen)}
       </React.Fragment>
@@ -180,7 +184,7 @@ const Leaf: React.FC<{ page: number; children: React.ReactNode }> = ({ page, chi
  * Un doigt tourne la page, deux doigts l'agrandissent ; agrandie, un doigt la déplace. Rien ne défile.
  */
 export const MushafPage: React.FC<{
-  page: number; plain: boolean; zoomed: boolean; setZoomed: (z: boolean) => void; onWord: (w: PageWord) => void;
+  page: number; plain: boolean; setZoomed: (z: boolean) => void; onWord: (w: PageWord) => void;
   /** Tourne la page, 1 pour la suivante, 2 pour la feuille suivante d'une double page ; null quand on ne peut pas. Répond faux si la page n'a pas pu s'ouvrir. */
   onTurn: ((step: number) => Promise<boolean>) | null;
   /** Part de la hauteur qui reste visible, quand un panneau couvre le bas. */
@@ -188,7 +192,7 @@ export const MushafPage: React.FC<{
   /** Le mot à garder à l'écran. */
   follow: string | null;
   look: Look;
-}> = ({ page, plain, zoomed, setZoomed, onWord, onTurn, follow, room = 0.7, look }) => {
+}> = ({ page, plain, setZoomed, onWord, onTurn, follow, room = 0.7, look }) => {
   const box = useRef<HTMLDivElement>(null), strip = useRef<HTMLDivElement>(null);
   const now = useRef<{ unit: number; wide: boolean; onTurn: typeof onTurn; setZoomed: typeof setZoomed }>(null!);
   // La vue change à chaque image d'un geste : elle vit hors de React, portée par un ressort qu'on peut rattraper.
@@ -243,12 +247,6 @@ export const MushafPage: React.FC<{
 
   // Après chaque rendu, les feuilles venues d'arriver prennent leur place.
   useLayoutEffect(() => { const m = spring.current; if (!m.moving) m.set({}); });
-
-  // La loupe : on agrandit le début de la page, en haut à droite.
-  useEffect(() => {
-    if (zoomed === spring.current.to.z > 1) return;
-    show(...(zoomed ? inside(-Infinity, 0, ZOOM) : [0, 0, 1] as const), true);
-  }, [zoomed, show, inside]);
 
   // En layout : les écouteurs partent avant que la page soit retirée de l'écran.
   useLayoutEffect(() => {

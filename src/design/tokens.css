@@ -42,10 +42,10 @@
   --zy-review: #8a5a00;
   --zy-done: #0c6b43;
   --zy-error: #b3202a;
-  --zy-madd: #b3202a;
-  --zy-nez: #0c6b43;
+  --zy-madd: #b84000;
+  --zy-nez: #007a35;
   --zy-fus: #6a3a93;
-  --zy-qal: #1b57a6;
+  --zy-qal: #0a5fc8;
   --zy-float: 0 12px 34px rgba(40, 26, 4, 0.3);
 }
 :root[data-paper="nuit"], :root[data-paper="nuit"] .zy-paper {
@@ -80,10 +80,10 @@
   --zy-review: #f0c75a;
   --zy-done: #79d8a4;
   --zy-error: #ff8f86;
-  --zy-madd: #ff9d94;
-  --zy-nez: #79d8a4;
+  --zy-madd: #ff8a3d;
+  --zy-nez: #2fdc7f;
   --zy-fus: #cda6f0;
-  --zy-qal: #8ec2ff;
+  --zy-qal: #5cb4ff;
   --zy-float: 0 14px 40px rgba(0, 0, 0, 0.6);
 }
 .zy-desk {
@@ -106,7 +106,7 @@
   --zy-review: #f0c75a;
   --zy-done: #79d8a4;
   --zy-error: #ffa39b;
-  --zy-madd: #ffa39b;
+  --zy-madd: #ff9a57;
   --zy-nez: #79d8a4;
   --zy-fus: #d6b4f5;
   --zy-qal: #9dcaff;
