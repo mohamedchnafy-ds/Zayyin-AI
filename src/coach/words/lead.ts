@@ -60,7 +60,9 @@ export class Lead {
   }
 
   heard(t: Tracking) {
-    this.track = t;
+    // Une écoute qui ne reconnaît rien, un instant, n'éteint pas le mot déjà éclairé.
+    const was = this.track;
+    this.track = t.at < 0 && was && was.at >= 0 ? { ...was, end: t.end, eta: [] } : t;
     this.past.push({ end: t.end, at: t.at });
     if (this.past.length > 200) this.past.splice(0, 100);
   }
