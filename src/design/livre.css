@@ -218,23 +218,14 @@ body { background: var(--zy-desk); }
   .bk-room { padding: 84px 0 34px; }
   .bk-room .zy-stage { margin-top: 0; }
   .bk-sweep { inset: 78px 0 0; }
-  .bk-board .zy-stage { margin-bottom: 24px; }
 }
 @media (min-width: 900px) and (min-height: 560px) {
   .bk-room .zy-stage { max-width: min(94vw, calc((100dvh - 118px) * 1.36)); }
-  .bk-board .zy-stage { max-width: 860px; }
-  .bk-board .zy-face { width: 100%; }
   .bk-prose { padding-inline: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .bk-sweep { display: none; } }
 
 /* La barre d'écoute, posée au bas de la page de mesures : un signet, pas une bulle */
-.bk-board [aria-label="Enregistrement"].sticky { bottom: 4px; border-radius: 5px; background: var(--zy-glass); border-color: var(--zy-edge); }
-.bk-board .sticky > div { min-width: 0; gap: 4px; }
-.bk-board .sticky .btn:not(.btn-icon) { padding-inline: 11px !important; }
-.bk-board .sticky .btn { font-family: "Alegreya Sans", sans-serif; box-shadow: none; background: var(--zy-chip); color: var(--zy-text); }
-.bk-board .sticky .btn:first-child { background: var(--zy-wax); color: var(--zy-on-wax); }
-.bk-board .surface.p-5 { padding-inline: 0; }
 
 /* Le compteur de temps, dans la marge au-dessus de la page. Sa place est toujours gardée : la page ne bouge jamais. */
 .bk-count { flex-shrink: 0; position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; width: 100%; max-width: 768px; height: 24px; margin: -2px auto 3px; padding: 0 14px; color: var(--zy-text); opacity: 0; transition: opacity 0.3s; }
@@ -283,3 +274,10 @@ body { background: var(--zy-desk); }
 :root[data-paper="nuit"] .zy-dock .zy-tool:nth-child(3) { --rb: #17543b; }
 @keyframes bk-unroll { from { transform: translateY(-100%); } }
 @media (max-width: 389px) { .zy-dock .zy-tools { gap: 5px; } .zy-dock .zy-tool { width: 55px; font-size: 12.5px; } }
+
+/* Ma voix : la ligne, un conseil, puis les mesures à la demande */
+.bk-voice h3 { font: 700 18px/1.25 var(--zy-font); }
+.bk-voice > section { border-top: 1px solid var(--zy-hair); padding-top: 12px; }
+.bk-voice .surface { background: none; border: 0; border-top: 1px solid var(--zy-hair); border-radius: 0; padding: 12px 0 0; }
+.bk-voice li:has(.segmented) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; }
+.bk-voice li small { display: block; font: var(--zy-t-small); color: var(--zy-text-2); }

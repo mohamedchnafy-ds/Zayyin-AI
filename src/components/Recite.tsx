@@ -1,9 +1,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AudioLines, ChevronLeft, ChevronRight, TableOfContents, Palette, Pause, Play, Settings as Gear, X, ZoomIn, ZoomOut } from 'lucide-react';
-import { DRILLS, FAMILY_COLOR, PRIORITY, RULES } from '../coach/rules';
+import { FAMILY_COLOR, PRIORITY, RULES } from '../coach/rules';
 import { hizbOf, info, juzOf, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
-import { fr, passageFeedback, soundWarning } from '../coach/feedback';
+import { passageFeedback } from '../coach/feedback';
 import { Take, useTake } from '../coach/useTake';
 import type { Check as WordCheck } from '../coach/words/align';
 import type { Place } from '../coach/words/find';
@@ -11,20 +11,19 @@ import { ALL_HOLDS, HoldEar } from '../coach/hold';
 import { doubtName, remark } from '../coach/words/remarks';
 import { Ear as EarState, useReading } from '../coach/words/useReading';
 import type { WarmState } from '../coach/words/useWords';
-import { changeSince, pastOf } from '../coach/history';
+import { pastOf } from '../coach/history';
 import { LIGHT_MB, PRECISE_MB, type Prefs } from '../services/prefs';
 import { keepVoice } from '../services/voice';
 import type { CoachTake } from '../types/tajweed';
-import { SinceLast } from './CoachHistory';
-import { SelfCheck, Stats } from './CoachParts';
 import { Correction, Glass, inOrder, Opened, WordInfo } from './Correction';
 import { Hearing } from './Hearing';
 import { HoldCount } from './HoldCount';
 import { Arabic, MushafPage, SurahTitle, useSpread, wordId, Written } from './MushafPage';
-import { Recorder, Sheikh } from './Recorder';
-import { colorIn, EarStatus, momentIn, nameIn, ReadingNotes, Redone, ResultBoard, spelled, titleOf, useSpokenWord } from './ResultBoard';
+import { Sheikh } from './Recorder';
+import { colorIn, EarStatus, momentIn, nameIn, Redone, spelled, titleOf, useSpokenWord } from './ResultBoard';
 import { Settings } from './Settings';
 import { SurahPicker } from './SurahPicker';
+import { VoicePanel } from './VoicePanel';
 import { Burst, Count, VoiceGlow } from '../design/alive';
 import { SealButton, ToolButton } from '../design/components';
 
@@ -174,7 +173,7 @@ export const Recite: React.FC<{
     setFailed(false); setLooked(p);
     return true;
   };
-  const turn = (step: number) => { setPicked(null); if (!result) return goPage(wanted.current + step); setOpened(null); return lookAt(page + step); };
+  const turn = (step: number) => { setPicked(null); setBoard(false); if (!result) return goPage(wanted.current + step); setOpened(null); return lookAt(page + step); };
   const away = !!result && (page < home || page > pageOf(surah, to));
   /** Une nouvelle prise, sur la page que l'on regarde. Le micro s'ouvre dans le geste même : Safari l'exige. */
   const start = () => { if (away) flushSync(() => choosePage(page)); void latestTake.current.start(); };
@@ -220,6 +219,7 @@ export const Recite: React.FC<{
   };
   const onWord = (w: PageWord) => {
     if (busy) return;
+    setBoard(false);
     const i = result && ear.known && w.s === surah ? ear.words.findIndex(x => x.n === w.n && x.i === w.i) : -1;
     if (i < 0 || !ear.recited(ear.words[i])) { setOpened(null); setPicked(w); return; }
     take.audio.current?.pause();
@@ -229,14 +229,18 @@ export const Recite: React.FC<{
     setOpened(o);
     if (o) { const p = pageOf(surah, ear.words[o.word].n); if (p !== page) void lookAt(p); }
   };
+  // Pendant qu'il réécoute sa voix, le mot entendu reste visible au-dessus du panneau, même entre deux mots.
+  const lastSpoken = useRef<string | null>(null);
+  if (!board || !take.isPlaying) lastSpoken.current = null; else if (spokenId) lastSpoken.current = spokenId;
+  const inView = openId ?? lastSpoken.current, over = !!openId || board;
   // Le panneau couvre le bas de la page : elle glisse juste assez pour que le mot expliqué reste visible.
   const stage = useRef<HTMLElement>(null), panel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = stage.current, glass = panel.current;
     if (!el) return;
-    if (!glass || !openId) { el.style.transform = ''; return; }
+    if (!glass || !inView) { el.style.transform = ''; return; }
     const clear = () => {
-      const w = el.querySelector(`[data-page] [data-id="${openId}"]`)?.getBoundingClientRect(), top = el.getBoundingClientRect().top;
+      const w = el.querySelector(`[data-page] [data-id="${inView}"]`)?.getBoundingClientRect(), top = el.getBoundingClientRect().top;
       if (!w) return;
       const g = glass.getBoundingClientRect();
       if (w.right < g.left || w.left > g.right) { el.style.transform = ''; return; } // sur grand écran, la note est à côté
@@ -248,7 +252,7 @@ export const Recite: React.FC<{
     const later = setTimeout(clear, 400), ro = new ResizeObserver(clear);
     ro.observe(glass);
     return () => { clearTimeout(later); ro.disconnect(); };
-  }, [openId, page, zoomed, board]);
+  }, [inView, page, zoomed, board]);
   const follow = openId ?? spokenId ?? nowId ?? (!recording && sheikhAt ? wordId(surah, sheikhAt, 0) : null);
   const firstUse = !takes.some(t => t.words), size = prefs.precise ? PRECISE_MB : LIGHT_MB, warmNote = useWarmNote(ear.warm, size);
   const header = (
@@ -270,11 +274,11 @@ export const Recite: React.FC<{
   const notice = take.error ?? (failed ? "Cette page n'a pas pu se charger. Vérifiez votre connexion." : null);
   const good = remarks.filter(c => redone.get(c) === 'ok').length, checking = !!result && (ear.state.step === 'load' || ear.state.step === 'listen');
   const status = !!result && !told && (ear.state.step === 'idle' || ear.state.step === 'error' || ear.unrecognised || ear.twin);
-  if (!board || !result) return (
-    <div className={`zy-read zy-desk ${zoomed || openId ? 'zy-under' : ''}`}>
+  return (
+    <div className={`zy-read zy-desk ${zoomed || over ? 'zy-under' : ''}`}>
       {recording ? <header className="zy-band"><div><div className="zy-live"><LiveNote ear={direct ? ear : null} surah={surah} /></div></div></header> : header}
       {prefs.count && <HoldCount ear={counter} on={recording} beat={prefs.beat} held={heard?.held ?? NONE} nameOf={c => { const r = ear.ruleOf(c); return r ? RULES[r].n : doubtName(c); }} />}
-      <main ref={stage} className="zy-stage" onClick={e => { if (openId && !(e.target as Element).closest('[data-id], button')) { take.audio.current?.pause(); openWord(null); setPicked(null); } }}>
+      <main ref={stage} className="zy-stage" onClick={e => { if (over && !(e.target as Element).closest('[data-id], button')) { take.audio.current?.pause(); openWord(null); setPicked(null); setBoard(false); } }}>
         <MushafPage page={page} room={openId ? 0.35 : undefined} plain={!prefs.colors || !!marks.size} zoomed={zoomed} setZoomed={setZoomed} onWord={onWord} look={look} follow={follow} onTurn={busy ? null : turn} />
         {!recording && <>
           <button className="zy-turn zy-turn-next" aria-label="Page suivante" disabled={busy || page > PAGE_COUNT - leaf} onClick={() => void turn(leaf)}><ChevronLeft className="w-6 h-6" /></button>
@@ -282,7 +286,7 @@ export const Recite: React.FC<{
         </>}
       </main>
       {recording && <VoiceGlow level={take.level} />}
-      <section aria-label={recording ? 'Enregistrement' : 'Commandes'} inert={!!openId} className="zy-dock">
+      <section aria-label={recording ? 'Enregistrement' : 'Commandes'} inert={over} className="zy-dock">
         {notice && !hushed && <p role="alert" className="zy-notice"><span>{notice}</span><button aria-label="Fermer le message" onClick={() => setHushed(true)}><X className="w-5 h-5" /></button></p>}
         {focus && !recording && !result && (!notice || hushed) && (
           <button className="btn !bg-[var(--zy-inset)] border border-line shadow-[var(--zy-float)] absolute -top-11 left-1/2 -translate-x-1/2 z-10" style={{ color: FAMILY_COLOR[RULES[focus].fam] }} onClick={() => setFocus(null)} aria-label={`Ne plus suivre : ${RULES[focus].n}`}>
@@ -300,7 +304,7 @@ export const Recite: React.FC<{
             <>
               <div className="zy-tools">
                 <ToolButton icon={take.isPlaying ? Pause : Play} text={take.isPlaying ? 'Pause' : 'Réécouter'} label={take.isPlaying ? 'Mettre en pause' : 'Réécouter ma récitation'} on={take.isPlaying} onClick={() => take.play()} />
-                <ToolButton icon={AudioLines} text="Ma voix" label="Voir le graphique et les mesures de ma voix" onClick={() => { setOpened(null); setBoard(true); }} />
+                <ToolButton icon={AudioLines} text="Ma voix" label="Voir le graphique et les mesures de ma voix" onClick={() => { setPicked(null); setBoard(true); }} />
                 <ToolButton icon={X} text="Effacer" label="Effacer les corrections de la page" onClick={reset} />
               </div>
               <p className="zy-cue" aria-live="polite">{checking ? "J'écoute…" : ear.known && ear.faults.length ? <><Count value={ear.faults.length} /> erreur{ear.faults.length > 1 ? 's' : ''}</> : titleOf(ear)}<small>{checking ? titleOf(ear).replace(/\D+/, '') : good ? `${good} réussie${good > 1 ? 's' : ''}` : ear.doubts.length ? `${ear.doubts.length} à vérifier` : ''}</small></p>
@@ -320,7 +324,7 @@ export const Recite: React.FC<{
           <SealButton state={recording ? 'on' : take.state === 'analysing' ? 'wait' : 'idle'} label={recording ? 'Terminer' : result ? 'Réciter à nouveau' : 'Réciter'} level={take.level} onClick={recording ? take.stop : start} />
         </div>
       </section>
-      {status && !openId && (
+      {status && !over && (
         <Glass label="À propos de cette écoute" onClose={() => setTold(true)}>
           <div className="zy-glass-note">
             <div>{ear.twin ? <p>Ces mots existent à plusieurs endroits du Coran. Pour un autre endroit, ouvrez sa page avant de réciter.</p>
@@ -334,58 +338,11 @@ export const Recite: React.FC<{
       {opened && ear.known && ear.words[opened.word] && (
         <Correction ear={ear} take={take} takes={takes} now={current?.t} surahNumber={surah} opened={opened} beginner={prefs.beginner} prefs={prefs} setPrefs={setPrefs} redone={redone} panel={panel} onOpen={openWord} onRedone={onRedone} openDrill={openDrill} save={save} />
       )}
-      {dialogs}
-    </div>
-  );
-
-  const [first, last] = (current?.passage?.split(':')[1] ?? `${from}-${to}`).split('-').map(Number), recitedVerse = (n: number) => n >= first && n <= last;
-  const change = current?.words ? changeSince(takes, current) : null;
-  const previous = current && [...takes].reverse().find(x => x.t < current.t && x.passage === current.passage);
-  const feedback = passageFeedback(result), warning = soundWarning(result);
-  return (
-    <div className="zy-read zy-desk bk-board">
-      {header}
-      <main className="zy-stage"><div className="zy-viewer bk-written"><div className="zy-face zy-paper"><div className="bk-frame"><div className="bk-text bk-prose"><div className="space-y-6">
-        <ResultBoard take={take} result={result} ear={ear} surahNumber={surah} change={change} auto={prefs.words} beginner={prefs.beginner} redone={redone} onRedone={onRedone}
-          onEnable={() => setPrefs({ words: true })} openDrill={openDrill} save={save} />
-        <Recorder take={take} dock quiet={ear.faults.length > 0 || ear.doubts.length > 0} startLabel="Réciter">
-          <button className="btn btn-stage-quiet !px-3.5" onClick={() => setBoard(false)}>Page</button>
-        </Recorder>
-        {current && (
-          <div className="space-y-10 pt-4">
-            {warning && <p className="well p-4 text-sm">{warning}</p>}
-            <h2 className="font-display text-[28px] leading-tight">{feedback.title}</h2>
-            <section className="surface p-5 space-y-3 !mt-5">
-              <h3 className="label !text-gilt">Votre priorité pour la prochaine prise</h3>
-              <p className="leading-relaxed">{feedback.advice}</p>
-              <button className="btn btn-secondary" onClick={() => openDrill(feedback.drill)}>{DRILLS.find(d => d.id === feedback.drill)!.n}</button>
-            </section>
-            <section>
-              <h3 className="font-display text-xl mb-3">Votre voix, mesurée</h3>
-              <Stats stats={feedback.stats} />
-              {previous?.breath !== undefined && previous.range !== undefined && (
-                <p className="text-sm text-muted mt-2">Dernière fois sur ce passage : souffle {fr(previous.breath)} s, étendue {fr(previous.range)} demi-tons.</p>
-              )}
-            </section>
-            {change && <SinceLast surahNumber={surah} change={change} />}
-            {ear.known && <ReadingNotes ear={ear} />}
-            <section>
-              <h3 className="font-display text-xl">Votre tajwīd, à l'oreille</h3>
-              <p className="text-sm text-muted mt-1 mb-3">Pour toutes les règles du passage, votre oreille reste le meilleur juge. Réécoutez-vous et notez chaque règle du passage.</p>
-              <ul className="surface divide-y divide-line">
-                {rules.map(r => ({ ...r, verses: r.verses.filter(recitedVerse) })).filter(r => r.id !== 'madd_2' && r.verses.length).map(r => (
-                  <li key={r.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
-                    <span><b style={{ color: FAMILY_COLOR[RULES[r.id].fam] }}>{RULES[r.id].n}</b>, {RULES[r.id].t}
-                      <span className="block text-sm text-muted">Verset{r.verses.length > 1 ? 's' : ''} {r.verses.join(', ')}</span></span>
-                    <SelfCheck label={RULES[r.id].n} value={current.self?.[r.id]}
-                      onChange={ok => update({ ...current, self: { ...current.self, [r.id]: ok } })} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-        )}
-      </div></div></div></div></div></main>
+      {board && result && current && (
+        <VoicePanel take={take} result={result} ear={ear} surahNumber={surah} current={current} takes={takes} rules={rules} panel={panel} openDrill={openDrill}
+          onClose={() => { take.audio.current?.pause(); setBoard(false); }} onPin={c => { take.audio.current?.pause(); setBoard(false); setTouched(true); openWord({ word: c.word, c }); }}
+          onSelf={(r, ok) => update({ ...current, self: { ...current.self, [r]: ok } })} />
+      )}
       {dialogs}
     </div>
   );
