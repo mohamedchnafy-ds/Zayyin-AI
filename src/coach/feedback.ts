@@ -14,31 +14,37 @@ export function soundWarning(r: Analysis): string | null {
   return null;
 }
 
-export function passageFeedback(r: Analysis): Feedback & { drill: string; breath: number } {
+/** Au-dessus, le tremblement des notes tenues dépasse celui des récitateurs confirmés. */
+const SHAKY = 36;
+/** cuts : reprises de souffle au milieu d'un verset, sans signe d'arrêt. drill : l'exercice conseillé ; null quand rien n'est à corriger, et qu'il vaut mieux se comparer au cheikh. */
+export function passageFeedback(r: Analysis, cuts = 0): Feedback & { drill: string | null; breath: number } {
   const breath = Math.max(...r.phrases.map(p => p.dur)), several = r.phrases.length > 1;
-  const drift = several && !Number.isNaN(r.drift) ? r.drift : 0, long = r.holds.filter(h => h.dur >= 0.8);
-  const title = several && Math.abs(drift) < 1 ? 'Vous avez gardé votre note de base du début à la fin.'
+  const drift = Number.isNaN(r.drift) ? 0 : r.drift, long = r.holds.filter(h => h.dur >= 0.8);
+  const title = r.steady ? 'Vous avez gardé votre note de base du début à la fin.'
     : r.wobble < 25 ? 'Vos notes tenues sont stables.'
     : r.range >= 6 ? "Votre voix voyage : la mélodie a de l'ampleur."
     : `Vous avez tenu ${fr(breath)} secondes d'un seul souffle.`;
 
-  let advice = 'Votre voix est posée. Pour l\'embellir encore, gagnez en souplesse entre le grave et l\'aigu.', drill = 'glisse';
-  if (Math.abs(drift) >= 2) {
-    advice = `Votre voix a ${drift > 0 ? 'monté' : 'descendu'} de ${fr(Math.abs(drift))} demi-tons entre la première et la dernière phrase. ${drift > 0 ? "Souvent, c'est la gorge qui se serre." : "Souvent, c'est le souffle qui s'épuise."} Si ce n'était pas voulu, travaillez la note d'ancrage.`;
+  let advice = "Je n'entends rien à corriger dans votre voix. Pour l'embellir, comparez votre mélodie à celle du cheikh, verset par verset : le bouton est en bas.", drill: string | null = null;
+  if (drift) {
+    advice = `Toute votre voix a ${drift > 0 ? 'monté' : 'descendu'} peu à peu, d'environ ${fr(Math.abs(drift), 0)} demi-tons, même dans les notes graves. Si ce n'était pas voulu, travaillez la note d'ancrage.`;
     drill = 'ancre';
-  } else if (r.wobble > 32) {
-    advice = "Vos notes tenues bougent un peu. Un vibrato volontaire compte aussi dans cette mesure : réécoutez, et si c'est un tremblement, travaillez la note droite.";
+  } else if (r.wobble > SHAKY) {
+    advice = "Vos notes tenues bougent plus que d'habitude chez un récitateur. Un vibrato voulu compte aussi : réécoutez, et si c'est un tremblement, travaillez la note droite.";
     drill = 'tenue';
-  } else if (breath < 5) {
-    advice = 'Vos phrases sont courtes. Avec un souffle plus long, vous pourrez tenir les madds sans vous presser.';
+  } else if (cuts > 1) {
+    advice = `Vous avez repris votre souffle ${cuts} fois au milieu d'un verset, sans signe d'arrêt. Avec un souffle plus long, vous pourrez le dire d'une traite.`;
     drill = 'souffle';
+  } else if (r.range < 4) {
+    advice = 'Votre voix reste presque sur une seule note. Gagnez en souplesse entre le grave et l\'aigu, puis écoutez la mélodie du cheikh.';
+    drill = 'glisse';
   }
 
   const stats: Stat[] = [
     { label: 'Souffle le plus long', value: `${fr(breath)} s`, note: several ? `${r.phrases.length} phrases séparées par un silence` : 'une seule phrase' },
     { label: 'Étendue de la mélodie', value: `${fr(r.range)} demi-tons`, note: "du plus grave au plus aigu" },
   ];
-  if (several) stats.push({ label: 'Dérive', value: `${signed(drift)} demi-ton${Math.abs(drift) >= 2 ? 's' : ''}`, note: 'de la première à la dernière phrase' });
+  if (!Number.isNaN(r.drift)) stats.push({ label: 'Note de base', value: drift ? `${signed(drift)} demi-tons` : r.steady ? 'Stable' : 'Sans dérive', note: drift || r.steady ? 'du début à la fin' : 'elle suit la mélodie' });
   if (!Number.isNaN(r.wobble)) stats.push({ label: 'Tremblement des notes tenues', value: `${Math.round(r.wobble)} cents`, note: 'sous 25, la note sonne stable' });
   stats.push({
     label: 'Sons tenus', value: String(long.length),

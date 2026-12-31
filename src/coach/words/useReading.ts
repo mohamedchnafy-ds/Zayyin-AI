@@ -69,6 +69,8 @@ export function useReading({ take, surahNumber, verses, auto, direct, precise, o
   } }, [reading]);
 
   const phrases = take.result?.phrases;
+  const latestAsk = useRef(ask);
+  latestAsk.current = ask;
   return useMemo(() => {
     const checks: Check[] = known ? reading.checks : [];
     const inTime = (a: Check, b: Check) => a.t - b.t;
@@ -82,6 +84,8 @@ export function useReading({ take, surahNumber, verses, auto, direct, precise, o
       /** Ce mot est dans un verset récité ; vrai partout tant que rien n'est reconnu. */
       recited: (w: PassageWord) => !at.length || (w.n >= first && w.n <= last),
       warm, state, live, start: () => latest.current(), words, twin: state.step === 'done' && !!state.twin,
+      /** Écouter un autre son, sans toucher à cette lecture. */
+      ask: ((j: Parameters<typeof ask>[0]) => latestAsk.current(j)) as typeof ask,
       retry: (c: Check, samples: Float32Array, phrases: Phrase[]) => latestRetry.current(c, samples, phrases), known, unrecognised: !!reading && !known, heardText: reading?.text ?? '', checks, said,
       faults: checks.filter(isFault).sort(inTime), doubts: checks.filter(isDoubt).sort(inTime),
       heardWords: new Set(known ? reading.heardWords : []),

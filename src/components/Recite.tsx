@@ -17,6 +17,7 @@ import { keepVoice } from '../services/voice';
 import type { CoachTake } from '../types/tajweed';
 import { Correction, inOrder, Opened, WordInfo } from './Correction';
 import { DrillView } from './DrillView';
+import { DuoPanel } from './DuoPanel';
 import { Glass } from './Glass';
 import { Hearing } from './Hearing';
 import { HoldCount } from './HoldCount';
@@ -101,14 +102,14 @@ export const Recite: React.FC<{
   };
 
   // Le résultat reste sur la page : un mot touché s'explique, et le graphique de la voix s'ouvre à la demande.
-  const [opened, setOpened] = useState<Opened | null>(null), [touched, setTouched] = useState(false), [board, setBoard] = useState(false);
+  const [opened, setOpened] = useState<Opened | null>(null), [touched, setTouched] = useState(false), [board, setBoard] = useState(false), [duo, setDuo] = useState(false);
   /** Un exercice ouvert depuis un panneau s'y pose à son tour : la page, les corrections et le panneau d'avant restent. */
   const [drill, setDrill] = useState<Drill | null>(null), openDrill = (id: string) => { take.audio.current?.pause(); setDrill(DRILLS.find(d => d.id === id) ?? null); };
-  const shut = () => { take.audio.current?.pause(); setOpened(null); setPicked(null); setBoard(false); setDrill(null); };
+  const shut = () => { take.audio.current?.pause(); setOpened(null); setPicked(null); setBoard(false); setDuo(false); setDrill(null); };
   const [redone, setRedone] = useState<Redone>(new Map()), [told, setTold] = useState(false); // told : le message sur l'écoute a été fermé
   /** La page regardée après la prise : la tourner n'efface pas les corrections. */
   const [looked, setLooked] = useState<number | null>(null);
-  useEffect(() => { setOpened(null); setTouched(false); setBoard(false); setRedone(new Map()); setTold(false); setLooked(null); setDrill(null); }, [result, key]);
+  useEffect(() => { setOpened(null); setTouched(false); setBoard(false); setDuo(false); setRedone(new Map()); setTold(false); setLooked(null); setDrill(null); }, [result, key]);
   const onRedone = (c: WordCheck, v: 'ok' | 'miss' | 'unclear') => setRedone(m => new Map(m).set(c, v));
   
   const verses = useMemo(() => all.filter(v => v[0] >= from && v[0] <= to).map(v => ({ n: v[0], words: toWords(v) })), [all, from, to]);
@@ -178,7 +179,7 @@ export const Recite: React.FC<{
     setFailed(false); setLooked(p);
     return true;
   };
-  const turn = (step: number) => { setPicked(null); setBoard(false); setDrill(null); if (!result) return goPage(wanted.current + step); setOpened(null); return lookAt(page + step); };
+  const turn = (step: number) => { setPicked(null); setBoard(false); setDuo(false); setDrill(null); if (!result) return goPage(wanted.current + step); setOpened(null); return lookAt(page + step); };
   const away = !!result && (page < home || page > pageOf(surah, to));
   /** Une nouvelle prise, sur la page que l'on regarde. Le micro s'ouvre dans le geste même : Safari l'exige. */
   const start = () => { if (away) flushSync(() => choosePage(page)); void latestTake.current.start(); };
@@ -224,7 +225,7 @@ export const Recite: React.FC<{
   };
   const onWord = (w: PageWord) => {
     if (busy) return;
-    setBoard(false); setDrill(null);
+    setBoard(false); setDuo(false); setDrill(null);
     const i = result && ear.known && w.s === surah ? ear.words.findIndex(x => x.n === w.n && x.i === w.i) : -1;
     if (i < 0 || !ear.recited(ear.words[i])) { setOpened(null); setPicked(w); return; }
     take.audio.current?.pause();
@@ -309,7 +310,7 @@ export const Recite: React.FC<{
             <>
               <div className="zy-tools">
                 <ToolButton icon={take.isPlaying ? Pause : Play} text={take.isPlaying ? 'Pause' : 'Réécouter'} label={take.isPlaying ? 'Mettre en pause' : 'Réécouter ma récitation'} on={take.isPlaying} onClick={() => take.play()} />
-                <ToolButton icon={AudioLines} text="Ma voix" label="Voir le graphique et les mesures de ma voix" onClick={() => { setPicked(null); setBoard(true); }} />
+                <ToolButton icon={AudioLines} text="Ma voix" label="Voir le graphique et les mesures de ma voix" onClick={() => { setPicked(null); setDuo(false); setBoard(true); }} />
                 <ToolButton icon={X} text="Effacer" label="Effacer les corrections de la page" onClick={reset} />
               </div>
               <p className="zy-cue" aria-live="polite">{checking ? "J'écoute…" : ear.known && ear.faults.length ? <><Count value={ear.faults.length} /> erreur{ear.faults.length > 1 ? 's' : ''}</> : titleOf(ear)}<small>{checking ? titleOf(ear).replace(/\D+/, '') : good ? `${good} réussie${good > 1 ? 's' : ''}` : ear.doubts.length ? `${ear.doubts.length} à vérifier` : ''}</small></p>
@@ -343,8 +344,9 @@ export const Recite: React.FC<{
       {opened && !drill && ear.known && ear.words[opened.word] && (
         <Correction ear={ear} take={take} takes={takes} now={current?.t} surahNumber={surah} opened={opened} beginner={prefs.beginner} prefs={prefs} setPrefs={setPrefs} redone={redone} panel={setGlass} onOpen={openWord} onRedone={onRedone} openDrill={openDrill} save={save} />
       )}
-      {board && !drill && result && current && (
-        <VoicePanel take={take} result={result} ear={ear} surahNumber={surah} current={current} takes={takes} rules={rules} panel={setGlass} openDrill={openDrill}
+      {board && duo && !drill && result && <DuoPanel take={take} ear={ear} surahNumber={surah} panel={setGlass} onBack={() => setDuo(false)} onClose={shut} save={save} />}
+      {board && !duo && !drill && result && current && (
+        <VoicePanel take={take} result={result} ear={ear} surahNumber={surah} current={current} takes={takes} rules={rules} panel={setGlass} openDrill={openDrill} onDuo={() => { take.audio.current?.pause(); setDuo(true); }}
           onClose={shut} onPin={c => { take.audio.current?.pause(); setBoard(false); setTouched(true); openWord({ word: c.word, c }); }}
           onSelf={(r, ok) => update({ ...current, self: { ...current.self, [r]: ok } })} />
       )}

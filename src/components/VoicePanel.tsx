@@ -1,7 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, Pause, Play, Snail, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronDown, Headphones, Pause, Play, Snail, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { Analysis } from '../coach/dsp';
 import { fr, passageFeedback, soundWarning } from '../coach/feedback';
+import { cutsIn } from '../coach/melody';
+import { modelOf } from '../coach/verse';
+import { useReciter } from '../coach/reciters';
 import { changeSince } from '../coach/history';
 import { DRILLS, FAMILY_COLOR, RULES } from '../coach/rules';
 import { info } from '../coach/text';
@@ -20,11 +23,11 @@ import { colorIn, momentIn, nameIn, ReadingNotes, spelled } from './ResultBoard'
 /** Sa voix, dans le même panneau que les mots : la page corrigée reste dessous, et le mot entendu s'y allume. */
 export const VoicePanel: React.FC<{
   take: Take; result: Analysis; ear: Ear; surahNumber: number; current: CoachTake; takes: CoachTake[]; rules: { id: string; verses: number[] }[]; panel: Panel;
-  onClose: () => void; /** Une erreur touchée sur la ligne s'explique comme sur la page. */ onPin: (c: Check) => void; onSelf: (rule: string, ok: boolean) => void; openDrill: (id: string) => void;
-}> = ({ take, result, ear, surahNumber, current, takes, rules, panel, onClose, onPin, onSelf, openDrill }) => {
+  onClose: () => void; /** Une erreur touchée sur la ligne s'explique comme sur la page. */ onPin: (c: Check) => void; onSelf: (rule: string, ok: boolean) => void; openDrill: (id: string) => void; /** Poser sa mélodie sur celle du cheikh. */ onDuo: () => void;
+}> = ({ take, result, ear, surahNumber, current, takes, rules, panel, onClose, onPin, onSelf, openDrill, onDuo }) => {
   const { words, faults, doubts, known } = ear, [view, setView] = useState<Span | null>(null), [more, setMore] = useState(false);
   const [first, last] = current.passage!.split(':')[1].split('-').map(Number);
-  const feedback = passageFeedback(result), warning = soundWarning(result);
+  const sheikh = modelOf(useReciter(), surahNumber), feedback = passageFeedback(result, known ? cutsIn(ear.said, words, result.phrases) : 0), warning = soundWarning(result);
   const change = useMemo(() => (current.words ? changeSince(takes, current) : null), [takes, current]);
   const previous = [...takes].reverse().find(x => x.t < current.t && x.passage === current.passage);
 
@@ -59,7 +62,7 @@ export const VoicePanel: React.FC<{
           {warning && <p className="text-muted">{warning}</p>}
           <h3>{feedback.title}</h3>
           <p>{feedback.advice}</p>
-          <button className="btn btn-secondary justify-self-start" onClick={() => openDrill(feedback.drill)}>S'exercer : {DRILLS.find(d => d.id === feedback.drill)!.n.toLowerCase()}</button>
+          {feedback.drill && <button className="btn btn-secondary justify-self-start" onClick={() => openDrill(feedback.drill!)}>S'exercer : {DRILLS.find(d => d.id === feedback.drill)!.n.toLowerCase()}</button>}
           <button className="zy-glass-more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Moins' : 'Toutes les mesures'}<ChevronDown className="w-4 h-4" /></button>
           {more && <>
             <Stats stats={feedback.stats} />
@@ -84,6 +87,7 @@ export const VoicePanel: React.FC<{
       <div className="zy-glass-acts">
         <button className="btn btn-primary" onClick={() => { if (take.isPlaying) take.audio.current?.pause(); else take.play(from()); }}>{take.isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}{take.isPlaying ? 'Pause' : 'Réécouter'}</button>
         <button className="btn btn-secondary" onClick={() => take.play(from(), 0.5)}><Snail className="w-5 h-5" />Au ralenti</button>
+        {ear.said.length > 0 && <button className="btn btn-secondary" aria-label={`Comparer ma mélodie à celle d’${sheikh.short}`} onClick={onDuo}><Headphones className="w-5 h-5" />{sheikh.short}</button>}
       </div>
     </Glass>
   );

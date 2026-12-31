@@ -5,7 +5,8 @@ export interface Hold { a: number; b: number; dur: number; flat: boolean; wob: n
 export interface Phrase { a: number; b: number; dur: number; semi: number }
 export interface Analysis {
   dur: number; semi: number[]; phrases: Phrase[]; holds: Hold[]; clip: number; snr: number; voicedSec: number;
-  range: number; wobble: number; level: number; drift: number;
+  range: number; /** Tremblement des notes tenues, en cents ; NaN s'il y en a trop peu pour le dire. */ wobble: number; level: number;
+  /** Demi-tons gagnés ou perdus du début à la fin, seulement si toute la voix glisse ; 0 si elle ne fait que chanter, NaN s'il y a trop peu de phrases. */ drift: number; /** La note de base n'a pas bougé. */ steady: boolean;
 }
 
 export const SR = 16000, HOP = 160;                 // une mesure toutes les 10 ms
@@ -72,6 +73,15 @@ function frames(x: Float32Array) {
   return { n, db, f0, cl, bands };
 }
 
+/** La pente d'une suite de hauteurs : ce qu'elle gagne du début à la fin, et si elle est régulière (de -1 à 1). */
+function slope(t: number[], v: number[]): [number, number] {
+  const mt = mean(t), mv = mean(v); let a = 0, b = 0, c = 0;
+  t.forEach((x, i) => { a += (x - mt) * (v[i] - mv); b += (x - mt) ** 2; c += (v[i] - mv) ** 2; });
+  return b && c ? [(a / b) * (t[t.length - 1] - t[0]), a / Math.sqrt(b * c)] : [0, 0];
+}
+/** Une mélodie monte et descend ; une voix qui dérive emporte aussi ses notes graves, phrase après phrase. */
+const MIN_PHRASES = 5, SLIDE = 2.5, REGULAR = 0.7, MIN_NOTES = 4;
+
 export function analyse(x: Float32Array): Analysis {
   const { n, db, f0, cl, bands } = frames(x);
   let clip = 0; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > .985) clip++;
@@ -120,12 +130,15 @@ export function analyse(x: Float32Array): Analysis {
     const v = semi.slice(p, q + 1).filter(z => z === z);
     return { a: p / 100, b: (q + 1) / 100, dur: (q + 1 - p) / 100, semi: med(v) };
   });
-  const long = holds.filter(h => h.dur >= .4 && h.flat);
+  const long = holds.filter(h => h.dur >= .4 && h.flat && !Number.isNaN(h.wob));
+  const base = P.filter(p => p.dur >= 1 && !Number.isNaN(p.semi)), mid = base.map(p => (p.a + p.b) / 2);
+  const [move, even] = slope(mid, base.map(p => p.semi)), [lowMove, lowEven] = slope(mid, base.map(p => pct(semi.slice(Math.round(p.a * 100), Math.round(p.b * 100)).filter(z => z === z), .2)));
+  const known = base.length >= MIN_PHRASES, slid = move * lowMove > 0 && Math.min(Math.abs(move), Math.abs(lowMove)) >= SLIDE && Math.min(Math.abs(even), Math.abs(lowEven)) >= REGULAR;
   return {
     dur: n / 100, semi, phrases: P, holds, clip: clip / x.length, snr: top - floor, voicedSec: all.length / 100,
     range: pct(all, .95) - pct(all, .05),
-    wobble: long.length ? med(long.map(h => h.wob)) : NaN, level: long.length ? med(long.map(h => h.lvl)) : NaN,
-    drift: P.length > 1 ? P[P.length - 1].semi - P[0].semi : NaN
+    wobble: long.length >= MIN_NOTES ? med(long.map(h => h.wob)) : NaN, level: long.length ? med(long.map(h => h.lvl)) : NaN,
+    drift: known ? (slid ? move : 0) : NaN, steady: known && Math.abs(move) < 1 && Math.abs(lowMove) < 1.5
   };
 }
 

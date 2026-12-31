@@ -30,6 +30,17 @@ function micError(e: unknown): string {
   return `Le micro ne démarre pas (${name || 'panne inconnue'}). Fermez les autres applications qui l'utilisent, puis rechargez la page.`;
 }
 
+/** Un fichier son ramené à 16 kHz, une seule voie. */
+export async function decodeSound(bytes: ArrayBuffer, longest = MAX_IMPORT_SEC): Promise<Float32Array> {
+  const ac = new AudioContext();
+  const decoded = await ac.decodeAudioData(bytes).finally(() => ac.close());
+  if (decoded.duration > longest) throw new Error('long');
+  const off = new OfflineAudioContext(1, Math.ceil(decoded.duration * SR), SR);
+  const src = off.createBufferSource();
+  src.buffer = decoded; src.connect(off.destination); src.start();
+  return (await off.startRendering()).getChannelData(0);
+}
+
 /** Une prise : micro ou fichier, analyse sur l'appareil, réécoute. Le son ne quitte jamais l'appareil. */
 export function useTake(onResult: (r: Analysis) => void) {
   const [state, setState] = useState<TakeState>('idle');
@@ -72,13 +83,7 @@ export function useTake(onResult: (r: Analysis) => void) {
     const id = ++job.current;
     setState('analysing'); setError(null);
     try {
-      const ac = new AudioContext();
-      const decoded = await ac.decodeAudioData(await blob.arrayBuffer()).finally(() => ac.close());
-      if (decoded.duration > MAX_IMPORT_SEC) throw new Error('long');
-      const off = new OfflineAudioContext(1, Math.ceil(decoded.duration * SR), SR);
-      const src = off.createBufferSource();
-      src.buffer = decoded; src.connect(off.destination); src.start();
-      const sound = (await off.startRendering()).getChannelData(0);
+      const sound = await decodeSound(await blob.arrayBuffer());
       const r = analyse(sound);
       if (id !== job.current) return;
       clearAudio();

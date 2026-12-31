@@ -296,3 +296,38 @@ body { background: var(--zy-desk); }
 .bk-drill .bk-stroke { display: block; width: min(100%, 230px); height: 74px; margin: 0 auto; stroke-width: 2.6; }
 .bk-drill [aria-label="Enregistrement"] { padding: 0; border: 0; background: none; }
 .bk-drill .well { padding-inline: 0; }
+
+/* Deux mélodies l'une sur l'autre */
+.bk-duo { margin: 0; }
+.bk-duo figcaption { display: flex; gap: 18px; font: var(--zy-t-small); color: var(--zy-text-2); }
+.bk-duo figcaption span { display: inline-flex; align-items: center; gap: 7px; }
+.bk-duo figcaption span::before { content: ""; width: 22px; border-radius: 4px; }
+.bk-his::before { height: 8px; background: var(--gilt); opacity: 0.5; }
+.bk-mine::before { height: 2.5px; background: var(--ink); }
+.bk-duo-box { overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
+.bk-duo-box::-webkit-scrollbar { display: none; }
+.bk-duo-box g[role="button"] { cursor: pointer; outline-offset: -2px; }
+.bk-in-text { font-size: 1.25em; line-height: 1; }
+.bk-say-duo { display: grid; gap: 6px; }
+.bk-say-duo h3 { font: 700 20px/1.25 var(--zy-font); color: var(--zy-strong); }
+.bk-steps { display: flex; gap: 4px; }
+.zy-glass-top:has(.bk-steps) { gap: 7px !important; }
+.zy-glass-top:has(.bk-steps) h2 { font-size: 20px; white-space: nowrap; }
+.bk-steps button:disabled { opacity: 0.35; }
+
+/* La séance */
+.bk-session h3 { font: 700 20px/1.25 var(--zy-font); color: var(--zy-strong); margin-top: 6px; }
+.bk-path { display: flex; gap: 6px; }
+.bk-path li { flex: 1; padding-top: 7px; border-top: 3px solid var(--zy-track); font: 400 14px/1.2 var(--zy-font); color: var(--zy-text-3); }
+.bk-path .bk-behind { border-color: var(--zy-gold); }
+.bk-path [aria-current] { border-color: var(--zy-wax); color: var(--zy-text); font-weight: 700; }
+.bk-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.bk-acts:not(.bk-inline) { position: sticky; bottom: -24px; padding-block: 8px 26px; background: var(--zy-page); }
+.bk-acts .btn { flex: 1 1 0; min-width: max-content; min-height: 50px; padding-inline: 10px; }
+@media (max-width: 380px) { .bk-acts .btn { font-size: 15px; padding-inline: 7px; gap: 6px; } .bk-acts { gap: 6px; } }
+.bk-faults li { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-top: 1px solid var(--zy-hair); }
+.bk-faults li > p { flex: 1; }
+.bk-faults .ar { font-size: 28px; line-height: 1.7; color: var(--bad); }
+.bk-before { width: 100%; border-block: 1px solid var(--zy-hair); font-variant-numeric: tabular-nums; }
+.bk-before th { font-weight: 400; text-align: left; padding: 7px 0; }
+.bk-before :is(td, thead th) { text-align: right; font-weight: 700; }
