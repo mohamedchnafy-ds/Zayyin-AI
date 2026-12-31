@@ -51,9 +51,9 @@ const LiveNote: React.FC<{ ear: EarState | null; surah: number }> = ({ ear, sura
   if (!c) return plain(place && at >= 0 ? `Je vous écoute, verset ${words[at].n}` : 'Je vous écoute.', place?.surah);
   const rule = ruleOf(c);
   return (
-    <div key={`${c.word}${c.kind}`} className="zy-arrive zy-paper h-14 rounded-md bg-[var(--zy-glass)] text-ink px-3 flex items-center gap-3 overflow-hidden max-w-[640px] mx-auto">
+    <div key={`${c.word}${c.kind}`} className="zy-arrive zy-paper bk-heard rounded-md bg-[var(--zy-glass)] text-ink px-3 flex items-center gap-3 overflow-hidden max-w-[640px] mx-auto">
       <p className="ar text-2xl !leading-[1.7] shrink-0 px-1" dir="rtl" lang="ar" ><Written s={place?.surah ?? surah} n={words[c.word].n} from={words[c.word].i} palette={rule ? 'bad' : 'gold'}><Arabic word={words[c.word].word} /></Written></p>
-      <p className="text-[15.5px] leading-[1.12] line-clamp-3"><b>{rule && RULES[rule].n}</b> <span className="text-muted">{faults.length > 1 ? `(${faults.length} erreurs)` : ''}</span> {remark(c).heard}</p>
+      <p className="line-clamp-3"><b>{rule && RULES[rule].n}</b> <span className="text-muted">{faults.length > 1 ? `(${faults.length} erreurs)` : ''}</span> {remark(c).heard}</p>
     </div>
   );
 };
@@ -292,13 +292,17 @@ export const Recite: React.FC<{
   const notice = take.error ?? (failed ? "Cette page n'a pas pu se charger. Vérifiez votre connexion." : null);
   const good = remarks.filter(c => redone.get(c) === 'ok').length, checking = !!result && (ear.state.step === 'load' || ear.state.step === 'listen');
   const status = !!result && !told && (ear.state.step === 'idle' || ear.state.step === 'error' || ear.unrecognised || ear.twin);
+  // Le verset agrandi laisse son haut libre : sur téléphone le compteur s'y pose, sans prendre de place à la page. Sinon sa ligne reste gardée.
+  const floating = leaf === 1 && prefs.lens && direct;
+  const count = prefs.count && <HoldCount paper={floating} ear={counter} on={recording} beat={prefs.beat} held={heard?.held ?? NONE} nameOf={c => { const r = ear.ruleOf(c); return r ? RULES[r].n : doubtName(c); }} />;
   return (
     <div className={`zy-read zy-desk ${zoomed || over ? 'zy-under' : ''}`}>
       {recording ? <header className="zy-band"><div><div className="zy-live"><LiveNote ear={direct ? ear : null} surah={surah} /></div></div></header> : header}
-      {prefs.count && <HoldCount ear={counter} on={recording} beat={prefs.beat} held={heard?.held ?? NONE} nameOf={c => { const r = ear.ruleOf(c); return r ? RULES[r].n : doubtName(c); }} />}
+      {!floating && count}
       <main ref={stage} className="zy-stage" data-guide={prefs.guide} onClick={e => { if (over && !(e.target as Element).closest('[data-id], button')) shut(); }}>
         <MushafPage page={page} room={openId ? 0.35 : undefined} plain={!prefs.colors || !!marks.size} setZoomed={setZoomed} onWord={onWord} look={look} follow={follow} onTurn={busy ? null : turn} />
         <VerseLens surah={surah} verses={verses} aim={prefs.lens && recording ? aim : null} plain={!prefs.colors} look={look} />
+        {floating && count}
         {!recording && <>
           <button className="zy-turn zy-turn-next" aria-label="Page suivante" disabled={busy || page > PAGE_COUNT - leaf} onClick={() => void turn(leaf)}><ChevronLeft className="w-6 h-6" /></button>
           <button className="zy-turn zy-turn-prev" aria-label="Page précédente" disabled={busy || page <= leaf} onClick={() => void turn(-leaf)}><ChevronRight className="w-6 h-6" /></button>
