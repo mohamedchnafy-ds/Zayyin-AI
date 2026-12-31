@@ -15,7 +15,9 @@ export const NOTHING: LiveReading = { at: -1, heardWords: [], faults: [] };
 
 const WINDOW = 6, KEEP = 3, CONTEXT = 2; // secondes : au-delà de WINDOW, on fige ce qui a plus de KEEP et on garde CONTEXT avant la coupe
 const EDGE = 0.25;    // au bord du son, le dernier signe est souvent faux
-const PAUSE = 0.9;    // après ce silence, le dernier mot est fini
+const PAUSE = 0.9;    // sans nouveau son depuis ce temps, le son tenu peut être compté
+// Tenir un long madd n'apporte aucun nouveau son : pour dire un mot fini, il faut que la voix se soit vraiment tue.
+const FRAME = 800, QUIET = 0.1, SILENT = 0.6; // échantillons ; part du niveau habituel de la voix ; secondes
 const LAST_WORDS = 8, LAST_SOUNDS = 60; // ce qui tient à l'écran, avec de la marge
 const MIN_NEW = 0.45, MIN_COVER = 4; // il faut quelques sons reconnus avant de se prononcer
 
@@ -40,6 +42,8 @@ export class LiveEar {
   private cut = 0;            // tout ce qui précède est figé dans past
   private past: Heard = SILENCE;
   private before = new Set<string>();
+  private bounced = new Set<string>(); // rebonds entendus au moins une fois
+  private levels: number[] = [];
 
   private words: Promise<WordForms[]>;
   private place?: Place;
@@ -86,7 +90,7 @@ export class LiveEar {
     if (found.place) {
       const words = this.load(found.place);
       try { await words; } catch { return false; } // hors connexion : on réessaiera à la prochaine écoute
-      this.words = words; this.passage = this.place = found.place; this.before.clear();
+      this.words = words; this.passage = this.place = found.place; this.before.clear(); this.bounced.clear();
     }
     this.settled = found.sure;
     return found.here || !!found.place;
@@ -105,18 +109,36 @@ export class LiveEar {
     this.from = Math.max(this.from, this.cut - CONTEXT);
   }
 
+  /** Depuis combien de secondes la voix s'est tue. */
+  private quietFor(end: number) {
+    const n = Math.floor((end * RATE) / FRAME);
+    while (this.levels.length < n) {
+      let e = 0; const i = this.levels.length * FRAME;
+      for (let k = i; k < i + FRAME; k++) e += this.buf[k] ** 2;
+      this.levels.push(Math.sqrt(e / FRAME));
+    }
+    const near = this.levels.slice(Math.max(0, n - 200), n).sort((x, y) => x - y), voice = near[Math.floor(near.length * 0.9)] ?? 0;
+    let k = n; while (k > 0 && this.levels[k - 1] < voice * QUIET) k--;
+    return ((n - k) * FRAME) / RATE;
+  }
+
   private judge(words: WordForms[], heard: Heard, end: number): LiveReading {
     const raw = { ...NOTHING, spoken: spoken(heard, []) };
     if (heard.text.length < MIN_COVER) return raw;
     const r = read(words, this.passage.verseEnd, heard), now = r.said[r.said.length - 1];
     if (!now) return raw;
-    const paused = end - heard.times[heard.times.length - 1] > PAUSE;
+    const passed = (c: Check) => c.word !== now.word && c.t < now.a, silent = this.quietFor(end) >= SILENT, paused = end - heard.times[heard.times.length - 1] > PAUSE;
     // Un madd naturel se compare à tous les autres : il attend le résultat complet.
-    const wrong = r.checks.filter(c => isFault(c) && c.kind !== 'n' && (paused || (c.word !== now.word && c.t < now.a)));
+    // Une ghunna brève peut être juste chez qui récite vite : tant que son rythme n'est pas mesuré, elle attend aussi.
+    const early = (c: Check) => c.kind === 'n' || ('gd'.includes(c.kind) && c.fault === 'short' && Number.isNaN(r.unit));
+    const wrong = r.checks.filter(c => isFault(c) && !early(c) && (silent || passed(c)));
+    const key = (c: Check) => `${c.kind}${c.word}`, bounce = (c: Check) => `${c.word}${c.letter}`;
+    // Un rebond bref peut échapper à une écoute : l'avoir entendu une fois suffit.
+    for (const c of r.checks) if (c.kind === 'q' && c.ok) this.bounced.add(bounce(c));
     // Les règles qui se jouent avec le mot suivant ne sont montrées que si deux écoutes de suite les trouvent manquées.
-    const key = (c: Check) => `${c.kind}${c.word}`, faults = wrong.filter(c => 'stzq'.includes(c.kind) || this.before.has(key(c)));
+    const faults = wrong.filter(c => (c.kind === 'q' ? !this.bounced.has(bounce(c)) : 'stz'.includes(c.kind) || this.before.has(key(c))));
     this.before = new Set(wrong.map(key));
-    const held = r.checks.filter(c => 'stzagdkb'.includes(c.kind) && (c.ok !== null || Number.isNaN(c.ratio)) && (paused || (c.word !== now.word && c.t < now.a))).sort((x, y) => x.t - y.t).slice(-3);
+    const held = r.checks.filter(c => 'stzagdkb'.includes(c.kind) && (c.ok !== null || Number.isNaN(c.ratio)) && (paused || passed(c))).sort((x, y) => x.t - y.t).slice(-3);
     return { at: now.word, held, heardWords: r.heardWords, faults, spoken: spoken(heard, r.said) };
   }
 }
