@@ -9,6 +9,8 @@ const JOINED = 20, LONGEST = 26; // secondes ; le modèle s'arrête à 30
 export const SYMBOLS = 'ءبتثجحخدذرزسشصضطظعغفقكلمنهويا' + 'ۦۥَُِ۪ـٲڇں۾ؙۜ';
 
 const TENUES: Record<string, string> = { 'ۥ': 'و', 'ۦ': 'ي', 'ٲ': 'ا', 'ں': 'ن', '۾': 'م' }, HELD = 'اۥۦٲں۾', SILENT = 'ڇـؙ۪ۜ', VOWELS = '\u064e\u064f\u0650';
+/** Rang d'un signe dans les sorties du modèle. */
+export const codeOf = (c: string) => SYMBOLS.indexOf(c) + 1;
 /** L'écriture du modèle, lisible : une lettre tenue n'est écrite qu'une fois, une lettre doublée prend sa chadda. Rien n'est corrigé. */
 export function legible(text: string): string {
   let s = '';
@@ -52,7 +54,7 @@ export function chunks(x: Float32Array, phrases: { a: number; b: number }[]): [n
 
 /** Ce que le modèle entend dans un morceau entouré de LEAD secondes de silence. a : début du morceau, seconds : durée avec les silences. */
 export async function decode(mel: Mel, a: number, seconds: number, run: Run): Promise<Heard> {
-  const res: Heard = { text: '', probs: [], times: [], heavy: [], light: [] };
+  const res: Heard = { text: '', probs: [], times: [], heavy: [], light: [], near: [] };
   const { data, steps, size, weight } = await run(mel.data, mel.frames), step = seconds / steps;
   const spikes: number[] = [];
   for (let t = 0, prev = 0; t < steps; t++) {
@@ -62,6 +64,12 @@ export async function decode(mel: Mel, a: number, seconds: number, run: Run): Pr
     }
     prev = best;
   }
+  // Pour chaque son, ce que le modèle a cru possible jusqu'à ses deux voisins : c'est là que se juge une lettre ou une voyelle.
+  spikes.forEach((_, i) => {
+    const near = new Float32Array(size).fill(-99);
+    for (let t = i ? spikes[i - 1] + 1 : 0, to = spikes[i + 1] ?? steps; t < to; t++) for (let c = 0; c < size; c++) near[c] = Math.max(near[c], data[t * size + c]);
+    res.near.push(near);
+  });
   // Pour chaque son, la plus forte probabilité « lourd » et « léger » entre ses deux voisins.
   spikes.forEach((t, i) => {
     if (!weight) { res.heavy.push(NaN); res.light.push(NaN); return; }
@@ -74,12 +82,12 @@ export async function decode(mel: Mel, a: number, seconds: number, run: Run): Pr
 }
 
 export const join = (x: Heard, y: Heard): Heard => ({
-  text: x.text + y.text, probs: [...x.probs, ...y.probs], times: [...x.times, ...y.times], heavy: [...x.heavy, ...y.heavy], light: [...x.light, ...y.light],
+  text: x.text + y.text, probs: [...x.probs, ...y.probs], times: [...x.times, ...y.times], heavy: [...x.heavy, ...y.heavy], light: [...x.light, ...y.light], near: [...x.near, ...y.near],
 });
 export const part = (h: Heard, from: number, to?: number): Heard => ({
-  text: h.text.slice(from, to), probs: h.probs.slice(from, to), times: h.times.slice(from, to), heavy: h.heavy.slice(from, to), light: h.light.slice(from, to),
+  text: h.text.slice(from, to), probs: h.probs.slice(from, to), times: h.times.slice(from, to), heavy: h.heavy.slice(from, to), light: h.light.slice(from, to), near: h.near.slice(from, to),
 });
-export const SILENCE: Heard = { text: '', probs: [], times: [], heavy: [], light: [] };
+export const SILENCE: Heard = { text: '', probs: [], times: [], heavy: [], light: [], near: [] };
 
 export async function hear(x: Float32Array, phrases: { a: number; b: number }[], { front, run }: Model, onProgress?: (p: number) => void): Promise<Heard> {
   const parts = chunks(x, phrases);

@@ -9,7 +9,7 @@ import { useCompared, useSheikhVerse, useVerseTry } from '../coach/useDuo';
 import { useTake } from '../coach/useTake';
 import { faultsOf, Try, wordsOf } from '../coach/verse';
 import { VoiceLine } from '../coach/VoiceLine';
-import { remark, ruleFor } from '../coach/words/remarks';
+import { doubtName, remark, ruleFor } from '../coach/words/remarks';
 import { useWords } from '../coach/words/useWords';
 import { Chapter, Fleuron } from '../design/components';
 import type { Prefs } from '../services/prefs';
@@ -74,7 +74,7 @@ const Steps: React.FC<Props & { s: number }> = ({ takes, prefs, save, onDone, s 
     if (a && b && model.step === 'ready') pair.play('word', [cut(model.verse.clip, a), cut({ src: mine.src }, b)]);
   };
   const chart = (duo: typeof one, mine: Try) => (
-    model.step === 'failed' ? <div className="space-y-2"><p>{model.network ? `La récitation d’${sheikh.short} n'a pas pu se charger.` : `Je n'ai pas réussi à suivre ${sheikh.short} sur ce verset.`} Vos erreurs de tajwid restent affichées.</p>{model.network && <button className="btn btn-secondary" onClick={retry}>Réessayer</button>}</div>
+    model.step === 'failed' ? <div className="space-y-2"><p>{model.network ? `La récitation d’${sheikh.short} n'a pas pu se charger.` : `Je n'ai pas réussi à suivre ${sheikh.short} sur ce verset.`} Vos erreurs restent affichées.</p>{model.network && <button className="btn btn-secondary" onClick={retry}>Réessayer</button>}</div>
       : model.step === 'load' ? <p className="text-center text-muted py-6" role="status">J'écoute {sheikh.short} sur ce verset…</p>
       : duo ? <DuoChart duo={duo} words={words} his={model.verse.sung} mine={mine.sung} pair={pair} who={['his', 'mine']} name={sheikh.short} onWord={word(mine)} mark={duo.remarks[0] && 'word' in duo.remarks[0] ? duo.remarks[0].word : undefined} />
       : <p>Je n'ai pas reconnu assez de mots pour comparer les deux mélodies.</p>
@@ -122,8 +122,8 @@ const Steps: React.FC<Props & { s: number }> = ({ takes, prefs, save, onDone, s 
           {chart(one, first.heard)}
           {one && <DuoAdvice duo={one} words={words} name={sheikh.short} />}
           {faults.length > 0 && <section>
-            <h3>Votre tajwid</h3>
-            <ul className="bk-faults">{faults.slice(0, 3).map((c, i) => { const r = ruleFor(c.kind, words[c.word], words[c.word + 1]), t = remark(c); return <li key={i}><span className="ar" lang="ar" dir="rtl">{spelled(words[c.word])}</span><p>{r && <b>{RULES[r].n}. </b>}{t.heard} {t.fix}</p></li>; })}</ul>
+            <h3>Vos erreurs</h3>
+            <ul className="bk-faults">{faults.slice(0, 3).map((c, i) => { const r = ruleFor(c.kind, words[c.word], words[c.word + 1]), t = remark(c); return <li key={i}><span className="ar" lang="ar" dir="rtl">{spelled(words[c.word])}</span><p><b>{r ? RULES[r].n : doubtName(c)}. </b>{t.heard} {t.fix}</p></li>; })}</ul>
           </section>}
         </>}
         {status(next)}
@@ -142,7 +142,7 @@ const Steps: React.FC<Props & { s: number }> = ({ takes, prefs, save, onDone, s 
         <table className="bk-before">
           <thead><tr><td /><th>Avant</th><th>Après</th></tr></thead>
           <tbody>
-            <tr><th>Erreurs de tajwid</th><td>{faults.length}</td><td className={left.length < faults.length ? 'text-good' : ''}>{left.length}</td></tr>
+            <tr><th>Erreurs</th><td>{faults.length}</td><td className={left.length < faults.length ? 'text-good' : ''}>{left.length}</td></tr>
             {one && two && score(one) && score(two) && <tr><th>Mots à sa hauteur</th><td>{one.follow} sur {one.compared}</td><td className={two.follow / two.compared > one.follow / one.compared ? 'text-good' : ''}>{two.follow} sur {two.compared}</td></tr>}
           </tbody>
         </table>

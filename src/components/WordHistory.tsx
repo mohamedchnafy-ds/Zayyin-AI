@@ -3,7 +3,7 @@ import { ChevronDown, Pause, Play } from 'lucide-react';
 import { dayTime, pastOf, wordAt } from '../coach/history';
 import { solo } from '../coach/player';
 import { RULES } from '../coach/rules';
-import { remark, ruleFor } from '../coach/words/remarks';
+import { doubtName, remark, ruleFor } from '../coach/words/remarks';
 import { onVoice, voiceOf, wavOf } from '../services/voice';
 import type { CoachTake } from '../types/tajweed';
 
@@ -58,7 +58,7 @@ export const WordHistory: React.FC<{ takes: CoachTake[]; s: number; n: number; i
       <h3>Mes erreurs sur ce mot</h3>
       <ul>
         {rows.slice(0, all ? undefined : FIRST).map(({ t, alone, notes }) => {
-          const names = [...new Set(notes.map(x => RULES[ruleFor(x.kind, word, next) ?? '']?.n).filter(Boolean))].join(', '), day = dayTime(t);
+          const names = [...new Set(notes.map(x => RULES[ruleFor(x.kind, word, next) ?? '']?.n ?? doubtName(x)).filter(Boolean))].join(', '), day = dayTime(t);
           return (
             <li key={t}>
               <div>

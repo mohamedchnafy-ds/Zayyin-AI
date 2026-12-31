@@ -31,7 +31,7 @@ import { VoicePanel } from './VoicePanel';
 import { Burst, Count, VoiceGlow } from '../design/alive';
 import { SealButton, ToolButton } from '../design/components';
 
-const missedStyle = (rule: string | null) => ({ color: rule ? 'var(--bad)' : 'var(--gold)', '--ink-line': rule ? 'var(--bad)' : 'var(--gold)', background: `color-mix(in srgb, ${rule ? 'var(--bad)' : 'var(--gold)'} 14%, transparent)` }) as React.CSSProperties;
+const MISSED = { color: 'var(--bad)', '--ink-line': 'var(--bad)', background: 'color-mix(in srgb, var(--bad) 14%, transparent)' } as React.CSSProperties;
 
 /** Sur la page corrigée : le mot est repris à l'encre rouge et souligné à la plume ; redit et réussi, il passe au vert. */
 const markStyle = (color: string, open: boolean) => ({ color, '--ink-line': color, background: open ? `color-mix(in srgb, ${color} 18%, transparent)` : undefined }) as React.CSSProperties;
@@ -52,8 +52,8 @@ const LiveNote: React.FC<{ ear: EarState | null; surah: number }> = ({ ear, sura
   const rule = ruleOf(c);
   return (
     <div key={`${c.word}${c.kind}`} className="zy-arrive zy-paper bk-heard rounded-md bg-[var(--zy-glass)] text-ink px-3 flex items-center gap-3 overflow-hidden max-w-[640px] mx-auto">
-      <p className="ar text-2xl !leading-[1.7] shrink-0 px-1" dir="rtl" lang="ar" ><Written s={place?.surah ?? surah} n={words[c.word].n} from={words[c.word].i} palette={rule ? 'bad' : 'gold'}><Arabic word={words[c.word].word} /></Written></p>
-      <p className="line-clamp-3"><b>{rule && RULES[rule].n}</b> <span className="text-muted">{faults.length > 1 ? `(${faults.length} erreurs)` : ''}</span> {remark(c).heard}</p>
+      <p className="ar text-2xl !leading-[1.7] shrink-0 px-1" dir="rtl" lang="ar" ><Written s={place?.surah ?? surah} n={words[c.word].n} from={words[c.word].i} palette="bad"><Arabic word={words[c.word].word} /></Written></p>
+      <p className="line-clamp-3"><b>{rule ? RULES[rule].n : doubtName(c)}</b> <span className="text-muted">{faults.length > 1 ? `(${faults.length} erreurs)` : ''}</span> {remark(c).heard}</p>
     </div>
   );
 };
@@ -131,7 +131,7 @@ export const Recite: React.FC<{
     const t = latest.current, sound = take.samples.current;
     if (!ear.known || !t?.words || !sound) return;
     const before = [...takes.filter(x => x.t !== t.t), t];
-    void keepVoice(sound, t.t, [...ear.heardWords].flatMap(i => {
+    void keepVoice(sound, t.t, [...new Set([...ear.heardWords, ...ear.faults.map(f => f.word)])].flatMap(i => {
       const w = ear.words[i], at = `${w.n}.${w.i}`, c = ear.faults.find(f => f.word === i), s = ear.spanOf(i);
       if (!c && (!s || pastOf(before, surah, at).past[0]?.t !== t.t)) return [];
       return [{ word: `${surah}:${at}`, span: c ? momentIn(ear, c) : [s!.a, s!.b] as [number, number] }];
@@ -232,7 +232,7 @@ export const Recite: React.FC<{
       out: !inPassage(w), // seul le numéro du verset le dit : toute la page reste lisible
       ink: !!wrong, now: recording && nowId === id, said: recording && !!now && w.s === surah && w.n === now.n && w.i < now.i,
       lit: !recording && sheikhAt === w.n && w.s === surah,
-      style: wrong ? missedStyle(ear.ruleOf(wrong)) : openId === id ? TOUCHED : undefined,
+      style: wrong ? MISSED : openId === id ? TOUCHED : undefined,
     };
   };
   const onWord = (w: PageWord) => {
@@ -321,7 +321,7 @@ export const Recite: React.FC<{
           {recording ? (
             <>
               <Hearing take={take} spoken={heard?.spoken ?? []} note={heard || !direct ? 'Je vous écoute' : "L'écoute se prépare"}
-                color={i => { const c = heard?.faults.find(f => f.word === i), rule = c && ear.ruleOf(c); return c && (rule ? FAMILY_COLOR[RULES[rule].fam] : 'var(--gold)'); }} />
+                color={i => { const c = heard?.faults.find(f => f.word === i), rule = c && ear.ruleOf(c); return c && (rule ? FAMILY_COLOR[RULES[rule].fam] : 'var(--bad)'); }} />
             </>
           ) : result ? (
             <>

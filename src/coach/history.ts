@@ -19,7 +19,7 @@ export function takeWords(r: Reading, places: string[]): TakeWords {
   for (const w of r.heardWords) {
     const here = r.checks.filter(c => c.word === w);
     // Une règle présente deux fois dans un mot n'est réussie que si les deux le sont.
-    ok[places[w]] = [...new Set(here.map(c => c.kind))].filter(k => here.every(c => c.kind !== k || c.ok === true)).join('');
+    ok[places[w]] = [...new Set(here.map(c => c.kind))].filter(k => here.every(c => c.kind !== k || c.ok === true)).join('') + [...'vcw'].filter(k => !here.some(c => c.kind === k)).join('');
   }
   for (const c of r.checks) {
     const sure = isFault(c);

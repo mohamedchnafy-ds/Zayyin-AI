@@ -52,7 +52,7 @@ const TrackedWord: React.FC<{ n: number; x: Tracked; openDrill: (id: string) => 
     <li className="p-4 space-y-3">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h4 className="font-semibold" style={id ? { color: FAMILY_COLOR[RULES[id].fam] } : undefined}>{id && RULES[id].n}</h4>
+          <h4 className="font-semibold" style={id ? { color: FAMILY_COLOR[RULES[id].fam] } : undefined}>{id ? RULES[id].n : x.kind === 'w' ? 'Mot à revoir' : doubtName(x)}</h4>
           <p className="text-sm text-muted">Verset {v}, mot {i + 1}</p>
           {!x.fixed && x.alone === 'ok' && <p className="text-sm text-good">Réussi seul. Récitez le verset pour confirmer.</p>}
         </div>

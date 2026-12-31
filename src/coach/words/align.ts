@@ -2,17 +2,21 @@
    Adapté de imam.py, HisnLabs Tajweed v2 (Apache-2.0). Voir remarks.ts pour ce qui est affirmé et ce qui reste à vérifier à l'oreille. */
 
 /** q : qalqala, g : ghunna, d : idghâm avec ghunna, l : idghâm sans ghunna, k : ikhfâ', b : iqlâb,
-    s : madd munfasil, t : madd muttasil, z : madd lâzim, n : madd naturel, h : chadda, i : izhâr, c : lettre, v : voyelle,
+    s : madd munfasil, t : madd muttasil, z : madd lâzim, n : madd naturel, h : chadda, i : izhâr,
+    c : lettre, v : voyelle, w : mot sauté, changé ou ajouté (voir slips.ts),
     a : madd de l'arrêt, e : lettre lourde, f : râ' léger. */
-export type Kind = 'q' | 'g' | 'd' | 'l' | 'k' | 'b' | 's' | 't' | 'z' | 'n' | 'h' | 'i' | 'c' | 'v' | 'a' | 'e' | 'f';
+import { codeOf, legible } from './hear';
+import { slips, Told } from './slips';
+
+export type Kind = 'q' | 'g' | 'd' | 'l' | 'k' | 'b' | 's' | 't' | 'z' | 'n' | 'h' | 'i' | 'c' | 'v' | 'a' | 'e' | 'f' | 'w';
 type Unit = [Kind, number, number, number];
 export type Form = [string, Unit[]];
 /** Enchaîné, arrêt après, départ dessus, mot seul. Voir scripts/build_word_refs.py. */
 export type WordForms = (Form | null)[];
 
-export interface Heard { text: string; probs: number[]; times: number[]; heavy: number[]; light: number[] }
+export interface Heard { text: string; probs: number[]; times: number[]; heavy: number[]; light: number[]; near: Float32Array[] }
 /** ok : null quand le modèle n'est pas assez sûr pour se prononcer. */
-export interface Check { word: number; kind: Kind; ok: boolean | null; fault?: 'absent' | 'short' | 'clear'; letter: string; t: number; ratio?: number; prob?: number; got?: string }
+export interface Check { word: number; kind: Kind; ok: boolean | null; fault?: 'absent' | 'short' | 'clear'; letter: string; t: number; ratio?: number; prob?: number; got?: string; /** Erreur de lecture que l'on affirme ; sinon elle reste à réécouter. */ sure?: boolean }
 /** Un mot tel qu'il a été dit : une lecture, avec son début et sa fin approchés, en secondes. */
 export interface Said { word: number; a: number; b: number }
 /** recognised : le passage a été reconnu. text : ce que le modèle a écrit. unit : durée du madd naturel de ce récitateur, en secondes ; NaN s'il en manque pour la mesurer. */
@@ -123,6 +127,7 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
   const h = heard.text, none: Reading = { checks: [], heardWords: [], said: [], recognised: false, text: h, unit: NaN };
   if (!h || !words.length) return none;
   const { steps, sym, owner } = path(words, verseEnd, h, going);
+  const told: Told = { text: '', word: [], visit: [], stop: [] };
 
   // Texte attendu tel qu'il a été récité, et position entendue de chaque son attendu.
   let ref = '';
@@ -141,9 +146,10 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
     const c = sym[s];
     if (how === -2 && h[j - 1] === c) { const v = visits[open], t = heard.times[j - 1]; if (Number.isNaN(v.a)) v.a = t; v.b = t; }
     if (!NOT_CORE.has(c)) { visits[open].core++; if (how === -2 && h[j - 1] === c) visits[open].hit++; }
-    ref += c; b[ref.length] = j;
+    ref += c; b[ref.length] = j; told.word.push(visits[open].word); told.visit.push(open);
   }
 
+  told.text = ref; told.stop = visits.map(v => v.form % 2 === 1); 
   const clear = visits.map(v => v.hit >= Math.max(1, v.core * 0.5));
   const lastOfBreath = (v: number) => visits[v].form % 2 === 1;
   const count = (t: string, c: string) => t.split(c).length - 1;
@@ -218,18 +224,8 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
       letter: u.kind === 'q' ? ref[u.s - 1] : c, t: heard.times[Math.min(hs, h.length - 1)], ratio, prob: seg.length ? Math.min(...seg) : 0,
     });
   });
-  // Lettres et voyelles entendues à la place d'une autre.
-  let v = -1, at = 0;
-  const swaps: Check[] = [];
-  for (const { s, j, how } of steps) {
-    if (how >= 0 || v < 0) { v++; if (how >= 0) continue; }
-    if (how === -1) continue;
-    const want = sym[s], got = how === -2 ? h[j - 1] : '', p = heard.probs[j - 1] ?? 0;
-    at++;
-    if (at <= 3 || !clear[v] || want === got || !got) continue;
-    const vowels = HARAKAT.includes(want) && HARAKAT.includes(got), letters = !NOT_CORE.has(want) && !NOT_CORE.has(got);
-    if (vowels || letters) swaps.push({ word: visits[v].word, kind: vowels ? 'v' : 'c', ok: false, letter: want, got, t: heard.times[j - 1], prob: Math.min(p, heard.probs[j - 2] ?? 1, heard.probs[j] ?? 1) });
-  }
+  // Une voyelle, une lettre ou un mot à la place d'un autre : ce n'est plus du tajwid, mais la lecture même.
+  const misread = going.open ? [] : slips(told, heard, codeOf, !Number.isNaN(heard.heavy[0])).map((s): Check => ({ word: s.word, kind: s.kind, ok: false, sure: s.sure, letter: s.want, got: s.kind === 'w' ? legible(s.got) : s.got, t: s.t }));
   const letters = (t: string) => [...t].filter(c => !NOT_CORE.has(c)).length, size = (w: number) => letters(words[w][3]![0]);
   // Un mot dure jusqu'au suivant ; le dernier avant un arrêt s'arrête à son dernier son, l'écran l'étend jusqu'au silence.
   const said = visits.flatMap((v, i): Said[] => {
@@ -243,7 +239,7 @@ export function read(words: WordForms[], verseEnd: boolean[], heard: Heard, know
   const sum = (ns: Iterable<number>) => [...ns].reduce((a, n) => a + n, 0), hits = sum(best.values()), again = sum(visits.map(v => v.hit));
   const whole = hits / Math.max(1, sum(words.map((_, w) => size(w)))), span = hits / Math.max(1, sum([...best.keys()].map(size)));
   return {
-    checks: [...last.values(), ...swaps].sort((x, y) => x.word - y.word || x.t - y.t),
+    checks: [...last.values(), ...misread].sort((x, y) => x.word - y.word || x.t - y.t),
     heardWords: [...new Set(visits.filter((_, i) => clear[i]).map(v => v.word))],
     said,
     recognised: whole >= WHOLE || (hits >= 5 && span >= PART && again >= letters(h) * MINE) || (hits >= BEYOND && span >= SURE),

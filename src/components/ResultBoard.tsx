@@ -5,7 +5,7 @@ import { Word } from '../coach/text';
 import { Take } from '../coach/useTake';
 import type { Span } from '../coach/VoiceChart';
 import type { Check } from '../coach/words/align';
-import { doubtName, isFault, isUnmeasured, KIND_ORDER, KIND_RULES, stopMadds } from '../coach/words/remarks';
+import { doubtName, isFault, isMisread, isUnmeasured, KIND_ORDER, KIND_RULES, stopMadds } from '../coach/words/remarks';
 import type { Verdict } from '../coach/words/retry';
 import type { Ear } from '../coach/words/useReading';
 
@@ -13,7 +13,7 @@ const DOUBT = 'var(--gold)';
 export const spelled = (w: Word) => w.parts.map(p => p.t).join('');
 
 /** La couleur, le nom et le moment d'une remarque. */
-export const colorIn = (ear: Ear, c: Check) => (isFault(c) && ear.ruleOf(c) ? 'var(--bad)' : DOUBT); // à l'encre rouge, comme un professeur
+export const colorIn = (_: Ear, c: Check) => (isFault(c) ? 'var(--bad)' : DOUBT); // à l'encre rouge, comme un professeur
 export const nameIn = (ear: Ear, c: Check) => { const id = ear.ruleOf(c); return id ? RULES[id].n : doubtName(c); };
 export const momentIn = (ear: Ear, c: Check): Span => {
   const s = ear.spanOf(c.word, c.t);
@@ -78,12 +78,13 @@ export const EarStatus: React.FC<{ ear: Ear; auto: boolean; onEnable: () => void
 /** Ce qui a été écouté, et les limites de l'écoute. */
 export const ReadingNotes: React.FC<{ ear: Ear }> = ({ ear: { checks, words, heardWords, recited } }) => {
   const kinds = KIND_ORDER.map(k => ({ k, all: checks.filter(c => c.kind === k && c.ok !== null) })).filter(x => x.all.length);
-  const stops = stopMadds(checks), unmeasured = checks.filter(isUnmeasured).length, missed = words.filter((w, i) => recited(w) && !heardWords.has(i)).length;
+  const stops = stopMadds(checks), unmeasured = checks.filter(isUnmeasured).length, missed = words.filter((w, i) => recited(w) && !heardWords.has(i) && !checks.some(c => c.word === i && c.kind === 'w')).length, misread = checks.filter(c => isMisread(c) && isFault(c)).length;
   return (
     <section className="space-y-3">
       <h3 className="font-display text-xl">Ce que le coach a écouté</h3>
       {kinds.length > 0 && (
         <ul className="text-sm text-muted space-y-1">
+          <li>Lecture : mots, lettres et voyelles comparés au verset, {misread ? `${misread} à revoir` : 'rien à signaler'}</li>
           {kinds.map(({ k, all }) => {
             const bad = all.filter(isFault).length;
             return <li key={k}>{RULES[KIND_RULES[k]![0]].n} : {all.length} endroit{all.length > 1 ? 's' : ''} écouté{all.length > 1 ? 's' : ''}, {bad ? `${bad} à revoir` : 'rien à signaler'}</li>;
@@ -96,7 +97,7 @@ export const ReadingNotes: React.FC<{ ear: Ear }> = ({ ear: { checks, words, hea
         {missed > 0 && `${missed} mot${missed > 1 ? 's' : ''} de ces versets ${missed > 1 ? "n'ont" : "n'a"} pas été reconnu${missed > 1 ? 's' : ''}. `}
         {kinds.length > 0 && 'Le coach peut se tromper : réécoutez avant de corriger. '}
         {kinds.some(x => x.k === 'k') && "Il laisse passer beaucoup d'ikhfâ' mal faits. "}
-        « À vérifier » : lettres, emphase, voyelles, chaddas, izhâr et arrêts, où le coach n'est pas sûr.
+        « À vérifier » : ce dont le coach n'est pas sûr, surtout des lettres proches, l'emphase, les chaddas, l'izhâr et les arrêts.
       </p>
     </section>
   );

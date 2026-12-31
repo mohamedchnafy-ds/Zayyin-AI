@@ -9,7 +9,7 @@ export const KIND_RULES: Partial<Record<Kind, string[]>> = {
 };
 /** Contrôles qui se trompent plus souvent, ou jamais éprouvés sur de vraies fautes : à réécouter, pas des fautes certaines. */
 const EAR: Partial<Record<Kind, { name: string; min: number }>> = {
-  h: { name: 'Chadda', min: 0.6 }, i: { name: 'Izhâr', min: 0.3 }, c: { name: 'Lettre', min: 0.9 }, v: { name: 'Voyelle', min: 0.9 },
+  h: { name: 'Chadda', min: 0.6 }, i: { name: 'Izhâr', min: 0.3 },
   e: { name: 'Lettre emphatique', min: 0.3 }, f: { name: "Râ' léger", min: 0.3 }, a: { name: "Madd de l'arrêt", min: 0.3 },
 };
 export const KIND_ORDER: Kind[] = ['z', 't', 's', 'n', 'g', 'q', 'd', 'l', 'b', 'k'];
@@ -20,22 +20,28 @@ export function ruleFor(kind: Kind, word?: Word, next?: Word): string | null {
   return rules ? rules.find(r => word?.rules.includes(r)) ?? rules.find(r => next?.rules.includes(r)) ?? rules[0] : null;
 }
 
-export const isFault = (c: Check) => c.ok === false && !EAR[c.kind];
-export const isDoubt = (c: Check) => { const e = EAR[c.kind]; return !!e && c.ok === false && (c.prob ?? 0) >= e.min; };
-export const doubtName = (c: Pick<Check, 'kind'>) => EAR[c.kind]?.name ?? '';
+/** Erreurs de lecture : le sens peut changer, elles passent avant le tajwid. */
+export const isMisread = (c: Pick<Check, 'kind'>) => 'vcw'.includes(c.kind);
+export const isFault = (c: Check) => c.ok === false && (isMisread(c) ? !!c.sure : !EAR[c.kind]);
+export const isDoubt = (c: Check) => { if (isMisread(c)) return c.ok === false && !c.sure; const e = EAR[c.kind]; return !!e && c.ok === false && (c.prob ?? 0) >= e.min; };
+/** Le nom d'une remarque qui n'est pas une règle de tajwid. */
+export const doubtName = (c: Pick<Check, 'kind'> & Partial<Pick<Check, 'letter' | 'got'>>) => (c.kind === 'v' ? 'Voyelle changée' : c.kind === 'c' ? 'Lettre changée'
+  : c.kind === 'w' ? (!c.got ? 'Mot sauté' : !c.letter ? 'Mot ajouté' : 'Mot changé') : EAR[c.kind]?.name ?? '');
 /** Longueur approchée des madds de l'arrêt, dans l'ordre du passage : 2, 4 ou 6 temps. */
 export const stopMadds = (cs: Check[]) => cs.filter(c => c.kind === 'a' && c.ok !== null && c.ratio).map(c => (c.ratio! < 1.8 ? 2 : c.ratio! < 3.5 ? 4 : 6));
 /** Madd impossible à mesurer, faute d'assez de madds naturels dans la prise. */
 export const isUnmeasured = (c: Check) => 'stz'.includes(c.kind) && Number.isNaN(c.ratio);
 
-const VOWEL: Record<string, string> = { '\u064e': 'une fatha (a)', '\u064f': 'une damma (ou)', '\u0650': 'une kasra (i)' };
+const VOWEL: Record<string, string> = {
+  '\u064e': 'une fatha (a)', '\u064f': 'une damma (ou)', '\u0650': 'une kasra (i)', 'ا': 'un « â » long', 'ۥ': 'un « oû » long', 'ۦ': 'un « î » long',
+};
 const TARGET: Partial<Record<Kind, string>> = { s: '4 ou 5 temps', t: '4 ou 5 temps', z: '6 temps' };
 
 /** Temps approchés d'un madd jugé trop court : jamais un nombre qui serait déjà dans la cible. */
 export const shortBeats = (c: Pick<Check, 'kind' | 'ratio'>) => Math.min(c.kind === 'z' ? 5 : 3, Math.max(1, Math.round((c.ratio ?? 1) * 2)));
 
 /** Ce que le coach a entendu, puis ce qu'il faut faire. */
-export function remark(c: Pick<Check, 'kind' | 'fault' | 'letter' | 'ratio' | 'got'>): { heard: string; fix: string } {
+export function remark(c: Pick<Check, 'kind' | 'fault' | 'letter' | 'ratio' | 'got'> & { sure?: boolean }): { heard: string; fix: string } {
   if (TARGET[c.kind]) {
     return { heard: `Vous avez tenu environ ${shortBeats(c)} temps, au lieu de ${TARGET[c.kind]}.`, fix: 'Gardez la voyelle ouverte et comptez les temps avant de passer au son suivant.' };
   }
@@ -55,7 +61,10 @@ export function remark(c: Pick<Check, 'kind' | 'fault' | 'letter' | 'ratio' | 'g
     case 'e': return { heard: `${c.letter} semble trop léger.`, fix: "Remontez l'arrière de la langue et laissez le son emplir la bouche, sans arrondir les lèvres." };
     case 'f': return { heard: "Ce râ' semble trop lourd.", fix: "Gardez l'arrière de la langue bas : ce râ' reste fin." };
     case 'a': return { heard: "La voyelle avant l'arrêt semble avalée.", fix: 'Tenez-la au moins deux temps, puis arrêtez-vous nettement sur la dernière lettre.' };
-    case 'v': return { heard: `Je crois entendre ${VOWEL[c.got ?? '']} au lieu d'${VOWEL[c.letter]}.`, fix: 'Réécoutez la voyelle, puis comparez avec le cheikh.' };
-    default: return { heard: `Je crois entendre ${c.got} au lieu de ${c.letter}.`, fix: 'Réécoutez la lettre, puis comparez avec le cheikh.' };
+    case 'v': return { heard: `${c.sure ? "J'entends" : 'Je crois entendre'} ${VOWEL[c.got ?? '']} au lieu d'${VOWEL[c.letter]}.`, fix: 'Relisez la voyelle du mot, écoutez le cheikh, puis redites-le.' };
+    case 'w': return !c.got ? { heard: "Je n'ai pas entendu ce mot.", fix: 'Reprenez un peu avant, et dites tous les mots.' }
+      : !c.letter ? { heard: `Avant ce mot, j'entends « ${c.got} », qui n'est pas dans le verset.`, fix: 'Relisez ce passage, puis redites-le.' }
+      : { heard: `J'entends « ${c.got} » à la place de ce mot.`, fix: 'Relisez-le lettre par lettre, écoutez le cheikh, puis redites-le.' };
+    default: return { heard: `${c.sure ? "J'entends" : 'Je crois entendre'} ${c.got} au lieu de ${c.letter}.`, fix: 'Travaillez le point de sortie de la lettre avec le cheikh, puis redites le mot.' };
   }
 }
