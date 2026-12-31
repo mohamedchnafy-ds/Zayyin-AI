@@ -37,11 +37,22 @@ const TAIL = 8; // pixels sous la dernière ligne, pour ses voyelles basses
 const MAX_ZOOM = 3; // au plus, à deux doigts
 const SLOP = 8; // pixels avant qu'un appui devienne un geste
 
-/** ink : souligné à la plume, comme par un professeur. */
-type Look = (w: PageWord) => { ink?: boolean; dim?: boolean; lit?: boolean; out?: boolean; label?: string; style?: React.CSSProperties };
+/** ink : souligné à la plume, comme par un professeur. now : le mot qu'on récite ; said : déjà dit, dans ce verset. */
+export interface Seen { ink?: boolean; dim?: boolean; lit?: boolean; now?: boolean; said?: boolean; out?: boolean; label?: string; style?: React.CSSProperties }
+export type Look = (w: PageWord) => Seen;
 interface Fit { own: boolean; font: number; row: number; width: number; short: boolean[]; squeeze: number[] }
 const NEIGHBOUR: Look = () => ({});
 const nothing = () => undefined;
+
+/** Un mot du mushaf, avec ce qu'on en dit. glyph : son signe ; sans lui, il est écrit dans la police de l'app. */
+export const MushafWord: React.FC<{ w: PageWord; glyph?: string; seen: Seen; plain: boolean; onWord?: (w: PageWord) => void }> = ({ w, glyph, seen, plain, onWord = nothing }) => (
+  <span role="button" tabIndex={0} data-id={wordId(w.s, w.n, w.i)} aria-label={seen.label ?? (glyph ? w.word.parts.map(p => p.t).join('') : undefined)} style={seen.style} onClick={() => onWord(w)}
+    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onWord(w); } }}
+    className={`zy-word rounded-md ${seen.lit ? 'zy-lit' : ''} ${seen.now ? 'zy-now' : seen.said ? 'zy-said' : ''} ${seen.dim ? 'opacity-40' : ''} ${seen.ink ? 'zy-inked' : ''}`}>
+    {glyph ? <Ink palette={PALETTE[seen.style?.color ?? ''] ?? (plain ? 'ink' : 'tajwid')}>{glyph}</Ink>
+      : <><Arabic word={w.word} plain={plain} />{w.word.stop && <span className="text-muted">{w.word.stop}</span>}</>}
+  </span>
+);
 
 /** Une page du mushaf de Médine, ligne pour ligne, toujours entière. */
 const Face: React.FC<{ page: number; plain: boolean; look: Look; onWord: (w: PageWord) => void }> = ({ page, plain, look, onWord }) => {
@@ -75,17 +86,8 @@ const Face: React.FC<{ page: number; plain: boolean; look: Look; onWord: (w: Pag
 
   const number = (w: PageWord, { dim, out }: { dim?: boolean; out?: boolean } = {}) => w.end && <span className={`text-[0.62em] shrink-0 transition-opacity ${out ? 'text-muted' : 'text-gilt'} ${dim ? 'opacity-40' : ''}`}>﴿{arabicNumber(w.n)}﴾</span>;
   const drawn = (w: PageWord, glyph?: string) => {
-    const id = wordId(w.s, w.n, w.i), seen = look(w);
-    return (
-      <React.Fragment key={id}>
-        <span role="button" tabIndex={0} data-id={id} aria-label={seen.label ?? (glyph ? w.word.parts.map(p => p.t).join('') : undefined)} style={seen.style} onClick={() => onWord(w)}
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onWord(w); } }}
-          className={`zy-word rounded-md ${seen.lit ? 'zy-lit' : ''} ${seen.dim ? 'opacity-40' : ''} ${seen.ink ? 'zy-inked' : ''}`}>
-          {glyph ? <Ink palette={PALETTE[seen.style?.color ?? ''] ?? (plain ? 'ink' : 'tajwid')}>{glyph}</Ink>
-            : <><Arabic word={w.word} plain={plain} />{w.word.stop && <span className="text-muted">{w.word.stop}</span>}</>}
-        </span>{!glyph && number(w, seen)}
-      </React.Fragment>
-    );
+    const seen = look(w);
+    return <React.Fragment key={wordId(w.s, w.n, w.i)}><MushafWord w={w} glyph={glyph} seen={seen} plain={plain} onWord={onWord} />{!glyph && number(w, seen)}</React.Fragment>;
   };
 
   /** Un signe de la page : un mot qu'on touche, ou un ornement. */

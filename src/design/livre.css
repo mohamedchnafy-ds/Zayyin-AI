@@ -331,3 +331,40 @@ body { background: var(--zy-desk); }
 .bk-before { width: 100%; border-block: 1px solid var(--zy-hair); font-variant-numeric: tabular-nums; }
 .bk-before th { font-weight: 400; text-align: left; padding: 7px 0; }
 .bk-before :is(td, thead th) { text-align: right; font-weight: 700; }
+
+/* Le verset qu'on récite, en grand, sur la même feuille */
+.bk-lens { position: absolute; z-index: 5; inset: 5px 9px 9px 12px; overflow: hidden; overflow: clip; touch-action: none; background: var(--zy-page); border: 2px solid var(--bk-line); outline: 1px solid var(--bk-gold); outline-offset: 1.5px; box-shadow: inset 0 0 0 3px var(--zy-page), inset 0 0 0 4px var(--bk-gold); --bk-line: #1b3a86; --bk-gold: #b88a2b; }
+:root[data-paper="nuit"] .bk-lens { --bk-line: #c79a3c; --bk-gold: #7c6431; }
+.bk-lens > div { position: absolute; inset: 0 14px auto; text-align: center; line-height: 1.95; will-change: transform; }
+.bk-lens::before, .bk-lens::after { content: ""; position: absolute; z-index: 4; inset: 4px 4px auto; height: 26px; pointer-events: none; background: linear-gradient(var(--zy-page), transparent); }
+.bk-lens::after { inset: auto 4px 4px; transform: scaleY(-1); }
+.bk-lens p { margin: 0 0 0.22em; transition: opacity 0.45s; }
+.bk-lens p > span { display: inline-block; white-space: nowrap; }
+.zy-stage:has(.bk-lens) .bk-folio { visibility: hidden; }
+.bk-lens [data-place="past"] { opacity: 0.3; }
+.bk-lens [data-place="later"] { opacity: 0.5; }
+
+/* L'indicateur du mot en cours, au choix dans les réglages. Il passe derrière les lettres : leur couleur ne change pas. */
+.zy-stage, .bk-guide { --gd-said: #fbe39a; --gd-now: #ffc62e; --gd-edge: #8a5f08; --gd-band: #fbeab4; --gd-arrow: #1b3a86; }
+:root[data-paper="nuit"] :is(.zy-stage, .bk-guide) { --gd-said: #4d4220; --gd-now: #80651a; --gd-edge: #f0c75a; --gd-band: #38384a; --gd-arrow: #ffd35c; }
+.bk-guide { position: relative; z-index: 0; display: flex; justify-content: center; overflow: clip; margin-top: 4px; font-size: 30px; line-height: 1.9; }
+.zy-now::before, [data-guide="trainee"] .zy-said::before { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+
+[data-guide="trainee"] .zy-said::before { inset: 13% -0.5px; background: var(--gd-said); }
+[data-guide="trainee"] .zy-now::before { inset: 13% -0.5px 13% -0.06em; background: linear-gradient(90deg, var(--gd-now) 45%, var(--gd-said)); border-radius: 0.24em 0 0 0.24em; border-left: 3px solid var(--gd-edge); animation: gd-pour 0.38s var(--zy-out) backwards; }
+@keyframes gd-pour { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+
+[data-guide="bloc"] .zy-now::before { inset: 9% -0.07em; background: var(--gd-now); border: 2px solid var(--gd-edge); border-radius: 0.24em; animation: gd-pop 0.32s var(--zy-pop) backwards; }
+@keyframes gd-pop { from { opacity: 0; transform: scale(0.8); } }
+
+[data-guide="fleche"] .zy-now::before { inset: auto 0 -0.06em; height: 0.42em; background: var(--gd-arrow); clip-path: polygon(0 68%, calc(50% - 0.3em) 68%, 50% 0, calc(50% + 0.3em) 68%, 100% 68%, 100% 100%, 0 100%); animation: gd-rise 0.36s var(--zy-pop) backwards; }
+@keyframes gd-rise { from { opacity: 0; transform: translateY(0.35em); } }
+
+[data-guide="loupe"] .zy-now { z-index: 3; transform: scale(1.24); transition: transform 0.32s var(--zy-pop); }
+[data-guide="loupe"] .zy-now::before { inset: 10% -0.1em; background: var(--zy-glass); border: 2px solid var(--bk-gold, #b88a2b); border-radius: 0.24em; box-shadow: 0 6px 18px rgba(40, 24, 4, 0.38); }
+
+[data-guide="ligne"] .zy-now::before { inset: 6% -200vw; background: var(--gd-band); border-block: 2px solid var(--gd-now); }
+[data-guide="ligne"] .zy-now { background: linear-gradient(var(--gd-edge), var(--gd-edge)) 50% 92% / 100% 0.12em no-repeat; }
+[data-guide="ligne"] .bk-text { overflow-x: clip; }
+@media (min-width: 900px) and (min-height: 560px) { .bk-lens { inset: 9px 12px 12px; } .bk-lens > div { inset-inline: 7%; } }
+@media (prefers-reduced-motion: reduce) { .zy-now::before { animation: none !important; } }

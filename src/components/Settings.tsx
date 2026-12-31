@@ -10,6 +10,7 @@ import { ImportButton } from './Recorder';
 import { Segmented, Sheet } from '../design/components';
 import { COVERS, coverOf } from '../design/covers';
 import { BEATS, nearBeat } from './HoldMadd';
+import { Follow } from './Follow';
 import { Logo } from './ui';
 
 const Toggle: React.FC<{ label: string; note?: string; on: boolean; set: (on: boolean) => void }> = ({ label, note, on, set }) => (
@@ -114,6 +115,12 @@ export const Settings: React.FC<{
     <Sheet onClose={onClose} title="Réglages">
       <div className="space-y-7">
         {onPage && <Passage prefs={prefs} setPrefs={setPrefs} onPage={onPage} onClose={onClose} />}
+
+        <Group title="Suivre ma récitation">
+          <Toggle label="Agrandir le verset que je récite" note="Il reprend sa place sur la page quand vous terminez." on={prefs.lens} set={lens => setPrefs({ lens })} />
+          <Follow value={prefs.guide} onChange={guide => setPrefs({ guide })} />
+          {!(prefs.words && prefs.live) && <p className="px-[18px] py-3 text-[13px] text-muted">Pour suivre vos mots, activez aussi « Montrer mes erreurs pendant que je récite ».</p>}
+        </Group>
 
         <Group title="Cheikh à écouter">
           <div className="divide-y divide-line" role="radiogroup" aria-label="Cheikh à écouter">

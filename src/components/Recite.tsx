@@ -26,6 +26,7 @@ import { Sheikh } from './Recorder';
 import { colorIn, EarStatus, momentIn, nameIn, Redone, spelled, titleOf, useSpokenWord } from './ResultBoard';
 import { Settings } from './Settings';
 import { SurahPicker } from './SurahPicker';
+import { VerseLens } from './VerseLens';
 import { VoicePanel } from './VoicePanel';
 import { Burst, Count, VoiceGlow } from '../design/alive';
 import { SealButton, ToolButton } from '../design/components';
@@ -35,6 +36,7 @@ const missedStyle = (rule: string | null) => ({ color: rule ? 'var(--bad)' : 'va
 /** Sur la page corrigée : le mot est repris à l'encre rouge et souligné à la plume ; redit et réussi, il passe au vert. */
 const markStyle = (color: string, open: boolean) => ({ color, '--ink-line': color, background: open ? `color-mix(in srgb, ${color} 18%, transparent)` : undefined }) as React.CSSProperties;
 const NONE: WordCheck[] = [];
+const HESITATE = 1500; // millisecondes
 const TOUCHED: React.CSSProperties = { background: 'var(--zy-lit)' };
 
 /** Pendant la prise, à la place de l'en-tête : la dernière erreur entendue. La hauteur ne change jamais, pour que la page ne bouge pas. */
@@ -152,6 +154,15 @@ export const Recite: React.FC<{
   const missed = new Map<string, WordCheck>((heard?.faults ?? []).map(c => { const w = ear.words[c.word]; return [wordId(surah, w.n, w.i), c] as const; }));
   const now = heard && ear.words[heard.at], nowId = now ? wordId(surah, now.n, now.i) : null;
 
+  // Le verset récité s'agrandit dès qu'il est reconnu, et reprend sa place à la fin ; une hésitation de l'écoute ne le referme pas.
+  const [aim, setAim] = useState<{ n: number; i: number } | null>(null);
+  useEffect(() => {
+    if (recording && now) { setAim({ n: now.n, i: now.i }); return; }
+    if (!recording) { setAim(null); return; }
+    const t = setTimeout(() => setAim(null), HESITATE);
+    return () => clearTimeout(t);
+  }, [recording, now?.n, now?.i, key]);
+
   // La page suit le verset récité, ou celui du cheikh écouté, quand le passage en couvre plusieurs.
   const [sheikhAt, setSheikhAt] = useState<number | null>(null), [reached, setReached] = useState<number | null>(null);
   useEffect(() => { setReached(null); }, [recording, key]);
@@ -219,7 +230,8 @@ export const Recite: React.FC<{
     return {
       dim: !!focus && !(inPassage(w) && w.word.rules.includes(focus)),
       out: !inPassage(w), // seul le numéro du verset le dit : toute la page reste lisible
-      ink: !!wrong, lit: nowId === id || (!recording && sheikhAt === w.n && w.s === surah),
+      ink: !!wrong, now: recording && nowId === id, said: recording && !!now && w.s === surah && w.n === now.n && w.i < now.i,
+      lit: !recording && sheikhAt === w.n && w.s === surah,
       style: wrong ? missedStyle(ear.ruleOf(wrong)) : openId === id ? TOUCHED : undefined,
     };
   };
@@ -284,8 +296,9 @@ export const Recite: React.FC<{
     <div className={`zy-read zy-desk ${zoomed || over ? 'zy-under' : ''}`}>
       {recording ? <header className="zy-band"><div><div className="zy-live"><LiveNote ear={direct ? ear : null} surah={surah} /></div></div></header> : header}
       {prefs.count && <HoldCount ear={counter} on={recording} beat={prefs.beat} held={heard?.held ?? NONE} nameOf={c => { const r = ear.ruleOf(c); return r ? RULES[r].n : doubtName(c); }} />}
-      <main ref={stage} className="zy-stage" onClick={e => { if (over && !(e.target as Element).closest('[data-id], button')) shut(); }}>
+      <main ref={stage} className="zy-stage" data-guide={prefs.guide} onClick={e => { if (over && !(e.target as Element).closest('[data-id], button')) shut(); }}>
         <MushafPage page={page} room={openId ? 0.35 : undefined} plain={!prefs.colors || !!marks.size} setZoomed={setZoomed} onWord={onWord} look={look} follow={follow} onTurn={busy ? null : turn} />
+        <VerseLens surah={surah} verses={verses} aim={prefs.lens && recording ? aim : null} plain={!prefs.colors} look={look} />
         {!recording && <>
           <button className="zy-turn zy-turn-next" aria-label="Page suivante" disabled={busy || page > PAGE_COUNT - leaf} onClick={() => void turn(leaf)}><ChevronLeft className="w-6 h-6" /></button>
           <button className="zy-turn zy-turn-prev" aria-label="Page précédente" disabled={busy || page <= leaf} onClick={() => void turn(-leaf)}><ChevronRight className="w-6 h-6" /></button>
