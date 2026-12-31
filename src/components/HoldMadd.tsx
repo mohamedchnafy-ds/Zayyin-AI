@@ -11,7 +11,9 @@ import { Segmented } from '../design/components';
 export const HOLD: Record<string, number[]> = { madd_muttasil: [4, 5], madd_munfasil: [4, 5], madd_6: [6] };
 export const heldRule = (rules: string[]) => rules.find(r => HOLD[r]);
 const LENGTH = 7, QUIET = 0.7, LONGEST = 14; // temps écrits sur le trait ; secondes de silence, puis de prise, qui terminent
-const BEATS = [{ id: '0.45', label: 'Lent' }, { id: '0.36', label: 'Moyen' }, { id: '0.28', label: 'Rapide' }];
+export const BEATS = [{ id: '0.45', label: 'Lent' }, { id: '0.36', label: 'Moyen' }, { id: '0.28', label: 'Rapide' }];
+
+export const nearBeat = (beat: number) => BEATS.reduce((a, b) => (Math.abs(+b.id - beat) < Math.abs(+a.id - beat) ? b : a)).id;
 
 /** Tenir un madd : le trait d'or s'allonge tant que la voix tient. Le son reste sur l'appareil. */
 export const HoldMadd: React.FC<{ rule: string; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void }> = ({ rule, prefs, setPrefs }) => {
@@ -47,7 +49,7 @@ export const HoldMadd: React.FC<{ rule: string; prefs: Prefs; setPrefs: (p: Part
       <p className="bk-say" role="status">{take.error ?? (recording ? 'Je vous écoute.' : dur === null ? "Dites le mot et tenez jusqu'aux repères rouges."
         : dur < 0.25 ? "Je n'ai pas entendu de son tenu. Rapprochez-vous du micro et recommencez." : <><b>Environ {Math.max(1, Math.round(n))} temps</b> ({fr(dur)} s). {verdict}</>)}</p>
       <button className="btn btn-primary" onClick={recording ? () => stop.current() : start}>{recording ? <Square className="w-4 h-4 fill-current" /> : <Mic className="w-5 h-5" />}{recording ? 'Terminer' : dur === null ? 'Tenir ce madd' : 'Recommencer'}</button>
-      <Segmented label="Mon rythme" options={BEATS} value={BEATS.reduce((a, b) => (Math.abs(+b.id - beat) < Math.abs(+a.id - beat) ? b : a)).id} onChange={b => setPrefs({ beat: +b })} />
+      <Segmented label="Mon rythme" options={BEATS} value={nearBeat(beat)} onChange={b => setPrefs({ beat: +b })} />
       <label className="flex items-center justify-between gap-4 min-h-[44px] cursor-pointer">Voir le trait pendant que je tiens
         <input type="checkbox" role="switch" className="switch" checked={prefs.line} onChange={e => setPrefs({ line: e.target.checked })} /></label>
     </section>

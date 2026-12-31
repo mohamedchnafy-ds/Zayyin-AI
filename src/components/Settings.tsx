@@ -6,7 +6,8 @@ import { furthest, info, loadPage, PAGE_COUNT, toPageEnd, verses } from '../coac
 import type { Take } from '../coach/useTake';
 import { LIGHT_MB, PRECISE_MB, type Prefs } from '../services/prefs';
 import { ImportButton } from './Recorder';
-import { Sheet } from '../design/components';
+import { Segmented, Sheet } from '../design/components';
+import { BEATS, nearBeat } from './HoldMadd';
 import { Logo } from './ui';
 
 const Toggle: React.FC<{ label: string; note?: string; on: boolean; set: (on: boolean) => void }> = ({ label, note, on, set }) => (
@@ -85,6 +86,8 @@ export const Settings: React.FC<{
         <Group title="Pendant la récitation">
           <Toggle label="Montrer mes erreurs pendant que je récite" note={firstUse ? `Premier usage : ${prefs.precise ? PRECISE_MB : LIGHT_MB} Mo à télécharger, mieux vaut être en Wi-Fi.` : undefined}
             on={prefs.words && prefs.live} set={on => setPrefs(on ? { words: true, live: true } : { live: false })} />
+          <Toggle label="Compter les temps pendant que je récite" note="Au-dessus de la page, un trait d'or s'allonge tant que vous tenez un son : madd, ghunna, ikhfâ'." on={prefs.count} set={count => setPrefs({ count })} />
+          {prefs.count && <div className="px-[18px] py-3 space-y-2"><p>Mon rythme, pour compter un temps</p><Segmented label="Mon rythme" options={BEATS} value={nearBeat(prefs.beat)} onChange={b => setPrefs({ beat: +b })} /></div>}
           <Toggle label="Écoute plus précise (essai)" note={`Trouve plus d'erreurs, mais répond moins vite. ${PRECISE_MB} Mo à télécharger une fois, dès que vous l'activez, de préférence en Wi-Fi.`}
             on={prefs.precise} set={precise => setPrefs({ precise })} />
           <div className="px-[18px] py-3.5 space-y-2 leading-snug">

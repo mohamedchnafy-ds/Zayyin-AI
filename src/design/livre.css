@@ -235,3 +235,15 @@ body { background: var(--zy-desk); }
 .bk-board .sticky .btn { font-family: "Alegreya Sans", sans-serif; box-shadow: none; background: var(--zy-chip); color: var(--zy-text); }
 .bk-board .sticky .btn:first-child { background: var(--zy-wax); color: var(--zy-on-wax); }
 .bk-board .surface.p-5 { padding-inline: 0; }
+
+/* Le compteur de temps, dans la marge au-dessus de la page. Sa place est toujours gardée : la page ne bouge jamais. */
+.bk-count { flex-shrink: 0; position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; width: 100%; max-width: 768px; height: 24px; margin: -2px auto 3px; padding: 0 14px; color: var(--zy-text); opacity: 0; transition: opacity 0.3s; }
+.bk-count.bk-on { opacity: 1; }
+.bk-count > p { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 15.5px/24px var(--zy-font); color: var(--zy-text-2); }
+.bk-count > p b { color: var(--zy-gold); }
+.bk-count > div { position: relative; flex: 1; min-width: 120px; height: 14px; }
+.bk-count > div::before { content: ""; position: absolute; inset: 6px 0 auto; height: 1.5px; background: var(--zy-border); }
+.bk-count > div > span { position: absolute; top: 3px; width: 1.5px; height: 8px; margin-right: -1px; background: var(--zy-text-3); opacity: 0.6; }
+.bk-count > div > i { position: absolute; inset: 5px 0 auto; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #f7dd98, #d6a53a); transform-origin: 100% 50%; transform: scaleX(0); transition: transform 0.1s linear, opacity 0.35s; }
+.bk-count > output { width: 1.1em; text-align: center; font: 700 22px/24px var(--zy-font); font-variant-numeric: lining-nums; color: var(--zy-gold); transition: opacity 0.35s; }
+.bk-count [data-off] { opacity: 0; }

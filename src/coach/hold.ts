@@ -7,6 +7,8 @@ import { SR } from './dsp';
 
 const HOP = 160, N = 512, EDGES = [100, 300, 500, 750, 1000, 1400, 1900, 2500, 3300], LMIN = 13, LMAX = 125, W = 256;
 const CHANGE = 5.5, MISS = 4, CLEAR = 0.72, SHORTEST = 18; // réglés sur 52 madds de quatre récitateurs
+/** Plus strict sur le timbre : le meilleur accord sur 52 madds longs et 160 ghunnas, qui se détachent mal de la voyelle d'avant. */
+export const ALL_HOLDS = 4.5;
 const WIN = Float32Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
 const COS = Float32Array.from({ length: N / 2 }, (_, i) => Math.cos((2 * Math.PI * i) / N)), SIN = Float32Array.from({ length: N / 2 }, (_, i) => -Math.sin((2 * Math.PI * i) / N));
 
@@ -43,12 +45,17 @@ export class HoldEar {
   now = 0;
   /** Le plus long son tenu depuis le début. */
   longest = 0;
+  /** Les derniers sons tenus, terminés : début et durée, en secondes depuis le début. */
+  past: { a: number; s: number }[] = [];
   /** Force du son, en décibels. */
   db = -99;
   private sound = new Float32Array(0); private from = 0; private t = 0;
   private frames: { db: number; bands: number[]; clear: number }[] = [];
   private floor = NaN; private top = NaN; private start = -1; private last = 0; private miss = 0;
   private re = new Float32Array(N); private im = new Float32Array(N); private y = new Float32Array(W + LMAX + 2);
+
+  /** change : l'écart de timbre, en décibels, au-delà duquel ce n'est plus le même son. */
+  constructor(private change = CHANGE) {}
 
   /** Le son à 16 kHz, par morceaux. */
   push(x: Float32Array) {
@@ -80,8 +87,12 @@ export class HoldEar {
     const f = F[i], was = F[Math.max(0, i - 4)].bands, will = F[this.t].bands;
     const mean = will.reduce((s, x, k) => s + x - was[k], 0) / 8, change = will.reduce((s, x, k) => s + Math.min(12, Math.abs(x - was[k] - mean)), 0) / 8;
     const on = f.db > gate;
-    if (on && f.clear > CLEAR && change < CHANGE) { if (this.start < 0) this.start = i; this.miss = 0; this.last = i; }
-    else if (this.start >= 0 && (++this.miss > MISS || !on)) this.start = -1;
+    if (on && f.clear > CLEAR && change < this.change) { if (this.start < 0) this.start = i; this.miss = 0; this.last = i; }
+    else if (this.start >= 0 && (++this.miss > MISS || !on)) {
+      const s = (this.last + 1 - this.start) / 100;
+      if (s >= SHORTEST / 100) this.past = [...this.past.slice(-30), { a: this.start / 100, s }];
+      this.start = -1;
+    }
     this.now = this.start < 0 ? 0 : (this.last + 1 - this.start) / 100;
     if (this.last + 1 - this.start >= SHORTEST) this.longest = Math.max(this.longest, this.now);
   }

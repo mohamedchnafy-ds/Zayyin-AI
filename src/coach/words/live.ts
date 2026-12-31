@@ -8,7 +8,7 @@ import { isFault } from './remarks';
 
 /** at : le mot en cours, ou -1 ; faults : les erreurs affirmées jusqu'ici.
     lost : ce n'est pas le passage choisi, et on ne sait pas encore où c'est. place : retrouvé ailleurs, les rangs des mots sont ceux de ce passage. */
-export interface LiveReading { at: number; heardWords: number[]; faults: Check[]; lost?: boolean; place?: Place; /** Les derniers sons entendus, tels quels, coupés là où les mots commencent. */ spoken?: Spoken[] }
+export interface LiveReading { at: number; heardWords: number[]; faults: Check[]; /** Les derniers sons à tenir, reconnus et déjà dépassés. */ held?: Check[]; lost?: boolean; place?: Place; /** Les derniers sons entendus, tels quels, coupés là où les mots commencent. */ spoken?: Spoken[] }
 /** word : le mot de la page auquel ces sons répondent, ou -1. */
 export interface Spoken { word: number; text: string }
 export const NOTHING: LiveReading = { at: -1, heardWords: [], faults: [] };
@@ -116,6 +116,7 @@ export class LiveEar {
     // Les règles qui se jouent avec le mot suivant ne sont montrées que si deux écoutes de suite les trouvent manquées.
     const key = (c: Check) => `${c.kind}${c.word}`, faults = wrong.filter(c => 'stzq'.includes(c.kind) || this.before.has(key(c)));
     this.before = new Set(wrong.map(key));
-    return { at: now.word, heardWords: r.heardWords, faults, spoken: spoken(heard, r.said) };
+    const held = r.checks.filter(c => 'stzagdkb'.includes(c.kind) && (c.ok !== null || Number.isNaN(c.ratio)) && (paused || (c.word !== now.word && c.t < now.a))).sort((x, y) => x.t - y.t).slice(-3);
+    return { at: now.word, held, heardWords: r.heardWords, faults, spoken: spoken(heard, r.said) };
   }
 }

@@ -7,7 +7,8 @@ import { fr, passageFeedback, soundWarning } from '../coach/feedback';
 import { Take, useTake } from '../coach/useTake';
 import type { Check as WordCheck } from '../coach/words/align';
 import type { Place } from '../coach/words/find';
-import { remark } from '../coach/words/remarks';
+import { ALL_HOLDS, HoldEar } from '../coach/hold';
+import { doubtName, remark } from '../coach/words/remarks';
 import { Ear as EarState, useReading } from '../coach/words/useReading';
 import type { WarmState } from '../coach/words/useWords';
 import { changeSince } from '../coach/history';
@@ -17,6 +18,7 @@ import { SinceLast } from './CoachHistory';
 import { SelfCheck, Stats } from './CoachParts';
 import { Correction, Glass, inOrder, Opened, WordInfo } from './Correction';
 import { Hearing } from './Hearing';
+import { HoldCount } from './HoldCount';
 import { Arabic, MushafPage, SurahTitle, useSpread, wordId, Written } from './MushafPage';
 import { Recorder, Sheikh } from './Recorder';
 import { colorIn, EarStatus, nameIn, ReadingNotes, Redone, ResultBoard, spelled, titleOf, useSpokenWord } from './ResultBoard';
@@ -29,6 +31,7 @@ const missedStyle = (rule: string | null) => ({ color: rule ? 'var(--bad)' : 'va
 
 /** Sur la page corrigée : le mot est repris à l'encre rouge et souligné à la plume ; redit et réussi, il passe au vert. */
 const markStyle = (color: string, open: boolean) => ({ color, '--ink-line': color, background: open ? `color-mix(in srgb, ${color} 18%, transparent)` : undefined }) as React.CSSProperties;
+const NONE: WordCheck[] = [];
 const TOUCHED: React.CSSProperties = { background: 'var(--zy-lit)' };
 
 /** Pendant la prise, à la place de l'en-tête : la dernière erreur entendue. La hauteur ne change jamais, pour que la page ne bouge pas. */
@@ -109,11 +112,18 @@ export const Recite: React.FC<{
     verses.forEach(v => v.words.forEach(w => w.rules.forEach(r => m.set(r, (m.get(r) ?? new Set()).add(v.n)))));
     return PRIORITY.filter(r => m.has(r) && RULES[r].fam !== 'mut').map(r => ({ id: r, verses: [...m.get(r)!] }));
   }, [verses]);
-  const direct = prefs.words && prefs.live;
+  const direct = prefs.words && prefs.live, counter = useRef<HoldEar>(null);
   const ear = useReading({
     take, surahNumber: surah, verses, auto: prefs.words, direct, precise: prefs.precise, onPlace,
     onHeard: (w, [a, b]) => { if (latest.current) update({ ...latest.current, passage: `${surah}:${a}-${b}`, words: w }); },
   });
+
+  // Le compteur entend le même son que l'écoute, et avant elle : elle emporte le morceau.
+  const listen = take.listener.current;
+  if (prefs.count) take.listener.current = () => {
+    const tell = listen?.(), e = counter.current = new HoldEar(ALL_HOLDS);
+    return x => { e.push(x); tell?.(x); };
+  };
 
   useEffect(() => { onBusy(busy); return () => onBusy(false); }, [busy]);
   // Après les autres effets : l'écoute en direct doit déjà être branchée sur la prise.
@@ -250,6 +260,7 @@ export const Recite: React.FC<{
   if (!board || !result) return (
     <div className={`zy-read zy-desk ${zoomed || openId ? 'zy-under' : ''}`}>
       {recording ? <header className="zy-band"><div><div className="zy-live"><LiveNote ear={direct ? ear : null} surah={surah} /></div></div></header> : header}
+      {prefs.count && <HoldCount ear={counter} on={recording} beat={prefs.beat} held={heard?.held ?? NONE} nameOf={c => { const r = ear.ruleOf(c); return r ? RULES[r].n : doubtName(c); }} />}
       <main ref={stage} className="zy-stage" onClick={e => { if (openId && !(e.target as Element).closest('[data-id], button')) { take.audio.current?.pause(); openWord(null); setPicked(null); } }}>
         <MushafPage page={page} room={openId ? 0.35 : undefined} plain={!prefs.colors || !!marks.size} zoomed={zoomed} setZoomed={setZoomed} onWord={onWord} look={look} follow={follow} onTurn={busy ? null : turn} />
         {!recording && <>
