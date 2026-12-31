@@ -118,23 +118,6 @@
   --zy-wax: #a51d2a;
   --zy-on-wax: #fdeee2;
 
-  /* Typographie : Alegreya Sans, dessinée pour les livres ; ses lettres sont petites, d'où des corps un peu plus grands.
-     En rem : le texte suit la taille choisie dans le navigateur. graisse taille/interligne police */
-  --zy-font: "Alegreya Sans", -apple-system, system-ui, sans-serif;
-  --zy-t-screen: 700 2.4rem/1.12 var(--zy-font);
-  --zy-t-hero: 700 2.1rem/1.13 var(--zy-font);
-  --zy-t-card: 700 1.5rem/1.22 var(--zy-font);
-  --zy-t-row: 700 1.2rem/1.3 var(--zy-font);
-  --zy-t-body: 400 1.125rem/1.42 var(--zy-font);
-  --zy-t-lead: 400 1.2rem/1.41 var(--zy-font);
-  --zy-t-label: 700 0.95rem/1.35 var(--zy-font);
-  --zy-t-key: 700 1.8rem/1.1 var(--zy-font);
-  --zy-t-button: 700 1.2rem/1 var(--zy-font);
-  --zy-t-small: 500 0.96rem/1.38 var(--zy-font);
-  /* L'interlettrage dépend de la taille : serré en grand, neutre en petit */
-  --zy-tight: -0.01em;
-  --zy-snug: -0.004em;
-
   /* Formes et espaces */
   --zy-gutter: 16px;
   --zy-gap: 14px;
@@ -149,6 +132,27 @@
   --zy-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   --zy-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
   --zy-out: cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+/* Les commandes sont en Alegreya Sans ; ce qui est écrit dans le livre, en Alegreya. */
+:root { --zy-font: "Alegreya Sans", -apple-system, system-ui, sans-serif; }
+.bk-prose, .zy-sheet { --zy-font: "Alegreya", "Iowan Old Style", Georgia, serif; }
+:root, .bk-prose, .zy-sheet {
+  /* Typographie : Alegreya Sans, dessinée pour les livres ; ses lettres sont petites, d'où des corps un peu plus grands.
+     En rem : le texte suit la taille choisie dans le navigateur. graisse taille/interligne police */
+  --zy-t-screen: 700 2.4rem/1.12 var(--zy-font);
+  --zy-t-hero: 700 2.1rem/1.13 var(--zy-font);
+  --zy-t-card: 700 1.5rem/1.22 var(--zy-font);
+  --zy-t-row: 700 1.2rem/1.3 var(--zy-font);
+  --zy-t-body: 400 1.125rem/1.42 var(--zy-font);
+  --zy-t-lead: 400 1.2rem/1.41 var(--zy-font);
+  --zy-t-label: 700 0.95rem/1.35 var(--zy-font);
+  --zy-t-key: 700 1.8rem/1.1 var(--zy-font);
+  --zy-t-button: 700 1.2rem/1 var(--zy-font);
+  --zy-t-small: 500 0.96rem/1.38 var(--zy-font);
+  /* L'interlettrage dépend de la taille : serré en grand, neutre en petit */
+  --zy-tight: -0.01em;
+  --zy-snug: -0.004em;
 }
 
 /* Contraste renforcé : une encre plus noire, des traits francs */

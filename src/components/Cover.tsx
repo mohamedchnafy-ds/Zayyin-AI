@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { still } from '../design/motion';
 
 const OPEN = 850; // millisecondes : la couverture tourne, puis s'efface
@@ -8,10 +8,21 @@ const star = (n: number, R: number, r: number, cx: number, cy: number) => Array.
 }).join(' ');
 const GOLD = '#d9ae4a', RED = '#a51d2a', X = 170, Y = 250;
 
-/** La couverture, au lancement : lapis, or et rouge, comme une reliure ancienne. Elle s'ouvre seule, ou dès qu'on la touche. */
-export const Cover: React.FC = () => {
-  const [state, setState] = useState<'shut' | 'opening' | 'gone'>('shut');
-  useEffect(() => { if (state === 'gone') return; const t = setTimeout(() => setState(state === 'shut' ? 'opening' : 'gone'), state === 'shut' ? (still() ? 300 : 900) : still() ? 250 : OPEN); return () => clearTimeout(t); }, [state]);
+/**
+ * La couverture : lapis, or et rouge, comme une reliure ancienne. Au lancement elle s'ouvre seule, ou dès qu'on la touche.
+ * shut : on a refermé le livre ; il reste alors fermé jusqu'à ce qu'on le touche.
+ */
+export const Cover: React.FC<{ shut: boolean; onOpened: () => void }> = ({ shut, onOpened }) => {
+  const [state, setState] = useState<'shut' | 'opening' | 'gone' | 'closing'>('shut');
+  useEffect(() => {
+    if (state === 'gone' || (state === 'shut' && shut)) return;
+    const wait = state === 'closing' ? 30 : state === 'shut' ? (still() ? 300 : 900) : still() ? 250 : OPEN;
+    const t = setTimeout(() => { if (state === 'opening') { setState('gone'); onOpened(); } else setState(state === 'closing' ? 'shut' : 'opening'); }, wait);
+    return () => clearTimeout(t);
+  }, [state, shut]);
+  // Refermer : la couverture part ouverte, puis se rabat.
+  useLayoutEffect(() => { if (shut) setState('closing'); }, [shut]);
+  const open = () => { if (state === 'shut') setState('opening'); };
   const art = useMemo(() => (
     <>
       <svg viewBox="0 0 340 500" preserveAspectRatio="none" fill="none" stroke={GOLD}>
@@ -33,8 +44,9 @@ export const Cover: React.FC = () => {
   ), []);
   if (state === 'gone') return null;
   return (
-    <div className={`bk-cover ${state === 'opening' ? 'bk-opening' : ''}`} aria-hidden="true" onClick={() => setState('opening')}>
+    <div className={`bk-cover ${state === 'opening' ? 'bk-opening' : state === 'closing' ? 'bk-opening bk-closing' : ''}`} aria-hidden={!shut} onClick={open}>
       <div className="bk-vol"><span className="bk-in" /><span className="bk-ribbon" /><div className="bk-front">{art}</div></div>
+      {shut && <button autoFocus className="bk-open">Touchez le livre pour l’ouvrir</button>}
     </div>
   );
 };

@@ -131,7 +131,7 @@ const TURN = 0.55; // secondes : la réponse du ressort d'une feuille, plus lour
 const unitOf = (page: number, wide: boolean) => (wide ? (page - 1) >> 1 : page - 1), lastUnit = (wide: boolean) => unitOf(PAGE_COUNT, wide);
 
 /** Pose les feuilles. t : de 0 à 1 vers la page suivante, de 0 à -1 vers la précédente. */
-function leaf(strip: HTMLElement, t: number, w: number, wide: boolean) {
+export function leaf(strip: HTMLElement, t: number, w: number, wide: boolean) {
   const under = strip.querySelector<HTMLElement>('.bk-under')!, flap = strip.querySelector<HTMLElement>('.bk-flap')!;
   const next = t >= 0, k = Math.abs(t);
   for (const el of strip.querySelectorAll<HTMLElement>('.zy-face')) {

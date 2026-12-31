@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { AudioLines, ChevronLeft, ChevronRight, House, Palette, Pause, Play, Settings as Gear, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { AudioLines, ChevronLeft, ChevronRight, TableOfContents, Palette, Pause, Play, Settings as Gear, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { DRILLS, FAMILY_COLOR, PRIORITY, RULES } from '../coach/rules';
 import { hizbOf, info, juzOf, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
 import { fr, passageFeedback, soundWarning } from '../coach/feedback';
@@ -102,8 +102,7 @@ export const Recite: React.FC<{
   const [looked, setLooked] = useState<number | null>(null);
   useEffect(() => { setOpened(null); setTouched(false); setBoard(false); setRedone(new Map()); setTold(false); setLooked(null); }, [result, key]);
   const onRedone = (c: WordCheck, v: 'ok' | 'miss' | 'unclear') => setRedone(m => new Map(m).set(c, v));
-  useEffect(() => { window.scrollTo({ top: 0 }); }, [board]);
-
+  
   const verses = useMemo(() => all.filter(v => v[0] >= from && v[0] <= to).map(v => ({ n: v[0], words: toWords(v) })), [all, from, to]);
   const rules = useMemo(() => {
     const m = new Map<string, Set<number>>();
@@ -230,9 +229,9 @@ export const Recite: React.FC<{
   const follow = openId ?? spokenId ?? nowId ?? (!recording && sheikhAt ? wordId(surah, sheikhAt, 0) : null);
   const firstUse = !takes.some(t => t.words), size = prefs.precise ? PRECISE_MB : LIGHT_MB, warmNote = useWarmNote(ear.warm, size);
   const header = (
-    <header className={`zy-band ${board ? 'sticky top-0 z-[19]' : ''}`}>
+    <header className={`zy-band `}>
       <div>
-        <button className="btn btn-ghost btn-icon shrink-0 zy-phone" aria-label="Accueil" disabled={busy} onClick={onHome}><House className="w-[22px] h-[22px]" strokeWidth={1.7} /></button>
+        <button className="btn btn-ghost btn-icon shrink-0 zy-phone" aria-label="Sommaire" disabled={busy} onClick={onHome}><TableOfContents className="w-[22px] h-[22px]" strokeWidth={1.7} /></button>
         <h1><SurahPicker value={away ? mainPart(page).s : surah} disabled={busy} onPick={n => setPrefs(toPageEnd(n, 1))} place={(!result && warmNote) || (marks.size && !touched && !away && 'Touchez un mot coloré') || `Page ${page} · Juz ${juzOf(page)} · Hizb ${hizbOf(page)}`} /></h1>
         <button className="btn btn-secondary btn-icon shrink-0" aria-label="Réglages" disabled={busy} onClick={() => setSettings(true)}><Gear className="w-[21px] h-[21px]" strokeWidth={1.7} /></button>
       </div>
@@ -320,9 +319,9 @@ export const Recite: React.FC<{
   const previous = current && [...takes].reverse().find(x => x.t < current.t && x.passage === current.passage);
   const feedback = passageFeedback(result), warning = soundWarning(result);
   return (
-    <>
+    <div className="zy-read zy-desk bk-board">
       {header}
-      <main className="max-w-3xl mx-auto px-4 pt-1 pb-8 space-y-6 animate-enter">
+      <main className="zy-stage"><div className="zy-viewer bk-written"><div className="zy-face zy-paper"><div className="bk-frame"><div className="bk-text bk-prose"><div className="space-y-6">
         <ResultBoard take={take} result={result} ear={ear} surahNumber={surah} change={change} auto={prefs.words} beginner={prefs.beginner} redone={redone} onRedone={onRedone}
           onEnable={() => setPrefs({ words: true })} openDrill={openDrill} save={save} />
         <Recorder take={take} dock quiet={ear.faults.length > 0 || ear.doubts.length > 0} startLabel="Réciter">
@@ -362,8 +361,8 @@ export const Recite: React.FC<{
             </section>
           </div>
         )}
-      </main>
+      </div></div></div></div></div></main>
       {dialogs}
-    </>
+    </div>
   );
 };

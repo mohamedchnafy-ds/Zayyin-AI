@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { BookOpen, Dumbbell, Ear, House, Minus, Plus, Timer, TrendingUp } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import { DRILLS, Drill, PRIORITY, RULES } from '../coach/rules';
 import { loadPage, pageOf, pageParts, toPageEnd } from '../coach/text';
 import { drillFeedback, Feedback, fr, soundWarning } from '../coach/feedback';
@@ -9,34 +9,33 @@ import { ReciterContext } from '../coach/reciters';
 import { loadPrefs, Prefs, storePrefs } from '../services/prefs';
 import { saveTake } from '../services/storage';
 import { CoachTake } from '../types/tajweed';
-import { History } from './CoachHistory';
+import { Book, BookPage } from './Book';
+import { History, SurahPage } from './CoachHistory';
 import { RuleCard, SelfCheck, Stats } from './CoachParts';
-import { Fragment } from './MushafPage';
+import { DrillEntry, Stroke } from './DrillEntry';
+import { Fragment, useSpread } from './MushafPage';
 import { Recite } from './Recite';
 import { Recorder, Sheikh } from './Recorder';
-import { Home } from './Home';
+import { Contents, Today } from './Home';
 import { Settings } from './Settings';
 import { SurahSheet, WithText } from './SurahPicker';
-import { Count, Spark, Weeks } from '../design/alive';
-import { VOICE_ICON } from './drillIcons';
-import { Label, List, ScreenTitle, Segmented, Shortcut, Tab, TabBar } from '../design/components';
+import { Count, Spark } from '../design/alive';
+import { Chapter, Fleuron, Ribbon, Ribbons, Toc } from '../design/components';
 
-type Tabs = 'home' | 'quran' | 'drills' | 'book';
-const TABS: Tab<Tabs>[] = [
-  { id: 'home', label: 'Accueil', icon: House }, { id: 'quran', label: 'Mushaf', icon: BookOpen },
-  { id: 'drills', label: 'Exercices', icon: Dumbbell }, { id: 'book', label: 'Suivi', icon: TrendingUp },
-];
+type Parts = 'home' | 'quran' | 'drills' | 'book';
+const RIBBONS: Ribbon<Parts>[] = [{ id: 'home', label: 'Sommaire' }, { id: 'quran', label: 'Mushaf' }, { id: 'drills', label: 'Exercices' }, { id: 'book', label: 'Carnet' }];
+const FIRST: Record<Exclude<Parts, 'quran'>, string> = { home: 'sommaire', drills: 'voix', book: 'carnet' };
+const partOf = (at: string): Parts => (at === 'quran' ? 'quran' : at === 'sommaire' || at === 'jour' ? 'home' : at === 'carnet' || at === 'progres' || at.startsWith('sourate') ? 'book' : 'drills');
+const LEFT = 700; // millisecondes : une page ouverte exprès quitte le livre une fois la feuille tournée
 
-export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[]) => void; onBackup: () => void }> = ({ takes, setTakes, onBackup }) => {
-  // L'app s'ouvre sur la page du Coran, choix de Mohamed ; l'accueil est un onglet.
-  const [view, setView] = useState<Tabs>('quran'), [busy, setBusy] = useState(false);
-  const [drill, setDrill] = useState<Drill | null>(null);
+export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[]) => void; onBackup: () => void; onShut: () => void }> = ({ takes, setTakes, onBackup, onShut }) => {
+  // L'app s'ouvre sur la page du Coran, choix de Mohamed ; at : la page ouverte, « quran » pour le mushaf.
+  const [at, setAt] = useState('quran'), [busy, setBusy] = useState(false), wide = useSpread();
+  const [drill, setDrill] = useState<Drill | null>(null), [opened, setOpened] = useState<number | null>(null);
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
-  const [opened, setOpened] = useState<number | null>(null), [part, setPart] = useState<'history' | 'progress'>('history');
   const [sheet, setSheet] = useState<'surahs' | 'settings' | null>(null);
+  const [sweep, setSweep] = useState(0);
   const begin = useRef(false);
-  /** Un écran ouvert vient de la droite ; en revenir ramène la liste par la gauche. */
-  const [back, setBack] = useState(false), slide = (deep: boolean) => (deep ? 'zy-push' : back ? 'zy-pop' : '');
 
   const setPrefs = (p: Partial<Prefs>) => setPrefsState(old => {
     const next = { ...old, ...p };
@@ -44,45 +43,47 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
     return next;
   });
   const save = (t: CoachTake) => setTakes(saveTake(t));
-  const go = (v: Tabs) => { setBack(false); setView(v); setDrill(null); setOpened(null); window.scrollTo({ top: 0 }); };
-  const openDrill = (id: string) => { go('drills'); setDrill(DRILLS.find(d => d.id === id) ?? null); };
+  /** Entre le mushaf et le reste du livre, une feuille passe. */
+  const go = (id: string) => { if ((id === 'quran') !== (at === 'quran')) setSweep(n => n + 1); setAt(id); };
+  const openDrill = (id: string) => { const d = DRILLS.find(x => x.id === id); if (d) { setDrill(d); go(`exercice-${id}`); } };
+  const openSurah = (n: number) => { setOpened(n); go(`sourate-${n}`); };
   const open = (surah: number, from: number, to: number) => { setPrefs({ surah, from, to }); go('quran'); };
+
+  // La page d'un exercice ou d'une sourate s'ajoute après sa liste, et s'en va quand on l'a quittée : le micro se ferme avec elle.
+  const drillId = drill && `exercice-${drill.id}`, surahId = opened && `sourate-${opened}`;
+  useEffect(() => {
+    const t = setTimeout(() => { if (drillId !== at) setDrill(null); if (surahId !== at) setOpened(null); }, wide ? 0 : LEFT);
+    return () => clearTimeout(t);
+  }, [at, drillId, surahId, wide]);
 
   useLayoutEffect(() => { document.documentElement.dataset.paper = prefs.night ? 'nuit' : 'jour'; }, [prefs.night]);
 
   const page = pageOf(prefs.surah, prefs.from);
   // La page est prête avant qu'on touche « Réciter » : le micro s'ouvre alors dans le geste même, ce que Safari exige.
-  useEffect(() => { if (view === 'home') void loadPage(page).catch(() => undefined); }, [view, page]);
+  useEffect(() => { if (at === 'sommaire') void loadPage(page).catch(() => undefined); }, [at, page]);
   const recite = () => { begin.current = true; flushSync(() => go('quran')); };
+
+  const voice: BookPage = { id: 'voix', folio: 'iii', body: <DrillList g="voix" openDrill={openDrill} /> }, lengths: BookPage = { id: 'durees', folio: 'iv', body: <DrillList g="tajwid" openDrill={openDrill} /> };
+  const work: BookPage | null = drill && { id: drillId!, body: <DrillView key={drill.id} drill={drill} prefs={prefs} setPrefs={setPrefs} save={save} onBack={() => go(drill.g === 'voix' ? 'voix' : 'durees')} /> };
+  const book: BookPage = { id: 'carnet', folio: 'v', body: <History takes={takes} onOpen={openSurah} onBackup={onBackup} recite={open} /> }, progress: BookPage = { id: 'progres', folio: 'vi', body: <Progress takes={takes} openDrill={openDrill} /> };
+  const past: BookPage | null = opened ? { id: surahId as string, body: <SurahPage n={opened} takes={takes} onBack={() => go('carnet')} openDrill={openDrill} recite={open} /> } : null;
+  // Sur une double page, l'exercice prend la page de gauche, en face de sa liste.
+  const pages: BookPage[] = [
+    { id: 'sommaire', folio: 'i', body: <Contents takes={takes} onRecite={recite} onResume={open} onSurahs={() => setSheet('surahs')} onSettings={() => setSheet('settings')} onGo={go} onShut={onShut} /> },
+    { id: 'jour', folio: 'ii', body: <Today takes={takes} onDrill={openDrill} /> },
+    ...(!work ? [voice, lengths] : wide ? [drill!.g === 'voix' ? voice : lengths, work] : drill!.g === 'voix' ? [voice, work, lengths] : [voice, lengths, work]),
+    ...(!past ? [book, progress] : wide ? [book, past] : [book, past, progress]),
+  ];
 
   return (
     <ReciterContext value={prefs.reciter}>
-      {view === 'home' && <Home takes={takes} onRecite={recite} onResume={open} onDrill={openDrill} onSurahs={() => setSheet('surahs')} onSettings={() => setSheet('settings')} />}
-      {view === 'quran' && (
+      {at === 'quran' ? (
         <WithText surahs={pageParts(page).map(p => p.s)} label={`la page ${page}`}>
-          <Recite prefs={prefs} setPrefs={setPrefs} takes={takes} save={save} openDrill={openDrill} onHome={() => go('home')} onBackup={onBackup} onBusy={setBusy} begin={begin} />
+          <Recite prefs={prefs} setPrefs={setPrefs} takes={takes} save={save} openDrill={openDrill} onHome={() => go('sommaire')} onBackup={onBackup} onBusy={setBusy} begin={begin} />
         </WithText>
-      )}
-      {view === 'drills' && (
-        <main key={drill?.id ?? 'liste'} className={`zy-screen ${slide(!!drill)}`}>
-          {drill
-            ? <DrillView drill={drill} prefs={prefs} setPrefs={setPrefs} save={save} onBack={() => { setBack(true); setDrill(null); window.scrollTo({ top: 0 }); }} />
-            : <DrillList openDrill={openDrill} />}
-        </main>
-      )}
-      {view === 'book' && (
-        <main key={opened ?? 'liste'} className={`zy-screen space-y-5 ${slide(!!opened)}`}>
-          {!opened && (
-            <>
-              <ScreenTitle title="Suivi" />
-              <div className="max-w-md"><Segmented label="Rubriques" value={part} onChange={setPart} options={[{ id: 'history', label: 'Historique' }, { id: 'progress', label: 'Progrès' }]} /></div>
-            </>
-          )}
-          <div key={part} className={part === 'progress' ? 'zy-next' : 'zy-prev'}>{part === 'history' ? <History takes={takes} opened={opened} setOpened={n => { setBack(n === null); setOpened(n); }} openDrill={openDrill} onBackup={onBackup} recite={open} />
-            : <Progress takes={takes} openDrill={openDrill} />}</div>
-        </main>
-      )}
-      <TabBar tabs={TABS} value={view} away={busy ? 'all' : view === 'quran' ? 'phone' : undefined} onChange={go} />
+      ) : <Book pages={pages} at={at} onTurn={setAt} onShut={onShut} />}
+      {sweep > 0 && <div key={sweep} className="bk-sweep" aria-hidden="true"><i /><b /></div>}
+      <Ribbons ribbons={RIBBONS} value={partOf(at)} away={busy ? 'all' : at === 'quran' ? 'phone' : undefined} onChange={id => go(id === 'quran' ? id : FIRST[id])} />
       {sheet === 'surahs' && <SurahSheet value={prefs.surah} onClose={() => setSheet(null)} onPick={n => { setPrefs(toPageEnd(n, 1)); go('quran'); }} />}
       {sheet === 'settings' && <Settings onClose={() => setSheet(null)} prefs={prefs} setPrefs={setPrefs} firstUse={!takes.some(t => t.words)} onBackup={onBackup} />}
     </ReciterContext>
@@ -97,24 +98,13 @@ const FragmentLine: React.FC<{ drill: Drill; className?: string }> = ({ drill, c
 
 /* ---------- Exercices ---------- */
 
-const DrillList: React.FC<{ openDrill: (id: string) => void }> = ({ openDrill }) => (
-  <div>
-    <ScreenTitle title="Exercices" />
-    <div className="grid min-[760px]:grid-cols-2 gap-x-[var(--zy-gap)] gap-y-9 mt-6">
-    {([['voix', 'Embellir la voix', 'Quelques minutes par jour, sans jamais forcer.'], ['tajwid', 'Régler les durées', 'Un mot, une règle, un chronomètre à votre tempo.']] as const).map(([g, title, sub]) => (
-      <section key={g}>
-        <h2 className="zy-h">{title}</h2>
-        <p className="zy-sub mt-1 mb-4">{sub}</p>
-        <List>
-          {DRILLS.filter(d => d.g === g).map(d => (
-            <Shortcut key={d.id} icon={VOICE_ICON[d.id] ?? (d.ear ? Ear : Timer)} name={`Commencer : ${d.n}`} title={d.n} text={d.goal ?? RULES[d.r!].t} onClick={() => openDrill(d.id)}
-              side={d.w && <FragmentLine drill={d} className="text-[24px] !leading-[1.7] shrink-0" />} />
-          ))}
-        </List>
-      </section>
-    ))}
-    </div>
-  </div>
+const DrillList: React.FC<{ g: Drill['g']; openDrill: (id: string) => void }> = ({ g, openDrill }) => (
+  <>
+    {g === 'voix' ? <Chapter title="Embellir la voix">Quelques minutes par jour, sans jamais forcer.</Chapter>
+      : <Chapter title="Régler les durées">Un mot, une règle, un chronomètre à votre tempo.</Chapter>}
+    <Toc>{DRILLS.filter(d => d.g === g).map(d => <DrillEntry key={d.id} drill={d} onClick={() => openDrill(d.id)} />)}</Toc>
+    <Fleuron />
+  </>
 );
 
 const DrillView: React.FC<{
@@ -140,8 +130,8 @@ const DrillView: React.FC<{
   };
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto">
-      <ScreenTitle title={d.n} back={{ to: 'Exercices', label: 'Tous les exercices', onClick: onBack }} />
+    <div className="space-y-5">
+      <Chapter title={d.n} back={{ to: 'Exercices', label: 'Tous les exercices', onClick: onBack }} />
       <section className="space-y-3 !mt-3">
         {d.w ? (
           <>
@@ -150,7 +140,7 @@ const DrillView: React.FC<{
             <p className="text-sm text-muted">{d.ear ? 'Arrêtez-vous sur le dernier mot, puis réécoutez la fin au ralenti.' : 'Réglez le tempo, suivez le point qui bat, et ne récitez que ces mots.'}</p>
             <Sheikh s={d.w[0]} from={d.w[1]} to={d.w[1]} stopWhen={take.state === 'recording'} />
           </>
-        ) : (<><p className="leading-relaxed">{d.go}</p><p className="text-muted leading-relaxed">{d.tip}</p></>)}
+        ) : (<><Stroke id={d.id} /><p className="leading-relaxed">{d.go}</p><p className="text-muted leading-relaxed">{d.tip}</p></>)}
       </section>
       {d.pick && (
         <div className="flex flex-wrap items-center gap-2">
@@ -184,9 +174,9 @@ const UNITS: Record<string, [string, number, string]> = {
 
 const Progress: React.FC<{ takes: CoachTake[]; openDrill: (id: string) => void }> = ({ takes, openDrill }) => {
   if (!takes.length) return (
-    <section className="py-6 space-y-4 max-w-md">
-      <h2 className="font-display text-2xl">Votre première prise ouvrira ce carnet</h2>
-      <p className="text-muted">Vous y suivrez votre souffle, votre stabilité et vos durées. Seuls les chiffres sont gardés, jamais votre voix.</p>
+    <section className="space-y-4">
+      <Chapter title="Vos progrès">Votre première prise ouvrira cette page.</Chapter>
+      <p>Vous y suivrez votre souffle, votre stabilité et vos durées. Seuls les chiffres sont gardés, jamais votre voix.</p>
       <button className="btn btn-primary" onClick={() => openDrill('tenue')}>Commencer par la note droite</button>
     </section>
   );
@@ -202,21 +192,17 @@ const Progress: React.FC<{ takes: CoachTake[]; openDrill: (id: string) => void }
     })),
   ].filter(r => r.values.length);
   return (
-    <div className="space-y-6">
-      <section className="surface p-5 min-[760px]:flex items-center gap-10">
-        <div className="shrink-0"><Label>Régularité</Label>
-          <p className="mt-2 mb-5"><span className="zy-key"><Count value={days} /></span> jour{days > 1 ? 's' : ''}, {takes.length} prise{takes.length > 1 ? 's' : ''}</p></div>
-        <div className="flex-1 max-w-md"><Weeks times={takes.map(t => t.t)} weeks={4} /></div>
-      </section>
+    <div className="space-y-5">
+      <Chapter title="Vos progrès">{days} jour{days > 1 ? 's' : ''}, {takes.length} prise{takes.length > 1 ? 's' : ''}</Chapter>
       {review.length > 0 && (
-        <section className="surface p-5">
+        <section className="surface py-4">
           <h3 className="label !text-gilt">Règles que vous avez notées à revoir</h3>
           <p className="mt-1">{review.map(r => RULES[r].n).join(', ')}</p>
         </section>
       )}
-      <dl className="grid min-[760px]:grid-cols-2 gap-[var(--zy-gap)]">
+      <dl className="bk-measures">
         {rows.map(({ name, values, unit: [u, digits, hint] }) => (
-          <div key={name} className="surface p-5">
+          <div key={name}>
             <dt className="font-medium">{name}</dt>
             <dd><span className="zy-key block mt-1.5 mb-1"><Count value={values[values.length - 1]} show={n => `${fr(n, digits)} ${u}`} /></span>
               <span className="text-sm text-muted">{hint}, {values.length} mesure{values.length > 1 ? 's' : ''}</span><Spark values={values.slice(-20)} /></dd>

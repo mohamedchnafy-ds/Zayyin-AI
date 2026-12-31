@@ -39,22 +39,20 @@ export const SurahSheet: React.FC<{ value: number; onPick: (n: number) => void; 
   };
   return (
       <Sheet onClose={onClose} title="Choisir une sourate">
-        <label className="sticky -top-px z-10 bg-card pt-1 pb-3 block">
+        <label className="sticky -top-px z-10 bg-[var(--zy-page)] pt-1 pb-3 block">
           <span className="sr-only">Chercher une sourate</span>
           <span className="field flex items-center gap-2"><Search className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
             <input type="search" className="w-full bg-transparent text-base outline-none" placeholder="Nom ou numéro" value={asked} onChange={e => setAsked(e.target.value)} /></span>
         </label>
         {failed && <p role="alert" className="well p-3 mb-3 text-sm">Cette sourate n'a pas pu se charger. Vérifiez votre connexion, puis réessayez.</p>}
         {!list.length && <p className="text-muted py-6 text-center">Aucune sourate à ce nom. Essayez son numéro.</p>}
-        <ul className="-mx-2">
+        <ul className="bk-toc">
           {list.map(s => (
             <li key={s.n}>
-              <button className={`row !px-3 !py-2.5 rounded-2xl ${s.n === value ? 'bg-gilt-soft' : ''}`} aria-current={s.n === value || undefined}
+              <button aria-current={s.n === value || undefined}
                 ref={el => { if (s.n === value && !asked) el?.scrollIntoView({ block: 'center' }); }} disabled={loading !== null} onClick={() => void pick(s.n)}>
-                <span className="w-7 shrink-0 text-sm tabular-nums text-muted">{s.n}</span>
-                <span className="flex-1 min-w-0"><b className="block font-display text-[17px]">{s.tr}</b>
-                  <span className="block text-sm text-muted">{loading === s.n ? 'Je charge la sourate…' : `${s.fr === s.tr ? '' : `${s.fr}, `}${s.count} versets`}</span></span>
-                <span className="font-ui-ar text-[22px] shrink-0" lang="ar" dir="rtl"><SurahTitle n={s.n} /></span>
+                <span className="bk-line"><em>{s.n}</em><b>{s.tr}</b><i aria-hidden="true" /><span lang="ar" dir="rtl" className="bk-name"><SurahTitle n={s.n} /></span><span className="bk-num"><span className="sr-only">page </span>{pageOf(s.n, 1)}</span></span>
+                <small>{loading === s.n ? 'Je charge la sourate…' : `${s.fr === s.tr ? '' : `${s.fr}, `}${s.count} versets`}</small>
               </button>
             </li>
           ))}

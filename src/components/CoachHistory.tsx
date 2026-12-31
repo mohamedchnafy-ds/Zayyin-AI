@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Minus, RotateCcw, X } from 'lucide-react';
+import { Check, ChevronDown, Minus, RotateCcw, X } from 'lucide-react';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
 import { arabicNumber, info, toWords, verses, Word } from '../coach/text';
 import { fr } from '../coach/feedback';
 import { Change, dayTime, Outcome, surahOf, track, Tracked, versesOf, wordAt } from '../coach/history';
 import { doubtName, remark, ruleFor } from '../coach/words/remarks';
 import { WithText } from './SurahPicker';
-import { ScreenTitle } from '../design/components';
+import { Weeks } from '../design/alive';
+import { Chapter, Entry, Toc } from '../design/components';
 import type { CoachTake, WordNote } from '../types/tajweed';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
@@ -107,10 +108,11 @@ const PastTake: React.FC<{ n: number; t: CoachTake }> = ({ n, t }) => {
 const SurahHistory: React.FC<{ n: number; takes: CoachTake[]; retries: CoachTake[]; onBack: () => void; openDrill: (id: string) => void; recite: (n: number, from: number, to: number) => void }> = ({ n, takes, retries, onBack, openDrill, recite }) => {
   const words = track(takes, n, retries), todo = words.filter(x => !x.fixed), fixed = words.filter(x => x.fixed);
   const listened = takes.filter(t => t.words).length, list = [...takes].reverse();
+  if (!list.length) return null;
   const [from, to] = versesOf(list[0]);
   return (
     <div className="space-y-6">
-      <ScreenTitle title={info(n).tr} back={{ to: 'Suivi', label: 'Toutes les sourates', onClick: onBack }} />
+      <Chapter title={info(n).tr} back={{ to: 'Carnet', label: 'Toutes les sourates', onClick: onBack }} />
       <div className="!mt-1 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm text-muted">{plural(takes.length, 'récitation')}{listened > 0 && `, ${todo.length} à reprendre, ${plural(fixed.length, 'corrigée')}`}</p>
@@ -147,47 +149,46 @@ const SurahHistory: React.FC<{ n: number; takes: CoachTake[]; retries: CoachTake
   );
 };
 
-export const History: React.FC<{
-  takes: CoachTake[]; opened: number | null; setOpened: (n: number | null) => void; onBackup: () => void; openDrill: (id: string) => void; recite: (n: number, from: number, to: number) => void;
-}> = ({ takes, opened, setOpened, onBackup, openDrill, recite }) => {
+const bySurah = (takes: CoachTake[]) => {
   const groups = new Map<number, CoachTake[]>();
   [...takes].sort((a, b) => a.t - b.t).forEach(t => { const n = surahOf(t); if (n) groups.set(n, [...(groups.get(n) ?? []), t]); });
-  const show = (n: number | null) => { setOpened(n); window.scrollTo({ top: 0 }); };
-  if (opened && groups.has(opened)) return (
-    <WithText key={opened} surahs={[opened]} label={`la sourate ${info(opened).tr}`}><SurahHistory n={opened} takes={groups.get(opened)!} retries={takes.filter(t => t.kind === 'mot')} onBack={() => show(null)} openDrill={openDrill} recite={recite} /></WithText>
-  );
-  if (!groups.size) return (
-    <section className="py-6 space-y-4 max-w-md">
-      <h2 className="font-display text-2xl">Vos récitations apparaîtront ici</h2>
-      <p className="text-muted">Récitez une sourate plusieurs fois : vous verrez quels mots vous avez corrigés et lesquels reprendre.</p>
-      <div className="flex flex-wrap gap-2">
-        <button className="btn btn-primary" onClick={() => recite(1, 1, 7)}>Commencer par Al-Fâtiha</button>
-        <button className="btn btn-secondary" onClick={onBackup}>Retrouver mon historique</button>
-      </div>
-    </section>
-  );
-  const last = (g: CoachTake[]) => g[g.length - 1].t;
+  return groups;
+};
+
+/** Une sourate du carnet, ouverte sur sa propre page. */
+export const SurahPage: React.FC<{ n: number; takes: CoachTake[]; onBack: () => void; openDrill: (id: string) => void; recite: (n: number, from: number, to: number) => void }> = ({ n, takes, ...rest }) => (
+  <WithText surahs={[n]} label={`la sourate ${info(n).tr}`}><SurahHistory n={n} takes={bySurah(takes).get(n) ?? []} retries={takes.filter(t => t.kind === 'mot')} {...rest} /></WithText>
+);
+
+/** Le carnet : un sceau de cire par jour récité, puis les sourates, la plus récente d'abord. */
+export const History: React.FC<{ takes: CoachTake[]; onOpen: (n: number) => void; onBackup: () => void; recite: (n: number, from: number, to: number) => void }> = ({ takes, onOpen, onBackup, recite }) => {
+  const groups = bySurah(takes), last = (g: CoachTake[]) => g[g.length - 1].t;
   return (
-    <div className="space-y-5">
-      <ul className="zy-list">
-        {[...groups].sort((a, b) => last(b[1]) - last(a[1])).map(([n, g]) => {
-          const words = track(g, n), todo = words.filter(x => !x.fixed).length, fixed = words.length - todo;
-          return (
-            <li key={n}>
-              <button className="zy-line" onClick={() => show(n)}>
-                <span className="flex-1 min-w-0"><b className="block">{info(n).tr}</b>
-                  <span className="text-sm text-muted">{plural(g.length, 'récitation')}, {dayTime(last(g))}</span></span>
-                <span className="text-sm text-right shrink-0">
-                  {todo > 0 && <span className="block text-bad">{todo} à reprendre</span>}
-                  {fixed > 0 && <span className="block text-good">{plural(fixed, 'corrigée')}</span>}
-                </span>
-                <ChevronRight className="w-[18px] h-[18px] text-muted" strokeWidth={1.7} aria-hidden="true" />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="text-sm text-muted">L'historique reste sur cet appareil, dans ce navigateur. Votre voix n'est pas gardée. Pour ne rien perdre, <button className="underline" onClick={onBackup}>gardez-en une copie</button> de temps en temps.</p>
-    </div>
+    <>
+      <Chapter title="Votre carnet">Un sceau pour chaque jour récité</Chapter>
+      <Weeks times={takes.map(t => t.t)} weeks={groups.size ? 4 : 2} />
+      {!groups.size ? (
+        <section className="space-y-4">
+          <h2>Vos récitations s’écriront ici</h2>
+          <p>Récitez une sourate plusieurs fois : vous verrez quels mots vous avez corrigés et lesquels reprendre.</p>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-primary" onClick={() => recite(1, 1, 7)}>Commencer par Al-Fâtiha</button>
+            <button className="btn btn-secondary" onClick={onBackup}>Retrouver mon historique</button>
+          </div>
+        </section>
+      ) : (
+        <>
+          <h2>Vos récitations</h2>
+          <Toc>
+            {[...groups].sort((a, b) => last(b[1]) - last(a[1])).map(([n, g]) => {
+              const words = track(g, n), todo = words.filter(x => !x.fixed).length, fixed = words.length - todo;
+              return <Entry key={n} title={info(n).tr} text={`${plural(g.length, 'récitation')}, ${dayTime(last(g))}`} onClick={() => onOpen(n)}
+                side={todo ? <em className="text-bad">{todo} à reprendre</em> : fixed ? <em className="text-good">{plural(fixed, 'corrigée')}</em> : undefined} />;
+            })}
+          </Toc>
+          <p className="zy-sub bk-foot">L'historique reste sur cet appareil, dans ce navigateur. Votre voix n'est pas gardée. Pour ne rien perdre, <button className="underline" onClick={onBackup}>gardez-en une copie</button> de temps en temps.</p>
+        </>
+      )}
+    </>
   );
 };

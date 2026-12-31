@@ -1,82 +1,66 @@
 import React, { useMemo } from 'react';
-import { BookOpen, Ear, Mic, Settings, Timer } from 'lucide-react';
 import { fr } from '../coach/feedback';
-import { DRILLS, Drill, RULES } from '../coach/rules';
+import { DRILLS, Drill } from '../coach/rules';
 import { summarise } from '../coach/summary';
-import { info } from '../coach/text';
+import { info, pageOf } from '../coach/text';
 import { Count, Spark, Weeks } from '../design/alive';
-import { Bar, Card, Figure, Hero, IconButton, Label, MainButton, Ring, RoundButton, StatePill, Tile } from '../design/components';
+import { Chapter, Entry, Figure, Headpiece, SealButton, Toc } from '../design/components';
 import type { CoachTake } from '../types/tajweed';
-import { VOICE_ICON } from './drillIcons';
-import { Fragment, SurahTitle } from './MushafPage';
+import { DrillEntry } from './DrillEntry';
 
-const STATE = { review: 'À revoir', doing: 'En cours', done: 'Acquis' } as const;
 const plural = (n: number, one: string) => `${n} ${one}${n > 1 ? 's' : ''}`;
+const QUIET = { current: 0 };
 
-export const Home: React.FC<{
+/** L'ouverture du livre : le frontispice, la récitation, puis le sommaire. */
+export const Contents: React.FC<{
   takes: CoachTake[]; onRecite: () => void; onResume: (surah: number, from: number, to: number) => void;
-  onDrill: (id: string) => void; onSurahs: () => void; onSettings: () => void;
-}> = ({ takes, onRecite, onResume, onDrill, onSurahs, onSettings }) => {
-  const s = useMemo(() => summarise(takes), [takes]), r = s.resume;
+  onSurahs: () => void; onSettings: () => void; onGo: (id: string) => void; onShut: () => void;
+}> = ({ takes, onRecite, onResume, onSurahs, onSettings, onGo, onShut }) => {
+  const r = useMemo(() => summarise(takes), [takes]).resume;
+  return (
+    <>
+      <Headpiece><h1>Embellissez votre <em>récitation</em></h1></Headpiece>
+      <div className="bk-recite">
+        <p><b>Réciter</b>La sourate est reconnue et vos erreurs s’affichent.</p>
+        <SealButton state="idle" label="Réciter" level={QUIET} onClick={onRecite} />
+      </div>
+      <h2>Sommaire</h2>
+      <Toc>
+        <Entry title="La couverture" onClick={onShut} />
+        {r ? <Entry title={`Reprendre ${info(r.surah).tr}`} text={`${r.from === r.to ? `Verset ${r.from}` : `Versets ${r.from} à ${r.to}`}, ${r.when}${r.todo ? `, ${plural(r.todo, 'mot')} à reprendre` : ''}`} side={pageOf(r.surah, r.from)} onClick={() => onResume(r.surah, r.from, r.to)} />
+          : <Entry title={`Commencer par ${info(1).tr}`} text="7 versets, l’idéal pour un premier essai" side="1" onClick={() => onResume(1, 1, 7)} />}
+        <Entry title="Choisir une sourate" side="1 à 604" onClick={onSurahs} />
+        <Entry title="Aujourd’hui" side="ii" onClick={() => onGo('jour')} />
+        <Entry title="Exercices" side="iii" onClick={() => onGo('voix')} />
+        <Entry title="Carnet" side="v" onClick={() => onGo('carnet')} />
+        <Entry title="Réglages" onClick={onSettings} />
+      </Toc>
+    </>
+  );
+};
+
+/** La page du jour : la semaine en sceaux, ce qu'il faut travailler, ce qui est corrigé. */
+export const Today: React.FC<{ takes: CoachTake[]; onDrill: (id: string) => void }> = ({ takes, onDrill }) => {
+  const s = useMemo(() => summarise(takes), [takes]);
   const breaths = useMemo(() => takes.flatMap(t => (t.kind === 'passage' && t.breath !== undefined ? [t.breath] : [])).slice(-20), [takes]);
   // L'exercice conseillé d'abord, puis la voix : c'est elle que l'on travaille chaque jour.
-  const today4: Drill[] = [s.drill, ...DRILLS.filter(d => d.g === 'voix' && d.id !== s.drill.id)];
-  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const drills: Drill[] = [s.drill, ...DRILLS.filter(d => d.g === 'voix' && d.id !== s.drill.id)];
   return (
-    <main className="zy-screen zy-grid zy-home">
-      <Hero label={today} title={<>Embellissez votre <em>récitation</em></>}
-        text="Récitez le passage de votre choix. La sourate est reconnue et vos erreurs s’affichent."
-        pill={takes.length > 0 && <><Weeks times={takes.map(t => t.t)} />{s.streak > 1 && <p className="zy-streak"><b><Count value={s.streak} /></b> jours de suite</p>}</>}
-        actions={<><IconButton icon={BookOpen} label="Choisir une sourate" onClick={onSurahs} /><IconButton icon={Settings} label="Réglages" onClick={onSettings} /></>}>
-        <MainButton icon={Mic} onClick={onRecite}>Réciter</MainButton>
-      </Hero>
-
-      {r ? (
-        <Card label="Reprendre">
-          <div className="zy-resume-head"><Label>Reprendre</Label><StatePill state={r.state}>{STATE[r.state]}</StatePill></div>
-          <div className="zy-resume-body">
-            <div>
-              <h2 className="zy-h zy-both">{info(r.surah).tr}<i lang="ar" dir="rtl"><SurahTitle n={r.surah} /></i></h2>
-              <p className="zy-sub">{r.from === r.to ? `Verset ${r.from}` : `Versets ${r.from} à ${r.to}`}, {r.when}{r.todo > 0 && <><br />{plural(r.todo, 'mot')} à reprendre</>}</p>
-            </div>
-            <RoundButton icon={Mic} label={`Reprendre ${info(r.surah).tr}`} onClick={() => onResume(r.surah, r.from, r.to)} />
-          </div>
-          <Bar value={r.recited / r.count} label="Part de la sourate récitée" />
-          <p className="zy-sub" style={{ marginTop: 10 }}>{r.recited} versets récités sur {r.count}</p>
-        </Card>
-      ) : (
-        <Card label="Premier passage" wide>
-          <Label>Pour commencer</Label>
-          <div className="zy-resume-body" style={{ marginBottom: 0 }}>
-            <div><h2 className="zy-h">{info(1).tr}</h2><p className="zy-sub">7 versets, le passage idéal pour un premier essai</p></div>
-            <RoundButton icon={Mic} label={`Commencer par ${info(1).tr}`} onClick={() => onResume(1, 1, 7)} />
-          </div>
-        </Card>
-      )}
-
+    <>
+      <Chapter title="Aujourd’hui">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}{s.streak > 1 && <>, <Count value={s.streak} /> jours de suite</>}</Chapter>
+      <Weeks times={takes.map(t => t.t)} />
+      <h2>À travailler</h2>
+      <Toc>{drills.map((d, i) => <DrillEntry key={d.id} drill={d} why={i ? undefined : s.drillWhy} onClick={() => onDrill(d.id)} />)}</Toc>
       {s.tracked > 0 && (
-        <Card label="Progrès">
-          <Label>Erreurs corrigées</Label>
-          <div className="zy-progress" style={{ marginTop: 16 }}>
-            <Ring value={s.fixed / s.tracked} label="Erreurs corrigées" />
-            <div className="zy-figures">
-              <Figure value={`${s.fixed} sur ${s.tracked}`} legend="mots corrigés" />
-              {s.breath !== null && <Figure value={<Count value={s.breath} show={n => `${fr(n)} s`} />} legend="plus long souffle" />}
-            </div>
+        <>
+          <h2>Vos corrections</h2>
+          <div className="bk-figures">
+            <Figure value={`${s.fixed} sur ${s.tracked}`} legend="mots corrigés" />
+            {s.breath !== null && <Figure value={<Count value={s.breath} show={n => `${fr(n)} s`} />} legend="plus long souffle" />}
           </div>
           {breaths.length > 2 && <><Spark values={breaths} /><p className="zy-sub zy-under-spark">Votre souffle, au fil des récitations</p></>}
-        </Card>
+        </>
       )}
-
-      <section className="zy-wide" aria-label="À travailler aujourd'hui">
-        <h2 className="zy-h">À travailler aujourd'hui</h2>
-        <div className="zy-rail">
-          {today4.map((d, i) => (
-            <Tile key={d.id} icon={VOICE_ICON[d.id] ?? (d.ear ? Ear : Timer)} title={d.n} text={(!i && s.drillWhy) || d.goal || RULES[d.r!].t} onClick={() => onDrill(d.id)}
-              art={d.w && <span className="ar" dir="rtl" lang="ar"><Fragment drill={d} /></span>} />
-          ))}
-        </div>
-      </section>
-    </main>
+    </>
   );
 };
