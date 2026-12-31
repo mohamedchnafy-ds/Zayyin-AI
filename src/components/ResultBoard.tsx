@@ -22,7 +22,7 @@ const tint = (color: string) => ({ color, background: `color-mix(in srgb, ${colo
 export const spelled = (w: Word) => w.parts.map(p => p.t).join('');
 
 /** La couleur, le nom et le moment d'une remarque. */
-export const colorIn = (ear: Ear, c: Check) => { const id = ear.ruleOf(c); return isFault(c) && id ? FAMILY_COLOR[RULES[id].fam] : DOUBT; };
+export const colorIn = (ear: Ear, c: Check) => (isFault(c) && ear.ruleOf(c) ? 'var(--bad)' : DOUBT); // à l'encre rouge, comme un professeur
 export const nameIn = (ear: Ear, c: Check) => { const id = ear.ruleOf(c); return id ? RULES[id].n : doubtName(c); };
 export const momentIn = (ear: Ear, c: Check): Span => {
   const s = ear.spanOf(c.word, c.t);

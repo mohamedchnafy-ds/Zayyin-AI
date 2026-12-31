@@ -4,11 +4,11 @@
 @tailwind utilities;
 
 /*
- * Sombre et doré : ces noms courts reprennent les variables de src/design/tokens.css.
+ * Ces noms courts reprennent les variables de src/design/tokens.css.
  * Les couleurs vives appartiennent aux règles de tajwid et aux états ; l'or, seul accent, à la voix,
  * au mot en cours et aux numéros de verset.
  */
-:root {
+:root, .zy-paper, .zy-desk {
   --paper: var(--zy-bg);
   --card: var(--zy-card);
   --ink: var(--zy-text);
@@ -24,23 +24,23 @@
   --gilt: var(--zy-gold);
   --gilt-soft: var(--zy-gold-soft);
 
-  /* Catégories de tajwid, éclaircies pour le fond sombre */
-  --izhar: #93c5fd;
-  --izhar-bg: #1e3a8a40;
-  --idgham: #4ade80;
-  --idgham-bg: #052e1660;
-  --iqlab: #c084fc;
-  --iqlab-bg: #3b076460;
-  --ikhfa: #2dd4bf;
-  --ikhfa-bg: #134e4a60;
-  --qalqalah: #38bdf8;
-  --qalqalah-bg: #082f4960;
-  --tafkhim: #60a5fa;
-  --tafkhim-bg: #17255460;
-  --madd-lazim: #f87171;
-  --madd-lazim-bg: #450a0a80;
-  --madd-wajib: #fca5a5;
-  --madd-wajib-bg: #3f121280;
+  /* Catégories de tajwid, accordées au papier et à la table */
+  --izhar: var(--zy-qal);
+  --izhar-bg: color-mix(in srgb, var(--zy-qal) 12%, transparent);
+  --idgham: var(--zy-nez);
+  --idgham-bg: color-mix(in srgb, var(--zy-nez) 12%, transparent);
+  --iqlab: var(--zy-fus);
+  --iqlab-bg: color-mix(in srgb, var(--zy-fus) 12%, transparent);
+  --ikhfa: var(--zy-nez);
+  --ikhfa-bg: color-mix(in srgb, var(--zy-nez) 12%, transparent);
+  --qalqalah: var(--zy-qal);
+  --qalqalah-bg: color-mix(in srgb, var(--zy-qal) 12%, transparent);
+  --tafkhim: var(--zy-qal);
+  --tafkhim-bg: color-mix(in srgb, var(--zy-qal) 12%, transparent);
+  --madd-lazim: var(--zy-madd);
+  --madd-lazim-bg: color-mix(in srgb, var(--zy-madd) 12%, transparent);
+  --madd-wajib: var(--zy-madd);
+  --madd-wajib-bg: color-mix(in srgb, var(--zy-madd) 12%, transparent);
   --gold: var(--zy-review);
   --gold-bg: color-mix(in srgb, var(--zy-review) 14%, transparent);
 
@@ -53,8 +53,9 @@
   --f-body: var(--zy-font);
   --r: var(--zy-r-card);
   --ease: var(--zy-spring);
-  color-scheme: dark;
 }
+:root { color-scheme: light; }
+:root[data-paper="nuit"] { color-scheme: dark; }
 
 html, body {
   background-color: var(--paper);
@@ -86,7 +87,7 @@ html, body {
     border: 1px solid var(--line);
     border-radius: var(--r);
   }
-  .well { border-radius: 20px; }
+  .well { border-radius: 9px; }
 
   /* Boutons */
   .btn {
@@ -96,9 +97,9 @@ html, body {
     gap: 8px;
     height: 44px;
     padding: 0 18px;
-    border-radius: 999px;
-    font-size: 15px;
-    font-weight: 600;
+    border-radius: 8px;
+    font-size: 17px;
+    font-weight: 700;
     white-space: nowrap;
     transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.38s var(--ease);
   }
@@ -126,6 +127,7 @@ html, body {
     color: var(--stage-ink);
   }
   .btn-icon {
+    border-radius: 50%;
     width: 44px;
     padding: 0;
   }
@@ -182,8 +184,8 @@ html, body {
     height: 44px;
     padding: 0 16px;
     border-radius: 999px;
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 16px;
+    font-weight: 700;
     color: var(--muted);
     white-space: nowrap;
     transition: background-color 0.15s ease, color 0.15s ease;

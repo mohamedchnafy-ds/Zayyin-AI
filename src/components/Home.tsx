@@ -3,12 +3,12 @@ import { BookOpen, Ear, Mic, Settings, Timer } from 'lucide-react';
 import { fr } from '../coach/feedback';
 import { DRILLS, Drill, RULES } from '../coach/rules';
 import { summarise } from '../coach/summary';
-import { fragment, info } from '../coach/text';
+import { info } from '../coach/text';
 import { Count, Spark, Weeks } from '../design/alive';
 import { Bar, Card, Figure, Hero, IconButton, Label, MainButton, Ring, RoundButton, StatePill, Tile } from '../design/components';
 import type { CoachTake } from '../types/tajweed';
 import { VOICE_ICON } from './drillIcons';
-import { Arabic } from './MushafPage';
+import { Fragment, SurahTitle } from './MushafPage';
 
 const STATE = { review: 'À revoir', doing: 'En cours', done: 'Acquis' } as const;
 const plural = (n: number, one: string) => `${n} ${one}${n > 1 ? 's' : ''}`;
@@ -36,7 +36,7 @@ export const Home: React.FC<{
           <div className="zy-resume-head"><Label>Reprendre</Label><StatePill state={r.state}>{STATE[r.state]}</StatePill></div>
           <div className="zy-resume-body">
             <div>
-              <h2 className="zy-h zy-both">{info(r.surah).tr}<i lang="ar" dir="rtl">{info(r.surah).ar}</i></h2>
+              <h2 className="zy-h zy-both">{info(r.surah).tr}<i lang="ar" dir="rtl"><SurahTitle n={r.surah} /></i></h2>
               <p className="zy-sub">{r.from === r.to ? `Verset ${r.from}` : `Versets ${r.from} à ${r.to}`}, {r.when}{r.todo > 0 && <><br />{plural(r.todo, 'mot')} à reprendre</>}</p>
             </div>
             <RoundButton icon={Mic} label={`Reprendre ${info(r.surah).tr}`} onClick={() => onResume(r.surah, r.from, r.to)} />
@@ -73,7 +73,7 @@ export const Home: React.FC<{
         <div className="zy-rail">
           {today4.map((d, i) => (
             <Tile key={d.id} icon={VOICE_ICON[d.id] ?? (d.ear ? Ear : Timer)} title={d.n} text={(!i && s.drillWhy) || d.goal || RULES[d.r!].t} onClick={() => onDrill(d.id)}
-              art={d.w && <span className="ar" dir="rtl" lang="ar">{fragment(d.w).map((w, k) => <React.Fragment key={k}>{k > 0 && ' '}<Arabic word={w} /></React.Fragment>)}</span>} />
+              art={d.w && <span className="ar" dir="rtl" lang="ar"><Fragment drill={d} /></span>} />
           ))}
         </div>
       </section>

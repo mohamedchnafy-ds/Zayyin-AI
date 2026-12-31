@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@tlawat/mushaf-fonts-qpc-v4-tajweed": "1.20260912.0",
     "lucide-react": "^1.16.0",
     "onnxruntime-web": "1.31.1",
     "react": "^19.0.0",

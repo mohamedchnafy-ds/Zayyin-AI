@@ -1,0 +1,93 @@
+/* Le livre : la table, la feuille, son cadre, le pli, la couverture et les traits de plume. */
+
+.zy-read { background: radial-gradient(120% 80% at 50% 0, var(--zy-desk), var(--zy-desk-2)); color: var(--zy-text); }
+:root[data-paper="nuit"] { --zy-desk: #0c1430; --zy-desk-2: #04070f; }
+:root[data-paper="nuit"] .zy-desk { --zy-chrome: rgba(8, 13, 32, 0.88); --zy-inset: #1b2648; }
+
+/* Ce qui est en papier, même posé sur la table, s'écrit à l'encre */
+.zy-paper, .zy-desk { color: var(--zy-text); }
+
+/* La feuille, reliée à droite */
+.zy-stage { margin-block: 0 4px; }
+.zy-stage::before { content: ""; position: absolute; inset: 5px auto -4px 0; width: 9px; background: repeating-linear-gradient(90deg, #efe2c0 0 1.5px, #cdb98c 1.5px 2.5px); }
+:root[data-paper="nuit"] .zy-stage::before { background: repeating-linear-gradient(90deg, #0f1730 0 1.5px, #29355c 1.5px 2.5px); }
+.zy-viewer { inset: 0 0 0 6px; }
+.zy-face { position: absolute; inset: 0; display: flex; background: var(--zy-page); color: var(--zy-text); padding: 5px 9px 9px 6px; border-radius: 0 0 0 4px; }
+.zy-face::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(270deg, rgba(60, 38, 6, 0.26), rgba(60, 38, 6, 0.07) 16px, transparent 40px); }
+.bk-frame { flex: 1; min-width: 0; display: flex; border: 2px solid var(--bk-line); outline: 1px solid var(--bk-gold); outline-offset: 1.5px; box-shadow: inset 0 0 0 3px var(--zy-page), inset 0 0 0 4px var(--bk-gold); padding: 9px 8px 10px; }
+.zy-face, .bk-cover { --bk-line: #1b3a86; --bk-gold: #b88a2b; }
+:root[data-paper="nuit"] .zy-face { --bk-line: #c79a3c; --bk-gold: #7c6431; }
+.bk-text { flex: 1; min-width: 0; }
+.bk-folio { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); padding: 0 12px; background: var(--zy-page); font: 700 16px/18px "Amiri", serif; color: var(--bk-line); }
+.zy-cartouche { display: flex; align-items: center; justify-content: center; width: 100%; background: #17317a; color: #f7e0a0; border: 1.5px solid #b88a2b; box-shadow: inset 0 0 0 2px #17317a, inset 0 0 0 3px #b88a2b; }
+:root[data-paper="nuit"] .zy-cartouche { background: #0a1024; box-shadow: inset 0 0 0 2px #0a1024, inset 0 0 0 3px #b88a2b; }
+.zy-title-ar { font-family: "mushaf titres"; font-weight: 400; }
+.zy-surah i .zy-title-ar { font-size: 27px; line-height: 34px; }
+.zy-written { white-space: nowrap; }
+.ar .zy-written { font-size: 1.12em; }
+
+/* L'encre sur les mots */
+.zy-word { position: relative; flex-shrink: 0; }
+.zy-lit { background: var(--zy-lit); }
+.zy-inked::after { content: ""; position: absolute; inset: auto 1px 0.02em; height: 0.2em; background: var(--ink-line, var(--zy-error)); -webkit-mask: var(--bk-wave) 0 0 / 0.42em 100% repeat-x; mask: var(--bk-wave) 0 0 / 0.42em 100% repeat-x; animation: bk-ink 0.5s var(--zy-out) backwards; animation-delay: inherit; pointer-events: none; }
+:root { --bk-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10' preserveAspectRatio='none'%3E%3Cpath d='M0 7Q5 -1 10 5T20 7' fill='none' stroke='%23000' stroke-width='2.6'/%3E%3C/svg%3E"); }
+@keyframes bk-ink { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+
+/* Le pli, sur téléphone */
+.bk-under, .bk-flap { display: none; position: absolute; top: 0; bottom: 0; left: 0; pointer-events: none; }
+.bk-under { z-index: 2; width: 44px; background: linear-gradient(270deg, rgba(0, 0, 0, 0.34), transparent); }
+.bk-flap { z-index: 4; --a: #cdb98c; --b: #efe2c0; background: linear-gradient(90deg, var(--a) 0, var(--b) 9%, var(--zy-page) 34%, var(--b) 78%, var(--a) 100%); box-shadow: 14px 0 26px rgba(0, 0, 0, 0.3), -3px 0 8px rgba(0, 0, 0, 0.18); }
+:root[data-paper="nuit"] .bk-flap { --a: #0a1024; --b: #0f1730; background: linear-gradient(90deg, var(--a) 0, var(--b) 9%, #1d2849 34%, var(--b) 78%, var(--a) 100%); }
+.zy-strip { background: none; }
+.bk-shade { position: absolute; inset: 0; pointer-events: none; background: #1a0f00; opacity: var(--dark, 0); }
+
+/* La note glissée dans la page : un signet de papier, bordé comme une tranchefile */
+.zy-glass { -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 5px; }
+.zy-glass::before { content: ""; display: block; flex-shrink: 0; height: 9px; background: repeating-linear-gradient(90deg, #1b3a86 0 14px, #b88a2b 14px 18px, #a51d2a 18px 32px, #b88a2b 32px 36px); }
+.zy-glass > .zy-grab { top: 14px; }
+.zy-glass > header { padding-top: 16px; }
+.zy-glass > header .ar { font-size: 36px; line-height: 66px; }
+
+/* Le trait d'or */
+.bk-hold { display: grid; gap: 10px; padding: 4px 0 6px; border-top: 1px solid var(--zy-hair); }
+.bk-fil { position: relative; height: 38px; margin-top: 12px; direction: rtl; }
+.bk-fil::before { content: ""; position: absolute; inset: 5px 0 auto; height: 2px; background: var(--zy-track); }
+.bk-fil > i { position: absolute; right: 0; top: 3px; width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #dca93a, #b88a2b); transform-origin: 100% 50%; transform: scaleX(0); }
+.bk-fil > span { position: absolute; top: 0; display: grid; justify-items: center; gap: 3px; width: 20px; margin-right: -10px; font: 600 15px/1 var(--zy-font); color: var(--zy-text-3); }
+.bk-fil > span::before { content: ""; width: 2px; height: 12px; background: var(--zy-text-3); opacity: 0.5; }
+.bk-fil > .bk-goal { color: var(--zy-error); }
+.bk-fil > .bk-goal::before { width: 3px; background: var(--zy-error); opacity: 1; }
+.bk-hid > i { visibility: hidden; }
+.zy-glass-text .bk-hold .btn-primary, .bk-hold .btn-primary { background: var(--zy-wax); color: var(--zy-on-wax); }
+.bk-say { min-height: 2.7em; }
+
+/* La couverture : elle s'ouvre seule quand la page est prête */
+.bk-cover { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) 22px max(20px, env(safe-area-inset-bottom)); background: radial-gradient(120% 80% at 50% 0, var(--zy-desk), var(--zy-desk-2)); transition: opacity 0.3s 0.5s; }
+.bk-vol { position: relative; width: min(100%, 58dvh, 420px); aspect-ratio: 0.68; perspective: 1500px; transition: transform 0.85s cubic-bezier(0.5, 0, 0.15, 1); }
+.bk-in { position: absolute; inset: 4px 4px 0 9px; border-radius: 8px 3px 3px 8px; background: repeating-linear-gradient(90deg, #efe3c4 0 2px, #c4b182 2px 3px); box-shadow: 0 22px 44px rgba(2, 5, 20, 0.6); }
+.bk-in::after { content: ""; position: absolute; inset: 3px 0 5px 9px; border-radius: 6px 0 0 6px; background: var(--zy-page); box-shadow: inset -16px 0 22px rgba(60, 38, 6, 0.25); }
+.bk-front { position: absolute; inset: 0 0 5px 2px; overflow: hidden; border-radius: 13px 4px 4px 13px; background: #0c1d4d; transform-origin: 100% 50%; transition: transform 0.85s cubic-bezier(0.5, 0, 0.2, 1); backface-visibility: visible; }
+.bk-front svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bk-front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(270deg, rgba(0, 0, 0, 0.42), rgba(255, 255, 255, 0.12) 13px, rgba(0, 0, 0, 0.34) 20px, transparent 34px); }
+.bk-ribbon { position: absolute; left: 19%; bottom: -20px; width: 20px; height: 60px; background: #a51d2a; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); transition: opacity 0.3s; }
+.bk-opening { opacity: 0; pointer-events: none; }
+.bk-opening .bk-front { transform: rotateY(112deg); }
+.bk-opening .bk-vol { transform: scale(1.16); }
+.bk-opening .bk-ribbon { opacity: 0; }
+
+@media (min-width: 900px) and (min-height: 560px) {
+  .zy-stage { max-width: min(94vw, calc((100dvh - 190px) * 1.36)); }
+  .zy-stage::before { inset: 4px -7px -6px; width: auto; border-radius: 6px; }
+  .zy-viewer { inset: 0; }
+  .zy-face { width: 50%; padding: 9px 12px 12px; }
+  .zy-face.bk-right { left: 50%; right: 0; border-radius: 0 5px 5px 0; transform-origin: 0 50%; }
+  .zy-face.bk-left { left: 0; right: auto; border-radius: 5px 0 0 5px; transform-origin: 100% 50%; }
+  .zy-face.bk-right::after { background: linear-gradient(90deg, rgba(60, 38, 6, 0.36), rgba(60, 38, 6, 0.08) 26px, transparent 70px); }
+  .zy-face.bk-left::after { background: linear-gradient(270deg, rgba(60, 38, 6, 0.36), rgba(60, 38, 6, 0.08) 26px, transparent 70px); }
+  .zy-glass { left: auto; right: 28px; bottom: 24px; margin: 0; width: 440px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bk-cover, .bk-cover * { transition: opacity 0.2s !important; }
+  .bk-opening .bk-front, .bk-opening .bk-vol { transform: none; }
+}
+@media (min-width: 1240px) { .zy-band { max-width: 1200px; } }

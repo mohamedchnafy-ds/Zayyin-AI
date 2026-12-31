@@ -95,6 +95,7 @@ export const Settings: React.FC<{
 
         <Group title="Affichage">
           <div className="divide-y divide-line">
+            <Toggle label="Papier de nuit" on={prefs.night} set={night => setPrefs({ night })} />
             <Toggle label="Couleurs du tajwid" on={prefs.colors} set={colors => setPrefs({ colors })} />
             <Toggle label="Expliquer les règles depuis le début" on={prefs.beginner} set={beginner => setPrefs({ beginner })} />
           </div>
@@ -120,7 +121,7 @@ export const Settings: React.FC<{
 
         <footer className="pt-2 px-[18px] text-xs text-muted leading-relaxed">
           <p className="flex items-center gap-2 mb-2 font-display text-base text-ink"><Logo className="w-6 h-6 text-gilt" />Zayyin AI</p>
-          Texte coranique : <a className="underline" href="https://tanzil.net">Tanzil Project</a>, édition uthmani. Pages et lignes du mushaf de Médine :{' '}
+          Texte coranique : <a className="underline" href="https://tanzil.net">Tanzil Project</a>, édition uthmani. Écriture du mushaf de Médine : Uthman Taha, © complexe du roi Fahd pour l'impression du noble Coran, d'après <a className="underline" href="https://qul.tarteel.ai">QUL</a>, pour un usage gratuit. Pages et lignes :{' '}
           <a className="underline" href="https://github.com/MohamadHajjRabee/quran-qcf4">quran-qcf4</a> (MIT). Repérage des règles :{' '}
           <a className="underline" href="https://github.com/cpfair/quran-tajweed">quran-tajweed</a> (CC BY 4.0). Écoute mot à mot :{' '}
           <a className="underline" href="https://huggingface.co/Hisnlabs/tajweed-v2">HisnLabs Tajweed v2</a> (Apache-2.0) ; écoute plus précise : <a className="underline" href="https://huggingface.co/obadx/muaalem-fastconformer-base-v1">Quran Muaalem</a> (<a className="underline" href={`${import.meta.env.BASE_URL}models/MUAALEM-LICENSE.txt`}>QML 1.1</a>). Récitations : <a className="underline" href="https://everyayah.com">EveryAyah</a> et <a className="underline" href="https://www.mp3quran.net">MP3Quran</a>. Le son est analysé sur votre appareil, il n'est ni envoyé ni gardé.

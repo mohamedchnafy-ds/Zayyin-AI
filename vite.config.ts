@@ -21,8 +21,8 @@ export default defineConfig(({ command }) => ({
         short_name: 'Zayyin AI',
         description: 'Corrigez votre tajwid et embellissez votre voix (Hafs)',
         lang: 'fr',
-        theme_color: '#0a0a0a',
-        background_color: '#0a0a0a',
+        theme_color: '#17317a',
+        background_color: '#17317a',
         display: 'standalone',
         orientation: 'portrait',
         icons: [
@@ -39,6 +39,12 @@ export default defineConfig(({ command }) => ({
             urlPattern: /\.(?:onnx|wasm)$/,
             handler: 'CacheFirst',
             options: { cacheName: 'zayyin-ecoute', expiration: { maxEntries: 10 }, cacheableResponse: { statuses: [200] } },
+          },
+          // L'écriture du mushaf : une police par page, gardée dès qu'on l'a ouverte.
+          {
+            urlPattern: /\/assets\/[^/]+\.woff2?$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'zayyin-mushaf', expiration: { maxEntries: 700 }, cacheableResponse: { statuses: [200] } },
           },
           // Le texte et la prononciation d'une sourate sont gardés dès qu'on l'ouvre, et l'index qui retrouve l'endroit récité.
           {

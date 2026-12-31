@@ -17,7 +17,7 @@ import { SinceLast } from './CoachHistory';
 import { SelfCheck, Stats } from './CoachParts';
 import { Correction, Glass, inOrder, Opened, WordInfo } from './Correction';
 import { Hearing } from './Hearing';
-import { Arabic, MushafPage, wordId } from './MushafPage';
+import { Arabic, MushafPage, SurahTitle, useSpread, wordId, Written } from './MushafPage';
 import { Recorder, Sheikh } from './Recorder';
 import { colorIn, EarStatus, nameIn, ReadingNotes, Redone, ResultBoard, spelled, titleOf, useSpokenWord } from './ResultBoard';
 import { Settings } from './Settings';
@@ -25,19 +25,15 @@ import { SurahPicker } from './SurahPicker';
 import { Burst, Count, VoiceGlow } from '../design/alive';
 import { SealButton, ToolButton } from '../design/components';
 
-const missedStyle = (rule: string | null): React.CSSProperties => {
-  const color = rule ? FAMILY_COLOR[RULES[rule].fam] : 'var(--gold)';
-  return { background: `color-mix(in srgb, ${color} 24%, transparent)`, boxShadow: `inset 0 -3px 0 ${color}` };
-};
+const missedStyle = (rule: string | null) => ({ color: rule ? 'var(--bad)' : 'var(--gold)', '--ink-line': rule ? 'var(--bad)' : 'var(--gold)' }) as React.CSSProperties;
 
-/** Sur la page corrigée : le mot entier prend la couleur de son erreur ; repris et réussi, il change de couleur. */
-const markStyle = (color: string, open: boolean): React.CSSProperties => ({
-  color, background: `color-mix(in srgb, ${color} ${open ? 30 : 16}%, transparent)`, boxShadow: `inset 0 -3px 0 ${color}${open ? ', 0 0 0 1.5px var(--ink)' : ''}`,
-});
+/** Sur la page corrigée : le mot est repris à l'encre rouge et souligné à la plume ; redit et réussi, il passe au vert. */
+const markStyle = (color: string, open: boolean) => ({ color, '--ink-line': color, background: open ? `color-mix(in srgb, ${color} 18%, transparent)` : undefined }) as React.CSSProperties;
+const TOUCHED: React.CSSProperties = { background: 'var(--zy-lit)' };
 
 /** Pendant la prise, à la place de l'en-tête : la dernière erreur entendue. La hauteur ne change jamais, pour que la page ne bouge pas. */
 const LiveNote: React.FC<{ ear: EarState | null; surah: number }> = ({ ear, surah }) => {
-  const plain = (t: string, s = surah) => <div className="zy-surah"><span><b>{info(s).tr}</b><i lang="ar" dir="rtl">{info(s).ar}</i></span><small>{t}</small></div>;
+  const plain = (t: string, s = surah) => <div className="zy-surah"><span><b>{info(s).tr}</b><i lang="ar" dir="rtl"><SurahTitle n={s} /></i></span><small>{t}</small></div>;
   if (!ear) return plain('Je vous écoute.');
   const { live, words, ruleOf } = ear;
   if (!live) return plain('Je vous écoute.');
@@ -47,9 +43,9 @@ const LiveNote: React.FC<{ ear: EarState | null; surah: number }> = ({ ear, sura
   if (!c) return plain(place && at >= 0 ? `Je vous écoute, verset ${words[at].n}` : 'Je vous écoute.', place?.surah);
   const rule = ruleOf(c);
   return (
-    <div key={`${c.word}${c.kind}`} className="zy-arrive h-14 rounded-2xl bg-[var(--zy-inset)] text-ink px-3 flex items-center gap-3 overflow-hidden max-w-[640px] mx-auto">
-      <p className="ar text-2xl !leading-[1.7] shrink-0 rounded-lg px-1" dir="rtl" lang="ar" style={missedStyle(rule)}><Arabic word={words[c.word].word} /></p>
-      <p className="text-[13px] leading-tight line-clamp-3"><b>{rule && RULES[rule].n}</b> <span className="text-muted">{faults.length > 1 ? `(${faults.length} erreurs)` : ''}</span> {remark(c).heard}</p>
+    <div key={`${c.word}${c.kind}`} className="zy-arrive zy-paper h-14 rounded-md bg-[var(--zy-glass)] text-ink px-3 flex items-center gap-3 overflow-hidden max-w-[640px] mx-auto">
+      <p className="ar text-2xl !leading-[1.7] shrink-0 px-1" dir="rtl" lang="ar" ><Written s={place?.surah ?? surah} n={words[c.word].n} from={words[c.word].i} palette={rule ? 'bad' : 'gold'}><Arabic word={words[c.word].word} /></Written></p>
+      <p className="text-[15.5px] leading-[1.12] line-clamp-3"><b>{rule && RULES[rule].n}</b> <span className="text-muted">{faults.length > 1 ? `(${faults.length} erreurs)` : ''}</span> {remark(c).heard}</p>
     </div>
   );
 };
@@ -156,12 +152,12 @@ export const Recite: React.FC<{
     setFailed(false); setLooked(p);
     return true;
   };
-  const turn = (step: 1 | -1) => { setPicked(null); if (!result) return goPage(wanted.current + step); setOpened(null); return lookAt(page + step); };
+  const turn = (step: number) => { setPicked(null); if (!result) return goPage(wanted.current + step); setOpened(null); return lookAt(page + step); };
   const away = !!result && (page < home || page > pageOf(surah, to));
   /** Une nouvelle prise, sur la page que l'on regarde. Le micro s'ouvre dans le geste même : Safari l'exige. */
   const start = () => { if (away) flushSync(() => choosePage(page)); void latestTake.current.start(); };
   const [zoomed, setZoomed] = useState(false);
-  const latestTurn = useRef(turn);
+  const leaf = useSpread() ? 2 : 1, latestTurn = useRef(turn);
   latestTurn.current = turn;
   const covered = settings || !!picked || !!opened || board;
   useEffect(() => {
@@ -169,11 +165,11 @@ export const Recite: React.FC<{
     // Le mushaf se lit de droite à gauche : la page suivante est à gauche.
     const press = (e: KeyboardEvent) => {
       if (document.querySelector('[role="dialog"]')) return;
-      if (e.key === 'ArrowLeft') void latestTurn.current(1); else if (e.key === 'ArrowRight') void latestTurn.current(-1);
+      if (e.key === 'ArrowLeft') void latestTurn.current(leaf); else if (e.key === 'ArrowRight') void latestTurn.current(-leaf);
     };
     window.addEventListener('keydown', press);
     return () => window.removeEventListener('keydown', press);
-  }, [covered]);
+  }, [covered, leaf]);
   const [hushed, setHushed] = useState(false);
   useEffect(() => { setHushed(false); }, [take.error, failed]);
 
@@ -187,17 +183,17 @@ export const Recite: React.FC<{
   const look = (w: PageWord) => {
     const id = wordId(w.s, w.n, w.i), wrong = missed.get(id), mark = marks.get(id);
     if (result) return {
-      out: !inPassage(w), lit: spokenId === id || (sheikhAt === w.n && w.s === surah),
+      out: !inPassage(w), ink: !!mark, lit: spokenId === id || (sheikhAt === w.n && w.s === surah),
       label: mark && `${spelled(w.word)}, à revoir : ${nameIn(ear, mark)}`,
       // Les corrections se posent une à une, dans l'ordre de la lecture.
-      style: mark ? { ...markStyle(redone.get(mark) === 'ok' ? 'var(--good)' : colorIn(ear, mark), openId === id), animationName: 'zy-mark', animationDelay: `${Math.min(rank.get(id)! * 90, 1100)}ms` }
-        : openId === id ? { boxShadow: '0 0 0 1.5px var(--ink)' } : undefined,
+      style: mark ? { ...markStyle(redone.get(mark) === 'ok' ? 'var(--good)' : colorIn(ear, mark), openId === id), animationDelay: `${Math.min(rank.get(id)! * 90, 1100)}ms` }
+        : openId === id ? TOUCHED : undefined,
     };
     return {
       dim: !!focus && !(inPassage(w) && w.word.rules.includes(focus)),
       out: !inPassage(w), // seul le numéro du verset le dit : toute la page reste lisible
-      lit: nowId === id || (!recording && sheikhAt === w.n && w.s === surah),
-      style: wrong ? missedStyle(ear.ruleOf(wrong)) : openId === id ? { boxShadow: '0 0 0 1.5px var(--ink)' } : undefined,
+      ink: !!wrong, lit: nowId === id || (!recording && sheikhAt === w.n && w.s === surah),
+      style: wrong ? missedStyle(ear.ruleOf(wrong)) : openId === id ? TOUCHED : undefined,
     };
   };
   const onWord = (w: PageWord) => {
@@ -220,6 +216,8 @@ export const Recite: React.FC<{
     const clear = () => {
       const w = el.querySelector(`[data-page] [data-id="${openId}"]`)?.getBoundingClientRect(), top = el.getBoundingClientRect().top;
       if (!w) return;
+      const g = glass.getBoundingClientRect();
+      if (w.right < g.left || w.left > g.right) { el.style.transform = ''; return; } // sur grand écran, la note est à côté
       const over = el.offsetTop + w.bottom - top + 16 - glass.offsetTop;
       el.style.transform = over > 0 ? `translateY(${-Math.min(over, w.top - top - 8)}px)` : '';
     };
@@ -251,13 +249,13 @@ export const Recite: React.FC<{
   const good = remarks.filter(c => redone.get(c) === 'ok').length, checking = !!result && (ear.state.step === 'load' || ear.state.step === 'listen');
   const status = !!result && !told && (ear.state.step === 'idle' || ear.state.step === 'error' || ear.unrecognised || ear.twin);
   if (!board || !result) return (
-    <div className={`zy-read ${zoomed || openId ? 'zy-under' : ''}`}>
+    <div className={`zy-read zy-desk ${zoomed || openId ? 'zy-under' : ''}`}>
       {recording ? <header className="zy-band"><div><div className="zy-live"><LiveNote ear={direct ? ear : null} surah={surah} /></div></div></header> : header}
       <main ref={stage} className="zy-stage" onClick={e => { if (openId && !(e.target as Element).closest('[data-id], button')) { take.audio.current?.pause(); openWord(null); setPicked(null); } }}>
         <MushafPage page={page} room={openId ? 0.35 : undefined} plain={!prefs.colors || !!marks.size} zoomed={zoomed} setZoomed={setZoomed} onWord={onWord} look={look} follow={follow} onTurn={busy ? null : turn} />
         {!recording && <>
-          <button className="zy-turn zy-turn-next" aria-label="Page suivante" disabled={busy || page === PAGE_COUNT} onClick={() => void turn(1)}><ChevronLeft className="w-6 h-6" /></button>
-          <button className="zy-turn zy-turn-prev" aria-label="Page précédente" disabled={busy || page === 1} onClick={() => void turn(-1)}><ChevronRight className="w-6 h-6" /></button>
+          <button className="zy-turn zy-turn-next" aria-label="Page suivante" disabled={busy || page > PAGE_COUNT - leaf} onClick={() => void turn(leaf)}><ChevronLeft className="w-6 h-6" /></button>
+          <button className="zy-turn zy-turn-prev" aria-label="Page précédente" disabled={busy || page <= leaf} onClick={() => void turn(-leaf)}><ChevronRight className="w-6 h-6" /></button>
         </>}
       </main>
       {recording && <VoiceGlow level={take.level} />}
@@ -308,10 +306,10 @@ export const Recite: React.FC<{
           </div>
         </Glass>
       )}
-      {picked && <WordInfo word={picked} beginner={prefs.beginner} panel={panel} openDrill={openDrill} onClose={() => setPicked(null)}
+      {picked && <WordInfo word={picked} beginner={prefs.beginner} prefs={prefs} setPrefs={setPrefs} panel={panel} openDrill={openDrill} onClose={() => setPicked(null)}
         onRecite={alone => { setPrefs(alone ? { surah: picked.s, from: picked.n, to: picked.n } : toPageEnd(picked.s, picked.n)); setPicked(null); }} />}
       {opened && ear.known && ear.words[opened.word] && (
-        <Correction ear={ear} take={take} surahNumber={surah} opened={opened} beginner={prefs.beginner} redone={redone} panel={panel} onOpen={openWord} onRedone={onRedone} openDrill={openDrill} save={save} />
+        <Correction ear={ear} take={take} surahNumber={surah} opened={opened} beginner={prefs.beginner} prefs={prefs} setPrefs={setPrefs} redone={redone} panel={panel} onOpen={openWord} onRedone={onRedone} openDrill={openDrill} save={save} />
       )}
       {dialogs}
     </div>

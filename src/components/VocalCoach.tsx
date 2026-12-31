@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { BookOpen, Dumbbell, Ear, House, Minus, Plus, Timer, TrendingUp } from 'lucide-react';
 import { DRILLS, Drill, PRIORITY, RULES } from '../coach/rules';
-import { fragment, loadPage, pageOf, pageParts, toPageEnd } from '../coach/text';
+import { loadPage, pageOf, pageParts, toPageEnd } from '../coach/text';
 import { drillFeedback, Feedback, fr, soundWarning } from '../coach/feedback';
 import { useTake } from '../coach/useTake';
 import { ReciterContext } from '../coach/reciters';
@@ -11,7 +11,7 @@ import { saveTake } from '../services/storage';
 import { CoachTake } from '../types/tajweed';
 import { History } from './CoachHistory';
 import { RuleCard, SelfCheck, Stats } from './CoachParts';
-import { Arabic } from './MushafPage';
+import { Fragment } from './MushafPage';
 import { Recite } from './Recite';
 import { Recorder, Sheikh } from './Recorder';
 import { Home } from './Home';
@@ -47,6 +47,8 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
   const go = (v: Tabs) => { setBack(false); setView(v); setDrill(null); setOpened(null); window.scrollTo({ top: 0 }); };
   const openDrill = (id: string) => { go('drills'); setDrill(DRILLS.find(d => d.id === id) ?? null); };
   const open = (surah: number, from: number, to: number) => { setPrefs({ surah, from, to }); go('quran'); };
+
+  useLayoutEffect(() => { document.documentElement.dataset.paper = prefs.night ? 'nuit' : 'jour'; }, [prefs.night]);
 
   const page = pageOf(prefs.surah, prefs.from);
   // La page est prête avant qu'on touche « Réciter » : le micro s'ouvre alors dans le geste même, ce que Safari exige.
@@ -89,10 +91,8 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
 
 /* ---------- Morceaux communs ---------- */
 
-const Fragment: React.FC<{ drill: Drill; className?: string }> = ({ drill, className = '' }) => (
-  <span className={`ar block ${className}`} dir="rtl" lang="ar">
-    {fragment(drill.w!).map((w, i) => <React.Fragment key={i}>{i > 0 && ' '}<Arabic word={w} /></React.Fragment>)}
-  </span>
+const FragmentLine: React.FC<{ drill: Drill; className?: string }> = ({ drill, className = '' }) => (
+  <span className={`ar block ${className}`} dir="rtl" lang="ar"><Fragment drill={drill} /></span>
 );
 
 /* ---------- Exercices ---------- */
@@ -108,7 +108,7 @@ const DrillList: React.FC<{ openDrill: (id: string) => void }> = ({ openDrill })
         <List>
           {DRILLS.filter(d => d.g === g).map(d => (
             <Shortcut key={d.id} icon={VOICE_ICON[d.id] ?? (d.ear ? Ear : Timer)} name={`Commencer : ${d.n}`} title={d.n} text={d.goal ?? RULES[d.r!].t} onClick={() => openDrill(d.id)}
-              side={d.w && <Fragment drill={d} className="text-[24px] !leading-[1.7] shrink-0" />} />
+              side={d.w && <FragmentLine drill={d} className="text-[24px] !leading-[1.7] shrink-0" />} />
           ))}
         </List>
       </section>
@@ -145,7 +145,7 @@ const DrillView: React.FC<{
       <section className="space-y-3 !mt-3">
         {d.w ? (
           <>
-            <Fragment drill={d} className="text-[44px] !leading-[1.9] text-center" />
+            <FragmentLine drill={d} className="text-[44px] !leading-[1.9] text-center" />
             <RuleCard id={d.r!} beginner={prefs.beginner} />
             <p className="text-sm text-muted">{d.ear ? 'Arrêtez-vous sur le dernier mot, puis réécoutez la fin au ralenti.' : 'Réglez le tempo, suivez le point qui bat, et ne récitez que ces mots.'}</p>
             <Sheikh s={d.w[0]} from={d.w[1]} to={d.w[1]} stopWhen={take.state === 'recording'} />

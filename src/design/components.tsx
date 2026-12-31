@@ -5,6 +5,7 @@ import { Count, SwapIcon, VoiceHalo } from './alive';
 import { useDrawer } from './drawer';
 import { Motion } from './motion';
 import './design.css';
+import './livre.css';
 
 /** Une seule famille d'icônes, au trait. */
 export const Icon: React.FC<{ of: LucideIcon; size?: number }> = ({ of: Of, size = 21 }) => <Of size={size} strokeWidth={1.7} aria-hidden="true" />;
@@ -37,7 +38,7 @@ export const BigAction: React.FC<{ icon: LucideIcon; label: string; disabled?: b
 
 /** La carte principale : un seul mot du titre, entre <em>, est doré. */
 export const Hero: React.FC<{ label: string; title: React.ReactNode; text: string; pill?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode }> = ({ label, title, text, pill, actions, children }) => (
-  <header className="zy-hero">
+  <header className="zy-hero zy-desk">
     <div className="zy-hero-top"><Label>{label}</Label><div className="zy-icons">{actions}</div></div>
     <h1 className="zy-hero-title">{title}</h1>
     <p className="zy-hero-text">{text}</p>

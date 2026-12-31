@@ -1,73 +1,149 @@
 /*
- * Système visuel « sombre et doré » de Zayyin AI.
+ * Système visuel « livre » de Zayyin AI : un mushaf relié, posé sur une table bleu lapis.
+ * Trois matières : le papier (:root et tout ce qui est posé dessus), le papier de nuit, et la table (.zy-desk).
  * Toute couleur, taille ou forme d'un composant vient d'ici ; aucune valeur en dur ailleurs.
  */
-:root {
-  /* Fonds */
-  --zy-bg: #0a0a0a;
-  --zy-card: #161616;
-  --zy-page: #111110;
-  --zy-edge: rgba(201, 168, 106, 0.28);
-  --zy-inset: #1f1f1f;
-  --zy-off: #292929;
-  --zy-track: #2d2d2d;
-  --zy-switch-off: #6b6b69; /* 3:1 sur les fonds de carte */
-  --zy-chip: rgba(255, 255, 255, 0.08);
-  --zy-border: rgba(255, 255, 255, 0.1);
-  --zy-hero: linear-gradient(155deg, #303030 0%, #121212 90%);
-  --zy-bar: rgba(24, 24, 24, 0.8);
-  --zy-glass: rgba(26, 26, 26, 0.62);
-  --zy-chrome: rgba(10, 10, 10, 0.72);
-  --zy-hair: rgba(255, 255, 255, 0.09);
-  --zy-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -12px 24px -14px rgba(255, 255, 255, 0.14);
+:root, .zy-paper {
+  /* Le papier */
+  --zy-bg: #fbf4df;
+  --zy-card: #fffbef;
+  --zy-page: #fbf4df;
+  --zy-edge: rgba(184, 138, 43, 0.55);
+  --zy-inset: #f3e8cb;
+  --zy-off: #eddfb9;
+  --zy-track: #e2d2a8;
+  --zy-switch-off: #8d8168;
+  --zy-chip: rgba(27, 58, 134, 0.08);
+  --zy-border: rgba(140, 105, 40, 0.3);
+  --zy-bar: rgba(255, 251, 239, 0.93);
+  --zy-glass: #fffdf4;
+  --zy-chrome: rgba(251, 244, 223, 0.88);
+  --zy-hair: rgba(140, 105, 40, 0.24);
+  --zy-glass-edge: inset 0 0 0 1px rgba(184, 138, 43, 0.35);
+  --zy-grip: rgba(29, 26, 22, 0.24);
 
-  /* Textes */
-  --zy-text: #ffffff;
-  --zy-text-2: #dededc;
-  --zy-text-3: #a8a8a5;
+  /* L'encre */
+  --zy-text: #1d1a16;
+  --zy-text-2: #403829;
+  --zy-text-3: #685c47;
 
-  /* Action forte, un seul accent */
-  --zy-strong: #ffffff;
-  --zy-on-strong: #0a0a0a;
-  --zy-gold: #c9a86a;
-  --zy-on-gold: #14100a;
-  --zy-gold-link: #d2b47c;
-  --zy-gold-hero: #dfc590;
-  --zy-gold-soft: #282219;
+  /* L'action, à l'encre bleue ; l'or pour la voix */
+  --zy-strong: #1b3a86;
+  --zy-on-strong: #fff8e6;
+  --zy-gold: #8a6414;
+  --zy-on-gold: #fff8e6;
+  --zy-gold-link: #1b3a86;
+  --zy-gold-hero: #8a6414;
+  --zy-gold-soft: #f6e5b4;
+  --zy-lit: #f3dc9a;
 
   /* États, jamais pour décorer */
-  --zy-doing: #86cfa0;
-  --zy-review: #e0a93a;
-  --zy-done: #8c9bf2;
-  --zy-error: #f28b82;
+  --zy-doing: #0c6b43;
+  --zy-review: #8a5a00;
+  --zy-done: #0c6b43;
+  --zy-error: #b3202a;
+  --zy-madd: #b3202a;
+  --zy-nez: #0c6b43;
+  --zy-fus: #6a3a93;
+  --zy-qal: #1b57a6;
+  --zy-float: 0 12px 34px rgba(40, 26, 4, 0.3);
+}
+:root[data-paper="nuit"], :root[data-paper="nuit"] .zy-paper {
+  --zy-bg: #141d38;
+  --zy-card: #1b2648;
+  --zy-page: #141d38;
+  --zy-edge: rgba(199, 154, 60, 0.5);
+  --zy-inset: #222e55;
+  --zy-off: #2a3761;
+  --zy-track: #33416d;
+  --zy-switch-off: #7681a3;
+  --zy-chip: rgba(244, 235, 210, 0.1);
+  --zy-border: rgba(199, 154, 60, 0.32);
+  --zy-bar: rgba(24, 34, 66, 0.93);
+  --zy-glass: #1c274a;
+  --zy-chrome: rgba(20, 29, 56, 0.88);
+  --zy-hair: rgba(244, 235, 210, 0.13);
+  --zy-glass-edge: inset 0 0 0 1px rgba(199, 154, 60, 0.45);
+  --zy-grip: rgba(244, 235, 210, 0.3);
+  --zy-text: #f4ebd2;
+  --zy-text-2: #ddd3b8;
+  --zy-text-3: #b3ab98;
+  --zy-strong: #e2bd68;
+  --zy-on-strong: #141d38;
+  --zy-gold: #e2bd68;
+  --zy-on-gold: #141d38;
+  --zy-gold-link: #eed08a;
+  --zy-gold-hero: #e2bd68;
+  --zy-gold-soft: #3a3a45;
+  --zy-lit: #54471f;
+  --zy-doing: #79d8a4;
+  --zy-review: #f0c75a;
+  --zy-done: #79d8a4;
+  --zy-error: #ff8f86;
+  --zy-madd: #ff9d94;
+  --zy-nez: #79d8a4;
+  --zy-fus: #cda6f0;
+  --zy-qal: #8ec2ff;
+  --zy-float: 0 14px 40px rgba(0, 0, 0, 0.6);
+}
+.zy-desk {
+  --zy-card: rgba(255, 255, 255, 0.07);
+  --zy-inset: #20397c;
+  --zy-off: rgba(255, 255, 255, 0.14);
+  --zy-chip: rgba(255, 255, 255, 0.12);
+  --zy-border: rgba(244, 217, 140, 0.26);
+  --zy-chrome: rgba(15, 35, 92, 0.86);
+  --zy-text: #f8efd6;
+  --zy-text-2: #e9e0c5;
+  --zy-text-3: #c3c8dd;
+  --zy-strong: #f0cf7e;
+  --zy-on-strong: #14224f;
+  --zy-gold: #f0cf7e;
+  --zy-on-gold: #14224f;
+  --zy-gold-link: #f0cf7e;
+  --zy-gold-hero: #f0cf7e;
+  --zy-gold-soft: rgba(240, 207, 126, 0.18);
+  --zy-review: #f0c75a;
+  --zy-done: #79d8a4;
+  --zy-error: #ffa39b;
+  --zy-madd: #ffa39b;
+  --zy-nez: #79d8a4;
+  --zy-fus: #d6b4f5;
+  --zy-qal: #9dcaff;
+}
 
-  /* Typographie : la police du système sur les appareils Apple (San Francisco, taille optique comprise), Inter ailleurs.
+:root {
+  --zy-desk: #17317a;
+  --zy-desk-2: #0b1c4c;
+  --zy-wax: #a51d2a;
+  --zy-on-wax: #fdeee2;
+
+  /* Typographie : Alegreya Sans, dessinée pour les livres ; ses lettres sont petites, d'où des corps un peu plus grands.
      En rem : le texte suit la taille choisie dans le navigateur. graisse taille/interligne police */
-  --zy-font: -apple-system, "Inter", system-ui, sans-serif;
-  --zy-t-screen: 700 2.125rem/1.12 var(--zy-font);
-  --zy-t-hero: 700 1.875rem/1.13 var(--zy-font);
-  --zy-t-card: 700 1.3125rem/1.22 var(--zy-font);
-  --zy-t-row: 600 1.0625rem/1.3 var(--zy-font);
-  --zy-t-body: 400 1rem/1.42 var(--zy-font);
-  --zy-t-lead: 400 1.0625rem/1.41 var(--zy-font);
-  --zy-t-label: 600 0.8125rem/1.35 var(--zy-font);
-  --zy-t-key: 700 1.625rem/1.1 var(--zy-font);
-  --zy-t-button: 600 1.0625rem/1 var(--zy-font);
-  --zy-t-small: 500 0.8125rem/1.38 var(--zy-font);
+  --zy-font: "Alegreya Sans", -apple-system, system-ui, sans-serif;
+  --zy-t-screen: 700 2.4rem/1.12 var(--zy-font);
+  --zy-t-hero: 700 2.1rem/1.13 var(--zy-font);
+  --zy-t-card: 700 1.5rem/1.22 var(--zy-font);
+  --zy-t-row: 700 1.2rem/1.3 var(--zy-font);
+  --zy-t-body: 400 1.125rem/1.42 var(--zy-font);
+  --zy-t-lead: 400 1.2rem/1.41 var(--zy-font);
+  --zy-t-label: 700 0.95rem/1.35 var(--zy-font);
+  --zy-t-key: 700 1.8rem/1.1 var(--zy-font);
+  --zy-t-button: 700 1.2rem/1 var(--zy-font);
+  --zy-t-small: 500 0.96rem/1.38 var(--zy-font);
   /* L'interlettrage dépend de la taille : serré en grand, neutre en petit */
-  --zy-tight: -0.022em;
-  --zy-snug: -0.014em;
+  --zy-tight: -0.01em;
+  --zy-snug: -0.004em;
 
   /* Formes et espaces */
   --zy-gutter: 16px;
   --zy-gap: 14px;
   --zy-pad: 20px;
-  --zy-r-card: 26px;
-  --zy-r-hero: 30px;
-  --zy-r-icon: 15px;
-  --zy-r-bar: 28px;
-  --zy-r-sheet: 32px;
-  --zy-float: 0 14px 40px rgba(0, 0, 0, 0.55);
+  --zy-r-card: 10px;
+  --zy-r-hero: 12px;
+  --zy-r-icon: 9px;
+  --zy-r-bar: 16px;
+  --zy-r-sheet: 14px;
 
   /* Mouvement */
   --zy-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -75,10 +151,7 @@
   --zy-out: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
-/* Contraste renforcé : des surfaces pleines, des contours francs */
+/* Contraste renforcé : une encre plus noire, des traits francs */
 @media (prefers-contrast: more) {
-  :root { --zy-border: rgba(255, 255, 255, 0.45); --zy-hair: rgba(255, 255, 255, 0.4); --zy-text-2: #ffffff; --zy-text-3: #d6d6d3; --zy-chip: #333333; }
-}
-@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
-  :root { --zy-bar: #181818; --zy-glass: #1f1f1f; --zy-chrome: #0a0a0a; }
+  :root:not([data-paper="nuit"]) { --zy-text-2: #1d1a16; --zy-text-3: #3a3223; --zy-border: rgba(80, 55, 10, 0.75); --zy-hair: rgba(80, 55, 10, 0.6); }
 }
