@@ -445,3 +445,41 @@ body { background: var(--zy-desk); }
 .zy-surah i.zy-arrive { animation: lv-write 0.9s 0.12s cubic-bezier(0.35, 0.1, 0.3, 1) backwards; }
 @keyframes lv-write { from { clip-path: inset(-40% -6% -40% 106%); opacity: 0; } 30% { opacity: 1; } to { clip-path: inset(-40% -6% -40% -6%); } }
 @media (prefers-reduced-motion: reduce) { .lv-trace { display: none; } .zy .bk-pearl { transition: none; } }
+
+/* ---------- Réciter de mémoire (Memory.tsx) ---------- */
+/* Un mot caché laisse sa place, comme une ligne à remplir ; une fois dit, il vient à l'encre. */
+.zy-word > span:first-child { transition: opacity 0.5s, filter 0.5s; }
+.bk-hid > span:first-child { opacity: 0; transition-duration: 0.2s; }
+.bk-lens .bk-hid > span:first-child { filter: blur(5px); } /* pas sur toute la page : trop de flous pour un téléphone */
+.bk-hid::after { content: ""; position: absolute; inset: auto 7% 24%; height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--zy-gold) 50%, transparent); }
+.bk-hint { position: absolute; top: 0; right: 0.04em; font-weight: 400; line-height: inherit; white-space: nowrap; color: var(--zy-gold); animation: bk-hint 0.6s var(--zy-out) backwards; }
+.bk-lens .bk-hint { font-size: 0.86em; line-height: 2.1; }
+@keyframes bk-hint { from { opacity: 0; filter: blur(6px); transform: translateY(0.2em) scale(0.85); } }
+
+/* Le mot que l'on reprend respire ; à chaque essai il fait un petit signe, sans rouge. */
+.zy-word.bk-held { z-index: 3; border-radius: 0.24em; animation: bk-nod-a 0.55s var(--zy-out); }
+.zy-word.bk-held[data-tries="0"] { animation-name: bk-nod-b; }
+.bk-held::before { content: ""; position: absolute; z-index: -1; inset: 8% -0.1em !important; clip-path: none !important; border: 2px solid var(--zy-gold) !important; border-radius: 0.24em !important; background: color-mix(in srgb, var(--zy-gold) 15%, var(--zy-page)) !important; animation: bk-breathe 2.2s ease-in-out infinite !important; }
+@keyframes bk-nod-a { 25% { transform: translateX(-5px); } 60% { transform: translateX(3px); } }
+@keyframes bk-nod-b { 25% { transform: translateX(-5px); } 60% { transform: translateX(3px); } }
+@keyframes bk-breathe { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--zy-gold) 16%, transparent); } }
+
+.zy-live:has(.bk-thread) { position: relative; }
+.bk-thread { position: absolute; inset: auto 12% -4px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #c08a1e, #f3cf73); transform-origin: 0 50%; transition: transform 0.8s var(--zy-out); }
+.zy-surah:is(.bk-cheer) { text-align: center; color: var(--zy-gold); }
+.zy-surah:is(.bk-cheer) > span { justify-content: center; }
+.bk-cheer svg { animation: bk-spark 0.9s var(--zy-pop) backwards; }
+@keyframes bk-spark { from { opacity: 0; transform: rotate(-70deg) scale(0.2); } }
+
+.bk-again { display: flex; align-items: center; gap: 12px; max-width: 640px; margin-inline: auto; padding: 0 12px; overflow: hidden; border-radius: 8px; background: var(--zy-glass); color: var(--zy-text); }
+.bk-again > .ar { flex-shrink: 0; min-width: 38px; text-align: center; font-size: 27px; line-height: 48px; color: var(--zy-gold); }
+.bk-again > i { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; color: var(--zy-gold); background: color-mix(in srgb, var(--zy-gold) 14%, transparent); }
+.bk-again > i svg { animation: bk-back 0.8s 0.1s var(--zy-out) backwards; }
+@keyframes bk-back { from { transform: rotate(200deg); } }
+.bk-again b { display: block; font-size: 17px; }
+
+.zy-dock:has(.bk-helpers) { z-index: 7; } /* au-dessus du verset agrandi */
+.zy-dock > .bk-helpers { position: absolute; height: auto; z-index: 10; bottom: calc(100% + 8px); left: 0; right: 0; display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+.bk-helpers .btn { pointer-events: auto; gap: 7px; min-height: 44px; padding-inline: 15px; color: var(--zy-text); background: var(--zy-inset); border: 1px solid var(--zy-border); box-shadow: var(--zy-float); animation: zy-arrive 0.4s var(--zy-out) backwards; }
+.bk-helpers .bk-offer { color: var(--zy-gold); border-color: currentColor; }
+@media (prefers-reduced-motion: reduce) { .zy-word.bk-held, .bk-held::before, .bk-cheer svg, .bk-again > i svg { animation: none !important; } .bk-hint { animation-name: zy-fade; } .zy .bk-thread { transition: none; } }

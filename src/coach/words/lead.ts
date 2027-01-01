@@ -23,6 +23,8 @@ export class Lead {
   private strikes = 0;
   private doubt = false;
   private hold = new HoldEar();
+  /** Les mots finis et reconnus par le suivi : on peut les montrer à qui récite de mémoire. */
+  readonly seen = new Set<number>();
   private granted = -1;           // le mot d'avance déjà accordé
   private since = 0;
 
@@ -49,7 +51,7 @@ export class Lead {
   get seconds() { return this.n / RATE; }
 
   /** Le suivi repart sur un autre passage : ce qu'il disait ne vaut plus. */
-  moved() { this.track = null; this.past = []; this.strikes = 0; this.doubt = false; }
+  moved() { this.seen.clear(); this.track = null; this.past = []; this.strikes = 0; this.doubt = false; }
 
   /** Secondes de la prise à l'instant wall. */
   clock(wall: number) { return (wall - this.start) / 1000; }
@@ -62,6 +64,7 @@ export class Lead {
   heard(t: Tracking) {
     // Une écoute qui ne reconnaît rien, un instant, n'éteint pas le mot déjà éclairé.
     const was = this.track;
+    t.said?.forEach(w => this.seen.add(w));
     this.track = t.at < 0 && was && was.at >= 0 ? { ...was, end: t.end, eta: [] } : t;
     this.past.push({ end: t.end, at: t.at });
     if (this.past.length > 200) this.past.splice(0, 100);

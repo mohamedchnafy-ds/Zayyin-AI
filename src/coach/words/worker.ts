@@ -4,20 +4,20 @@ import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import { read, Reading, WordForms } from './align';
 import { Finder, Passage, Place } from './find';
 import { hear, Model } from './hear';
-import { LiveEar, LiveReading } from './live';
+import { LiveEar, LiveReading, REDO } from './live';
 import { Tracker, Tracking } from './track';
 import { NEMO, WHISPER } from './mel';
 import { refsUrl } from './refsUrl';
 import searchUrl from './search.txt?url&no-inline';
 
 /** unit : le madd naturel déjà mesuré, quand on reprend un mot seul. anywhere : chercher dans tout le Coran si ce n'est pas ce passage. */
-export interface Job extends Passage { id: number; unit?: number; anywhere?: boolean; samples: Float32Array; phrases: { a: number; b: number }[] }
+export interface Job extends Passage { id: number; unit?: number; anywhere?: boolean; samples: Float32Array; phrases: { a: number; b: number }[]; /** Récité de mémoire, avec des reprises de plus loin. */ recall?: boolean }
 /** Premier message : le modèle à charger. Pour en changer, on relance un worker neuf : un téléphone ne tient pas deux modèles en mémoire. */
 export interface Choice { precise: boolean }
 /** Charger le modèle d'avance, sans rien écouter. */
 export interface Warm { warm: number; /** Le modèle seul, sans l'index du Coran. */ bare?: boolean }
 /** Pendant la récitation : on ouvre l'écoute, on envoie le son au fil de la voix, on ferme. */
-export type LiveJob = { live: number } & ({ open: Passage } | { sound: Float32Array } | { close: true });
+export type LiveJob = { live: number } & ({ open: Passage; recall: boolean } | { sound: Float32Array } | { resume: number } | { close: true });
 /** Le mot en cours seulement, dans un worker à part : il ne doit jamais attendre l'écoute qui juge. resync : il s'est perdu, repartir de ce mot. */
 export type TrackJob = { track: number } & ({ open: Passage; origin: number } | { sound: Float32Array } | { resync: number } | { close: true });
 /** place : la récitation a été retrouvée ailleurs que dans le passage demandé. twin : un autre endroit du Coran dit la même chose. */
@@ -99,7 +99,8 @@ async function warm(id: number, bare = false) {
   try { await mine; send({ id, step: 'ready' }); } catch { if (ready === mine) ready = null; send({ id, step: 'error', network: true }); }
 }
 
-async function handle({ id, samples, phrases, unit, anywhere, ...passage }: Job) {
+async function handle({ id, samples, phrases, unit, anywhere, recall, ...passage }: Job) {
+  const going = recall ? { back: REDO } : {};
   let loaded = false;
   try {
     const words = await wordsOf(passage), model = await prepare(id); loaded = true;
@@ -107,10 +108,10 @@ async function handle({ id, samples, phrases, unit, anywhere, ...passage }: Job)
     const heard = await hear(samples, phrases, model, progress => send({ id, step: 'listen', progress }));
     const { place, sure } = (anywhere && (await getFinder())?.find(heard.text, passage, true)) || { place: undefined, sure: true };
     if (place) {
-      const reading = read(await wordsOf(place), place.verseEnd, heard);
+      const reading = read(await wordsOf(place), place.verseEnd, heard, NaN, going);
       if (reading.recognised) { send({ id, step: 'done', reading, place, twin: !sure }); return; }
     }
-    send({ id, step: 'done', reading: read(words, passage.verseEnd, heard, unit) });
+    send({ id, step: 'done', reading: read(words, passage.verseEnd, heard, unit, going) });
   } catch {
     if (!loaded && !(await ready?.then(() => true, () => false))) ready = null;
     send({ id, step: 'error', network: !loaded });
@@ -140,12 +141,13 @@ function onLive(m: LiveJob) {
     const id = m.live;
     const model = prepare(id), words = wordsOf(m.open);
     void getFinder();
-    live = { id, ear: new LiveEar(m.open, wordsOf, { front: precise ? NEMO : WHISPER, run: async (mel, frames) => (await model).run(mel, frames) }, () => finder) };
+    live = { id, ear: new LiveEar(m.open, wordsOf, { front: precise ? NEMO : WHISPER, run: async (mel, frames) => (await model).run(mel, frames) }, () => finder, m.recall) };
     // Sans modèle, la prise continue ; l'écoute complète dira ce qui a manqué.
     model.catch(() => { ready = null; });
     Promise.all([model, words]).catch(() => { if (live?.id === id) live = null; send({ id, step: 'error', network: true }); });
   } else if (live?.id === m.live) {
     if ('close' in m) { live = null; return; }
+    if ('resume' in m) { live.ear.resume(m.resume); return; }
     live.ear.push(m.sound);
     if (!following && live.ear.waiting) { following = true; queue = queue.then(follow); }
   }

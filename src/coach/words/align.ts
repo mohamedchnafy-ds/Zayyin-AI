@@ -24,7 +24,7 @@ export interface Reading { checks: Check[]; heardWords: number[]; said: Said[]; 
 export interface Reach { word: number; a: number; hit: number; core: number }
 
 /** Pour suivre une voix qui n'a pas fini. open : le dernier mot peut n'être qu'entamé. free : elle peut avoir commencé à n'importe quel mot, et non au début d'un verset. */
-export interface Going { open?: boolean; free?: boolean }
+export interface Going { open?: boolean; free?: boolean; /** Le mot que l'on attend, après une erreur : on peut repartir de lui ou d'un peu avant. */ resume?: number; /** De combien de mots on peut revenir en arrière. */ back?: number }
 
 const MIN_PROB = 0.3;
 /** Un madd allongé dure au moins deux madds naturels du même récitateur ; en dessous de ce rapport, il est trop court. */
@@ -36,7 +36,7 @@ const SWALLOWED = 0.7;
 /** Une ghunna dure deux temps, comme un madd naturel : chez qui récite vite, elle est brève sans être trop courte. */
 const NASAL = 1;
 const LONG = 'اۥۦ', HARAKAT = 'َُِ', MIN_NATURAL = 2;
-const STOP = 2, JOIN_VERSES = 1, REPEAT = 1, BACK = 4, EXTRA = 0.5, UNREAD = 0.6, LATE = 3, SAME = 0.4; // LATE : prix fixe pour commencer ou finir ailleurs qu'aux bords du passage
+const STOP = 2, JOIN_VERSES = 1, REPEAT = 1, BACK = 4, FAR = 3, EXTRA = 0.5, UNREAD = 0.6, LATE = 3, SAME = 0.4; // LATE : prix fixe pour commencer ou finir ailleurs qu'aux bords du passage
 const WHOLE = 0.5, PART = 0.4; // part des lettres retrouvées, sur tout le passage ou sur les mots parcourus
 // Dans un long passage, quelques mots courants se retrouvent toujours : MINE est la part de ce qui a été dit qui doit venir du passage.
 // Si l'on a surtout récité autre chose après, il faut BEYOND lettres retrouvées, sans trous (SURE).
@@ -44,7 +44,7 @@ const MINE = 0.45, BEYOND = 20, SURE = 0.7;
 export const NOT_CORE = new Set('اۥۦَُِںڇ۾ـٲؙ۪ۜ');
 
 /** Chemin le moins coûteux à travers les mots : arrêts, reprises quelques mots plus haut, versets enchaînés ou non. */
-function path(words: WordForms[], verseEnd: boolean[], h: string, { free = false, open = false }: Going) {
+function path(words: WordForms[], verseEnd: boolean[], h: string, { free = false, open = false, resume = -1, back = BACK }: Going) {
   const W = words.length, N = h.length;
   const base: number[] = [], len: number[] = [], sym: string[] = [], owner: number[] = [];
   for (let w = 0; w < W; w++) for (let f = 0; f < 4; f++) {
@@ -74,10 +74,10 @@ function path(words: WordForms[], verseEnd: boolean[], h: string, { free = false
         const b = base[n], end = b + len[n];
         for (let s = b + 1; s <= end; s++) { const o = v[s - 1] + drop[s]; if (o < v[s]) { v[s] = o; from[row + s] = -3; } }
         if (f % 2 === 0) { const c = verseEnd[w] ? JOIN_VERSES : 0; jump(end, n - f + 4, c); jump(end, n - f + 5, c); }
-        else for (let r = Math.min(verseStart[w], w - BACK + 1); r <= Math.min(W - 1, w + 1); r++) {
-          // On reprend quelques mots plus haut, ou au début du verset.
-          if (r < 0 || (r < w - BACK + 1 && r !== verseStart[w])) continue;
-          const c = (verseEnd[w] ? 0 : STOP) + (r <= w ? REPEAT : 0);
+        else for (let r = Math.max(0, Math.min(verseStart[w], w - back + 1, resume < 0 ? w : verseStart[resume])); r <= Math.min(W - 1, w + 1); r++) {
+          // On reprend quelques mots plus haut, au début du verset, ou au mot attendu.
+          if (r < w - back + 1 && r !== verseStart[w] && !(resume >= 0 && (r === verseStart[resume] || (r <= resume && r > resume - BACK)))) continue;
+          const c = (verseEnd[w] ? 0 : STOP) + (r <= w ? REPEAT : 0) + (r < w - BACK + 1 && r !== verseStart[w] && r !== resume ? FAR : 0);
           for (const g of [2, 3]) if (jump(end, r * 4 + g, c) && r <= w) again = true;
         }
       }
@@ -88,7 +88,7 @@ function path(words: WordForms[], verseEnd: boolean[], h: string, { free = false
     const verse = w === 0 || verseEnd[w - 1];
     if (verse || free) for (const f of [2, 3]) {
       const n = w * 4 + f;
-      if (len[n] >= 0) { prev[base[n]] = !w ? 0 : verse ? LATE : LATE + 1; if (verse) spare[base[n]] = 1; }
+      if (len[n] >= 0) { prev[base[n]] = !w || w === resume ? 0 : verse ? LATE : LATE + 1; if (verse) spare[base[n]] = 1; }
     }
   }
   from.fill(-1, 0, S);

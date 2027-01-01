@@ -57,6 +57,8 @@ export function useTake(onResult: (r: Analysis) => void) {
   const job = useRef(0);
   /** Appelé au début d'une prise au micro ; rend la fonction qui recevra le son à 16 kHz au fil de la voix. */
   const listener = useRef<(() => (x: Float32Array) => void) | null>(null);
+  /** Le contexte ouvert par le geste qui a lancé la prise : lui seul peut faire un son pendant qu'elle dure. */
+  const context = useRef<AudioContext | null>(null);
   const until = useRef(Infinity);
   const cb = useRef(onResult);
   cb.current = onResult;
@@ -137,6 +139,7 @@ export function useTake(onResult: (r: Analysis) => void) {
       setError(micError(e));
       return;
     }
+    context.current = ac;
     let keep = true, raf = 0, next = 0, mute = 0;
     const t0 = performance.now(), raw = new Float32Array(4096), y = new Float32Array(700), q = ac.sampleRate / 8000;
 
@@ -194,7 +197,7 @@ export function useTake(onResult: (r: Analysis) => void) {
   };
 
   return {
-    state, result, error, seconds, isPlaying, live, level, audio, samples, listener, start, reset, play,
+    state, result, error, seconds, isPlaying, live, level, audio, samples, listener, context, start, reset, play,
     stop: () => session.current?.stop(true),
     importFile: (f: File) => { reset(); void load(f); },
   };

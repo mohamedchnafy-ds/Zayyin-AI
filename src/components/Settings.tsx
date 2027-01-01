@@ -4,12 +4,13 @@ import { RECITERS } from '../coach/reciters';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
 import { furthest, info, loadPage, PAGE_COUNT, toPageEnd, verses } from '../coach/text';
 import type { Take } from '../coach/useTake';
-import { LIGHT_MB, PRECISE_MB, type Paper, type Prefs } from '../services/prefs';
+import { LIGHT_MB, LISTENING, PRECISE_MB, type Paper, type Prefs } from '../services/prefs';
 import { clearVoice, onVoice, voiceSize } from '../services/voice';
 import { ImportButton } from './Recorder';
 import { Segmented, Sheet } from '../design/components';
 import { COVERS, coverOf } from '../design/covers';
 import { BEATS, nearBeat } from './HoldMadd';
+import { previewChime } from '../coach/chime';
 import { Follow } from './Follow';
 import { Logo } from './ui';
 
@@ -40,6 +41,7 @@ const PageJump: React.FC<{ page: number; goPage: (p: number) => Promise<boolean>
 };
 
 const SELECT = 'field';
+const AFTER = [2, 3, 5].map(n => ({ id: String(n), label: `${n} essais` }));
 const PAPERS: { id: Paper; label: string }[] = [{ id: 'auto', label: 'Automatique' }, { id: 'jour', label: 'Jour' }, { id: 'nuit', label: 'Nuit' }];
 
 /** Ce que l'écran du Coran ajoute aux réglages : la page ouverte, la prise et les règles du passage. */
@@ -116,6 +118,13 @@ export const Settings: React.FC<{
       <div className="space-y-7">
         {onPage && <Passage prefs={prefs} setPrefs={setPrefs} onPage={onPage} onClose={onClose} />}
 
+        <Group title="Réciter de mémoire">
+          <Toggle label="Cacher le texte" note="Chaque mot se montre une fois que vous l'avez dit. Le ruban « Cacher », sous la page, fait la même chose." on={prefs.hide} set={hide => setPrefs(hide ? { hide, ...LISTENING } : { hide })} />
+          <Toggle label="M'arrêter quand je me trompe" note="L'app attend que vous repreniez le mot avant de continuer. Seules les erreurs de lecture l'arrêtent, jamais le tajwid." on={prefs.strict} set={strict => setPrefs(strict ? { strict, ...LISTENING } : { strict })} />
+          {prefs.strict && <Toggle label="Me prévenir par un son" note="Deux notes douces, à chaque fois qu'il faut reprendre." on={prefs.chime} set={chime => { setPrefs({ chime }); if (chime) previewChime(); }} />}
+          {prefs.strict && <div className="px-[18px] py-3 space-y-2"><p className="leading-snug">Me souffler la première lettre après<span className="block text-[13px] text-muted">Ensuite vient le début du mot, puis le mot entier.</span></p><Segmented label="Me souffler la première lettre après" options={AFTER} value={String(prefs.after)} onChange={n => setPrefs({ after: +n })} /></div>}
+        </Group>
+
         <Group title="Suivre ma récitation">
           <Toggle label="Agrandir le verset que je récite" note="Il reprend sa place sur la page quand vous terminez." on={prefs.lens} set={lens => setPrefs({ lens })} />
           <Follow value={prefs.guide} onChange={guide => setPrefs({ guide })} />
@@ -133,14 +142,14 @@ export const Settings: React.FC<{
         </Group>
 
         <Group title="Ce que l'app corrige">
-          <Toggle label="Erreurs de lecture" note="Mot sauté ou changé, lettre ou voyelle fausse." on={prefs.misread} set={misread => setPrefs({ misread })} />
+          <Toggle label="Erreurs de lecture" note="Mot sauté ou changé, lettre ou voyelle fausse." on={prefs.misread} set={misread => setPrefs(misread ? { misread } : { misread, hide: false, strict: false })} />
           <Toggle label="Règles de tajwid" note="Madd, ghunna, qalqala, idghâm, ikhfâ'…" on={prefs.tajwid} set={tajwid => setPrefs({ tajwid })} />
           {!prefs.misread && !prefs.tajwid && <p className="px-[18px] py-3 text-[13px] text-muted">Rien ne sera corrigé. L'app suit seulement vos mots.</p>}
         </Group>
 
         <Group title="Pendant la récitation">
           <Toggle label="Montrer mes erreurs pendant que je récite" note={firstUse ? `Premier usage : ${prefs.precise ? PRECISE_MB : LIGHT_MB} Mo à télécharger, mieux vaut être en Wi-Fi.` : undefined}
-            on={prefs.words && prefs.live} set={on => setPrefs(on ? { words: true, live: true } : { live: false })} />
+            on={prefs.words && prefs.live} set={on => setPrefs(on ? { words: true, live: true } : { live: false, hide: false, strict: false })} />
           <Toggle label="Compter les temps pendant que je récite" note="Sous le mot, une barre montre combien de temps tenir le madd ou la ghunna, et se remplit tant que vous tenez." on={prefs.count} set={count => setPrefs({ count })} />
           {prefs.count && <div className="px-[18px] py-3 space-y-2"><p>Mon rythme, pour compter un temps</p><Segmented label="Mon rythme" options={BEATS} value={nearBeat(prefs.beat)} onChange={b => setPrefs({ beat: +b })} /></div>}
           <Toggle label="Écoute plus précise (essai)" note={`Trouve plus d'erreurs, mais répond moins vite. ${PRECISE_MB} Mo à télécharger une fois, dès que vous l'activez, de préférence en Wi-Fi.`}

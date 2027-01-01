@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { AudioLines, ChevronLeft, ChevronRight, TableOfContents, Palette, Pause, Play, Settings as Gear, X } from 'lucide-react';
+import { AudioLines, ChevronLeft, ChevronRight, TableOfContents, Eye, EyeOff, Palette, Pause, Play, Settings as Gear, X } from 'lucide-react';
 import { Drill, DRILLS, FAMILY_COLOR, PRIORITY, RULES } from '../coach/rules';
 import { Held, hizbOf, info, juzOf, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
 import { passageFeedback } from '../coach/feedback';
@@ -11,8 +11,9 @@ import { ALL_HOLDS, HoldEar } from '../coach/hold';
 import { doubtName, remark } from '../coach/words/remarks';
 import { Ear as EarState, useReading } from '../coach/words/useReading';
 import type { WarmState } from '../coach/words/useWords';
+import { useRecall } from '../coach/words/useRecall';
 import { pastOf } from '../coach/history';
-import { LIGHT_MB, PRECISE_MB, type Prefs } from '../services/prefs';
+import { fromMemory, LIGHT_MB, LISTENING, PRECISE_MB, type Prefs } from '../services/prefs';
 import { keepVoice } from '../services/voice';
 import type { CoachTake } from '../types/tajweed';
 import { Correction, inOrder, Opened, WordInfo } from './Correction';
@@ -21,6 +22,7 @@ import { DuoPanel } from './DuoPanel';
 import { Glass } from './Glass';
 import { Hearing } from './Hearing';
 import { HoldCount } from './HoldCount';
+import { Helpers, opening, RecallNote } from './Memory';
 import { Arabic, MushafPage, SurahTitle, useSpread, wordId, Written } from './MushafPage';
 import { Sheikh } from './Recorder';
 import { colorIn, EarStatus, momentIn, nameIn, Redone, spelled, titleOf, useSpokenWord } from './ResultBoard';
@@ -37,6 +39,8 @@ const MISSED = { color: 'var(--bad)', '--ink-line': 'var(--bad)', background: 'c
 
 /** Sur la page corrigée : le mot est repris à l'encre rouge et souligné à la plume ; redit et réussi, il passe au vert. */
 const markStyle = (color: string, open: boolean) => ({ color, '--ink-line': color, background: open ? `color-mix(in srgb, ${color} 18%, transparent)` : undefined }) as React.CSSProperties;
+/** De mémoire, une erreur se dit en or plutôt qu'en rouge. */
+const GENTLE = { color: 'var(--gold)', '--ink-line': 'var(--gold)' } as React.CSSProperties;
 const NONE: WordCheck[] = [], NO_HOLDS: Held[] = [];
 const HESITATE = 1500; // millisecondes
 const TOUCHED: React.CSSProperties = { background: 'var(--zy-lit)' };
@@ -124,10 +128,13 @@ export const Recite: React.FC<{
     return PRIORITY.filter(r => m.has(r) && RULES[r].fam !== 'mut').map(r => ({ id: r, verses: [...m.get(r)!] }));
   }, [verses]);
   const direct = prefs.words && prefs.live, counter = useRef<HoldEar>(null);
+  const recall = fromMemory(prefs);
   const ear = useReading({
-    take, surahNumber: surah, verses, auto: prefs.words, direct, precise: prefs.precise, misread: prefs.misread, tajwid: prefs.tajwid, onPlace,
+    take, surahNumber: surah, verses, auto: prefs.words, direct, precise: prefs.precise, misread: prefs.misread, tajwid: prefs.tajwid, recall, onPlace,
     onHeard: (w, [a, b]) => { if (latest.current) update({ ...latest.current, passage: `${surah}:${a}-${b}`, words: w }); },
   });
+
+  const memory = useRecall({ on: recall, strict: prefs.strict, sound: prefs.chime, after: prefs.after, take, ear, place: key }), { hold } = memory;
 
   // Sa voix est gardée sur chaque mot manqué, et sur un mot déjà manqué qu'il réussit : il pourra s'entendre progresser.
   useEffect(() => {
@@ -143,7 +150,8 @@ export const Recite: React.FC<{
 
   // Le compteur entend le même son que l'écoute, et avant elle : elle emporte le morceau.
   const listen = take.listener.current;
-  if (prefs.count) take.listener.current = () => {
+  const counting = prefs.count && !recall; // de mémoire, seule la lecture compte, et une durée à tenir trahirait le mot
+  if (counting) take.listener.current = () => {
     const tell = listen?.(), e = counter.current = new HoldEar(ALL_HOLDS);
     return x => { e.push(x); tell?.(x); };
   };
@@ -155,7 +163,7 @@ export const Recite: React.FC<{
   // Pendant la récitation : les mots manqués, en couleur, et le mot en cours.
   const heard = ear.live?.step === 'live' ? ear.live.reading : null;
   const missed = new Map<string, WordCheck>((heard?.faults ?? []).map(c => { const w = ear.words[c.word]; return [wordId(surah, w.n, w.i), c] as const; }));
-  const now = ear.words[ear.at], nowId = now ? wordId(surah, now.n, now.i) : null;
+  const at = hold?.word ?? ear.at, now = ear.words[at], nowId = now ? wordId(surah, now.n, now.i) : null;
 
   // Le verset récité s'agrandit dès qu'il est reconnu, et reprend sa place à la fin ; une hésitation de l'écoute ne le referme pas.
   const [aim, setAim] = useState<{ n: number; i: number } | null>(null);
@@ -227,21 +235,25 @@ export const Recite: React.FC<{
   const followed = useRef<[number, number] | null>(null);
   if (recording && ear.at >= 0) followed.current = followed.current ? [Math.min(followed.current[0], ear.at), Math.max(followed.current[1], ear.at)] : [ear.at, ear.at];
   useEffect(() => { if (recording) followed.current = null; }, [recording, key]);
+  const rankOf = useMemo(() => new Map(ids.map((id, i) => [id, i])), [ids]);
   const look = (w: PageWord) => {
-    const id = wordId(w.s, w.n, w.i), wrong = missed.get(id), mark = marks.get(id);
+    const id = wordId(w.s, w.n, w.i), i = rankOf.get(id) ?? -1, wrong = missed.get(id), mark = marks.get(id);
+    const again = result && !mark ? memory.redone.get(i) : undefined;
     if (result) return {
-      out: !inPassage(w), ink: !!mark, lit: spokenId === id || (sheikhAt === w.n && w.s === surah),
-      label: mark && `${spelled(w.word)}, à revoir : ${nameIn(ear, mark)}`,
+      out: !inPassage(w), ink: !!mark || !!again, lit: spokenId === id || (sheikhAt === w.n && w.s === surah),
+      label: mark ? `${spelled(w.word)}, à revoir : ${nameIn(ear, mark)}` : again ? `${spelled(w.word)}, ${memory.left.has(i) ? 'à revoir' : 'repris'}` : undefined,
       // Les corrections se posent une à une, dans l'ordre de la lecture.
       style: mark ? { ...markStyle(redone.get(mark) === 'ok' ? 'var(--good)' : colorIn(ear, mark), openId === id), animationDelay: `${Math.min(rank.get(id)! * 90, 1100)}ms` }
-        : openId === id ? TOUCHED : undefined,
+        : again ? markStyle('var(--gold)', openId === id) : openId === id ? TOUCHED : undefined,
     };
+    const held = hold?.word === i ? hold.tries : undefined, hid = prefs.hide && i >= 0 && !memory.done(i) && openId !== id && memory.helpOn(i) < 3, help = memory.helpOn(i);
     return {
       dim: !!focus && !(inPassage(w) && w.word.rules.includes(focus)),
       out: !inPassage(w), // seul le numéro du verset le dit : toute la page reste lisible
-      ink: !!wrong, now: recording && nowId === id, said: recording && !!now && w.s === surah && w.n === now.n && w.i < now.i,
+      hid, hint: hid && help ? opening(w.word, help) : undefined, held, found: memory.cheer?.kind === 'found' && memory.cheer.word === i,
+      ink: !!wrong && held === undefined, now: recording && nowId === id, said: recording && !!now && w.s === surah && w.n === now.n && w.i < now.i,
       lit: !recording && sheikhAt === w.n && w.s === surah,
-      style: wrong ? MISSED : openId === id ? TOUCHED : undefined,
+      style: held !== undefined ? undefined : wrong ? (recall ? GENTLE : MISSED) : openId === id ? TOUCHED : undefined,
     };
   };
   const onWord = (w: PageWord) => {
@@ -314,14 +326,14 @@ export const Recite: React.FC<{
   const status = !!result && !told && (ear.state.step === 'idle' || ear.state.step === 'error' || ear.unrecognised || ear.twin);
   // Le verset agrandi laisse son haut libre : sur téléphone le compteur s'y pose, sans prendre de place à la page. Sinon sa ligne reste gardée.
   const floating = leaf === 1 && prefs.lens && direct;
-  const count = prefs.count && <HoldCount paper={floating} ear={counter} on={recording} beat={prefs.beat} held={heard?.held ?? NONE} nameOf={c => { const r = ear.ruleOf(c); return r ? RULES[r].n : doubtName(c); }}
+  const count = counting && <HoldCount paper={floating} ear={counter} on={recording} beat={prefs.beat} held={heard?.held ?? NONE} nameOf={c => { const r = ear.ruleOf(c); return r ? RULES[r].n : doubtName(c); }}
     at={ear.at} holds={w => ear.words[w]?.word.holds ?? NO_HOLDS} idOf={w => wordId(surah, ear.words[w].n, ear.words[w].i)} ruleName={r => RULES[r].n} />;
   return (
     <div className={`zy-read zy-desk ${zoomed || over ? 'zy-under' : ''}`}>
-      {recording ? <header className="zy-band"><div><div className="zy-live"><LiveNote ear={direct ? ear : null} surah={surah} /></div></div></header> : header}
+      {recording ? <header className="zy-band"><div><div className="zy-live">{recall && <RecallNote memory={memory} ear={ear} surah={surah} hide={prefs.hide} /> || <LiveNote ear={direct ? ear : null} surah={surah} />}</div></div></header> : header}
       {!floating && count}
       <main ref={stage} className="zy-stage" data-guide={prefs.guide} onClick={e => { if (over && !(e.target as Element).closest('[data-id], button')) shut(); }}>
-        <MushafPage page={page} room={openId ? 0.35 : undefined} plain={!prefs.colors || !!marks.size} setZoomed={setZoomed} onWord={onWord} look={look} follow={follow} onTurn={busy ? null : turn} />
+        <MushafPage page={page} room={openId ? 0.35 : undefined} plain={!prefs.colors || !!marks.size || (!!result && memory.redone.size > 0)} setZoomed={setZoomed} onWord={onWord} look={look} follow={follow} onTurn={busy ? null : turn} />
         <VerseLens surah={surah} verses={verses} aim={prefs.lens && recording ? aim : null} plain={!prefs.colors} look={look} />
         {floating && count}
         {!recording && <>
@@ -338,12 +350,13 @@ export const Recite: React.FC<{
             {RULES[focus].n}<X className="w-4 h-4" />
           </button>
         )}
+        {recording && recall && <Helpers memory={memory} hide={prefs.hide} />}
         <div>
           <div key={recording ? 'prise' : result ? 'résultat' : 'repos'} className="zy-change contents">
           {recording ? (
             <>
               <Hearing take={take} spoken={heard?.spoken ?? []} note={heard || !direct ? 'Je vous écoute' : "L'écoute se prépare"}
-                color={i => { const c = heard?.faults.find(f => f.word === i), rule = c && ear.ruleOf(c); return c && (rule ? FAMILY_COLOR[RULES[rule].fam] : 'var(--bad)'); }} />
+                color={i => { const c = heard?.faults.find(f => f.word === i), rule = c && ear.ruleOf(c); return c && (recall ? 'var(--gold)' : rule ? FAMILY_COLOR[RULES[rule].fam] : 'var(--bad)'); }} />
             </>
           ) : result ? (
             <>
@@ -352,19 +365,20 @@ export const Recite: React.FC<{
                 <ToolButton icon={AudioLines} text="Ma voix" label="Voir le graphique et les mesures de ma voix" onClick={() => { setPicked(null); setDuo(false); setBoard(true); }} />
                 <ToolButton icon={X} text="Effacer" label="Effacer les corrections de la page" onClick={reset} />
               </div>
-              <p className="zy-cue" aria-live="polite">{checking ? "J'écoute…" : ear.known && ear.faults.length ? <><Count value={ear.faults.length} /> erreur{ear.faults.length > 1 ? 's' : ''}</> : titleOf(ear)}<small>{checking ? titleOf(ear).replace(/\D+/, '') : good ? `${good} réussie${good > 1 ? 's' : ''}` : ear.doubts.length ? `${ear.doubts.length} à vérifier` : ''}</small></p>
+              <p className="zy-cue" aria-live="polite">{checking ? "J'écoute…" : ear.known && ear.faults.length ? <><Count value={ear.faults.length} /> erreur{ear.faults.length > 1 ? 's' : ''}</> : ear.known && memory.left.size ? `${memory.left.size} mot${memory.left.size > 1 ? 's' : ''} à revoir` : ear.known && memory.redone.size ? 'Bien repris' : titleOf(ear)}<small>{checking ? titleOf(ear).replace(/\D+/, '') : good ? `${good} réussie${good > 1 ? 's' : ''}` : memory.redone.size > memory.left.size ? `${memory.redone.size - memory.left.size} mot${memory.redone.size - memory.left.size > 1 ? 's' : ''} repris` : ear.doubts.length ? `${ear.doubts.length} à vérifier` : ''}</small></p>
             </>
           ) : (
             <>
               <div className="zy-tools">
                 <Sheikh s={surah} from={from} to={to} stopWhen={busy} icon onVerse={setSheikhAt} />
                 <ToolButton icon={Palette} text="Couleurs" label={prefs.colors ? 'Masquer les couleurs du tajwid' : 'Montrer les couleurs du tajwid'} on={prefs.colors} onClick={() => setPrefs({ colors: !prefs.colors })} />
+                <ToolButton icon={prefs.hide ? EyeOff : Eye} text={prefs.hide ? 'Caché' : 'Cacher'} label={prefs.hide ? 'Montrer le texte' : 'Cacher le texte pour réciter de mémoire'} on={prefs.hide} disabled={busy} onClick={() => setPrefs(prefs.hide ? { hide: false } : { hide: true, ...LISTENING })} />
               </div>
-              <p className="zy-cue">{take.state === 'analysing' ? 'Analyse…' : <>Réciter<small>{direct && firstUse && ear.warm === null ? `${size} Mo à charger` : from === to ? `verset ${from}` : `versets ${from} à ${to}`}</small></>}</p>
+              <p className="zy-cue">{take.state === 'analysing' ? 'Analyse…' : <>Réciter<small>{direct && firstUse && ear.warm === null ? `${size} Mo à charger` : prefs.hide ? 'de mémoire' : from === to ? `verset ${from}` : `versets ${from} à ${to}`}</small></>}</p>
             </>
           )}
           </div>
-          {!!result && ear.known && !checking && !remarks.length && (ear.want.misread || ear.want.tajwid) && <span className="zy-perfect"><Burst /></span>}
+          {!!result && ear.known && !checking && !remarks.length && !memory.left.size && (ear.want.misread || ear.want.tajwid) && <span className="zy-perfect"><Burst /></span>}
           <SealButton state={recording ? 'on' : take.state === 'analysing' ? 'wait' : 'idle'} label={recording ? 'Terminer' : result ? 'Réciter à nouveau' : 'Réciter'} level={take.level} onClick={recording ? take.stop : start} />
         </div>
       </section>

@@ -63,11 +63,14 @@ export function useWords(precise: boolean, early: boolean) {
     return tracker.current;
   };
   const place = (p: Passage) => `${p.surah}:${p.first}:${p.verseEnd.length}`;
-  const chase = (p: Passage) => {
-    if (!quick) return;
+  const here = useRef<Passage | null>(null);
+  const chase = (p: Passage, resume?: number) => {
+    here.current = p;
+    if (!quick) { tracked.current = place(p); return; }
     const id = trackJob.current = ++ids.current;
     tracked.current = place(p); lead.current?.moved();
     chaser().postMessage({ track: id, open: p, origin: lead.current?.seconds ?? 0 } satisfies TrackJob);
+    if (resume !== undefined) chaser().postMessage({ track: id, resync: resume } satisfies TrackJob);
   };
   useEffect(() => () => { tracker.current?.terminate(); tracker.current = null; }, []);
 
@@ -130,12 +133,12 @@ export function useWords(precise: boolean, early: boolean) {
     ready().postMessage({ ...j, id } satisfies Job);
   }), []);
   /** Ouvre l'écoute en direct ; rend la fonction à qui donner le son. */
-  const open = useCallback((passage: Passage) => {
+  const open = useCallback((passage: Passage, recall = false) => {
     const id = liveJob.current = ++ids.current, w = ready();
     setLive({ step: 'load', progress: 0 });
-    w.postMessage({ live: id, open: passage } satisfies LiveJob);
+    w.postMessage({ live: id, open: passage, recall } satisfies LiveJob);
     const l = lead.current = new Lead(word => tracker.current?.postMessage({ track: trackJob.current, resync: word } satisfies TrackJob));
-    awaited.current = passage; tracked.current = '';
+    awaited.current = here.current = passage; tracked.current = '';
     if (have.current || choice.current) chase(passage);
     return (sound: Float32Array) => {
       if (liveJob.current !== id) return;
@@ -144,10 +147,16 @@ export function useWords(precise: boolean, early: boolean) {
       w.postMessage({ live: id, sound } satisfies LiveJob, [sound.buffer]);
     };
   }, []);
+  /** Une erreur a arrêté la récitation : les deux écoutes attendent ce mot. */
+  const resume = useCallback((word: number) => {
+    if (!liveJob.current) return;
+    worker.current?.postMessage({ live: liveJob.current, resume: word } satisfies LiveJob);
+    if (trackJob.current && here.current) chase(here.current, word);
+  }, []);
   const close = useCallback(() => {
     if (liveJob.current) worker.current?.postMessage({ live: liveJob.current, close: true } satisfies LiveJob);
     if (trackJob.current) tracker.current?.postMessage({ track: trackJob.current, close: true } satisfies TrackJob);
     liveJob.current = 0; trackJob.current = 0; lead.current = null; setLive(null);
   }, []);
-  return { warm, state, listen, ask, reset, live, open, close, lead };
+  return { warm, state, listen, ask, reset, live, open, close, lead, resume };
 }

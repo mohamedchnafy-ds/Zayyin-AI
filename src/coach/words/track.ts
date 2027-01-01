@@ -7,7 +7,7 @@ import { MelStream } from './mel';
 
 /** at : le mot en cours, ou -1. a : l'instant où il a commencé, end : jusqu'où le son a été écouté, en secondes de la prise.
     eta : les instants où les mots suivants du verset devraient commencer, au rythme de cette voix. */
-export interface Tracking { at: number; a: number; end: number; eta: number[] }
+export interface Tracking { at: number; a: number; end: number; eta: number[]; /** Les mots finis et reconnus. */ said?: number[] }
 export const NOWHERE: Tracking = { at: -1, a: 0, end: 0, eta: [] };
 
 export interface TrackOptions { window: number; keep: number; context: number; edge: number; minNew: number; hits: number; tail: number; front: number; lead: number }
@@ -77,7 +77,7 @@ export class Tracker {
     const fresh = part(all, first, last), heard = join(this.past, fresh);
     if (end - this.from > window) this.freeze(fresh, end, keep, context);
     const now = this.place(await this.words, heard, end), o = this.origin;
-    return { at: now.at, a: now.a + o, end: end + o, eta: now.eta.map(t => t + o) };
+    return { at: now.at, said: now.said, a: now.a + o, end: end + o, eta: now.eta.map(t => t + o) };
   }
 
   /** Coupe dans le plus grand creux entre deux sons différents, jamais au milieu d'un son tenu. */
@@ -107,7 +107,7 @@ export class Tracker {
     if (said.length > SETTLED) this.loose = false; else if (this.loose) return { ...NOWHERE, end };
     this.last = at;
     this.forget(said, end);
-    return { at, a, end, eta: this.eta(words, said, at, a) };
+    return { at, a, end, eta: this.eta(words, said, at, a), said: said.map(s => s.word).filter(w => w !== at) };
   }
 
   /** On ne garde que les dernières secondes, depuis le début d'un verset quand il n'est pas trop loin. */
