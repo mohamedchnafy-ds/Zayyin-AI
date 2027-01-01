@@ -8,7 +8,7 @@ import type { Check, Said } from './align';
 import type { Place } from './find';
 import { NOTHING } from './live';
 import { around, judge } from './retry';
-import { isDoubt, isFault, ruleFor } from './remarks';
+import { isDoubt, isFault, ruleFor, Want, wanted } from './remarks';
 import { LiveState, useLeadWord, useWords, WordsState } from './useWords';
 
 export interface PassageVerse { n: number; words: Word[] }
@@ -16,14 +16,15 @@ export interface PassageVerse { n: number; words: Word[] }
 export interface PassageWord { n: number; i: number; word: Word; end: boolean }
 
 /** L'écoute mot à mot d'une prise, prête à afficher. */
-export function useReading({ take, surahNumber, verses, auto, direct, precise, onHeard, onPlace }: {
-  take: Take; surahNumber: number; verses: PassageVerse[]; auto: boolean; direct: boolean; precise: boolean; /** Les versets entendus, premier et dernier : on peut ne réciter qu'une partie du passage. */
+export function useReading({ take, surahNumber, verses, auto, direct, precise, misread, tajwid, onHeard, onPlace }: {
+  take: Take; surahNumber: number; verses: PassageVerse[]; auto: boolean; direct: boolean; precise: boolean; /** Ce qu'il faut corriger ; l'écoute, elle, ne change pas. */ misread: boolean; tajwid: boolean; /** Les versets entendus, premier et dernier : on peut ne réciter qu'une partie du passage. */
   onHeard: (w: TakeWords, verses: [number, number]) => void;
   /** La récitation est ailleurs : aller à ce passage, sans arrêter la prise. Faux si son texte n'a pas pu se charger. */
   onPlace: (p: Place) => Promise<boolean>;
 }) {
   const { state: heardState, listen, ask, reset, live: heardLive, open, close, warm, lead } = useWords(precise, auto);
   const words = useMemo<PassageWord[]>(() => verses.flatMap(v => v.words.map((w, i) => ({ n: v.n, i, word: w, end: i === v.words.length - 1 }))), [verses]);
+  const want = useMemo<Want>(() => ({ misread, tajwid }), [misread, tajwid]);
   // Une écoute qui a trouvé la récitation ailleurs ne vaut qu'une fois l'écran arrivé à ce passage.
   const [unreachable, setUnreachable] = useState(false);
   const arrived = (p?: Place) => !p || (p.surah === surahNumber && p.from === verses[0].n && p.to === verses[verses.length - 1].n);
@@ -33,7 +34,7 @@ export function useReading({ take, surahNumber, verses, auto, direct, precise, o
   const liveHere = arrived(livePlace), doneHere = arrived(donePlace);
   useEffect(() => { if (livePlace && !liveHere) void go.current(livePlace); }, [heardLive]);
   useEffect(() => { if (donePlace && !doneHere) void go.current(donePlace).then(ok => { if (!ok) setUnreachable(true); }); }, [heardState]);
-  const live = useMemo<LiveState>(() => (liveHere ? heardLive : { step: 'live', reading: NOTHING }), [heardLive, liveHere]);
+  const live = useMemo<LiveState>(() => (!liveHere ? { step: 'live', reading: NOTHING } : heardLive?.step === 'live' ? { ...heardLive, reading: { ...heardLive.reading, faults: heardLive.reading.faults.filter(wanted(want)) } } : heardLive), [heardLive, liveHere, want]);
   const state = useMemo<WordsState>(() => (doneHere ? heardState : unreachable ? { step: 'error', network: true } : { step: 'listen', progress: 1 }), [heardState, doneHere, unreachable]);
   const passage = () => ({
     surah: surahNumber, verseEnd: words.map(w => w.end),
@@ -67,14 +68,14 @@ export function useReading({ take, surahNumber, verses, auto, direct, precise, o
   heard.current = onHeard;
   useEffect(() => { if (reading && known) {
     const at = reading.said.map(s => words[s.word].n);
-    heard.current(takeWords(reading, words.map(w => `${w.n}.${w.i}`)), at.length ? [Math.min(...at), Math.max(...at)] : [verses[0].n, verses[verses.length - 1].n]);
-  } }, [reading]);
+    heard.current(takeWords(reading, words.map(w => `${w.n}.${w.i}`), want), at.length ? [Math.min(...at), Math.max(...at)] : [verses[0].n, verses[verses.length - 1].n]);
+  } }, [reading, want]);
 
   const phrases = take.result?.phrases;
   const latestAsk = useRef(ask);
   latestAsk.current = ask;
   return useMemo(() => {
-    const checks: Check[] = known ? reading.checks : [];
+    const checks: Check[] = known ? reading.checks.filter(wanted(want)) : [];
     const inTime = (a: Check, b: Check) => a.t - b.t;
     // Le dernier mot avant un silence dure jusqu'à la fin du souffle.
     const said: Said[] = !known ? [] : reading.said.map(s => {
@@ -85,7 +86,7 @@ export function useReading({ take, surahNumber, verses, auto, direct, precise, o
     return {
       /** Ce mot est dans un verset récité ; vrai partout tant que rien n'est reconnu. */
       recited: (w: PassageWord) => !at.length || (w.n >= first && w.n <= last),
-      warm, state, live, /** Le mot à éclairer pendant la récitation, ou -1. */ at: leading, start: () => latest.current(), words, twin: state.step === 'done' && !!state.twin,
+      want, warm, state, live, /** Le mot à éclairer pendant la récitation, ou -1. */ at: leading, start: () => latest.current(), words, twin: state.step === 'done' && !!state.twin,
       /** Écouter un autre son, sans toucher à cette lecture. */
       ask: ((j: Parameters<typeof ask>[0]) => latestAsk.current(j)) as typeof ask,
       retry: (c: Check, samples: Float32Array, phrases: Phrase[]) => latestRetry.current(c, samples, phrases), known, unrecognised: !!reading && !known, heardText: reading?.text ?? '', checks, said,
@@ -98,6 +99,6 @@ export function useReading({ take, surahNumber, verses, auto, direct, precise, o
         return near === undefined ? all[all.length - 1] : all.sort((x, y) => Math.abs((x.a + x.b) / 2 - near) - Math.abs((y.a + y.b) / 2 - near))[0];
       },
     };
-  }, [warm, state, live, leading, words, known, reading, phrases]);
+  }, [want, warm, state, live, leading, words, known, reading, phrases]);
 }
 export type Ear = ReturnType<typeof useReading>;

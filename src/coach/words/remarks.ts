@@ -22,6 +22,9 @@ export function ruleFor(kind: Kind, word?: Word, next?: Word): string | null {
 
 /** Erreurs de lecture : le sens peut changer, elles passent avant le tajwid. */
 export const isMisread = (c: Pick<Check, 'kind'>) => 'vcw'.includes(c.kind);
+/** Ce que l'élève veut faire corriger : sa lecture (mots, lettres, voyelles), le tajwid, ou les deux. */
+export interface Want { misread: boolean; tajwid: boolean }
+export const wanted = (want: Want) => (c: Pick<Check, 'kind'>) => (isMisread(c) ? want.misread : want.tajwid);
 export const isFault = (c: Check) => c.ok === false && (isMisread(c) ? !!c.sure : !EAR[c.kind]);
 export const isDoubt = (c: Check) => { if (isMisread(c)) return c.ok === false && !c.sure; const e = EAR[c.kind]; return !!e && c.ok === false && (c.prob ?? 0) >= e.min; };
 /** Le nom d'une remarque qui n'est pas une règle de tajwid. */

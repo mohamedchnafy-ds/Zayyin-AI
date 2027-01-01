@@ -30,7 +30,7 @@ export const DuoPanel: React.FC<{ take: Take; ear: Ear; surahNumber: number; pan
     const x = sung(take.result, ear.said, first, words.length);
     return x.words.some(Boolean) ? { sung: x, src, reading: null } : null;
   }, [ear.said, v]);
-  const again = useVerseTry(s, v, ear.ask, save), mine = again.heard ?? before;
+  const again = useVerseTry(s, v, ear.ask, save, ear.want), mine = again.heard ?? before;
   const duo = useCompared(model, mine), old = useCompared(model, before), recording = again.state === 'recording';
   useEffect(() => { pair.stop(); again.reset(); }, [v]);
 

@@ -1,7 +1,7 @@
 /* Historique des récitations : ce qui a été manqué, puis corrigé, d'une prise à l'autre. */
 import type { CoachTake, TakeWords, WordNote } from '../types/tajweed';
 import type { Kind, Reading } from './words/align';
-import { isDoubt, isFault } from './words/remarks';
+import { isDoubt, isFault, Want, wanted } from './words/remarks';
 import { toWords, verses as textOf, Word } from './text';
 
 /** miss : erreur affirmée. ok : règle entendue et réussie. none : le coach n'a pas pu se prononcer. */
@@ -13,15 +13,15 @@ export interface Change { fixed: Tracked[]; still: Tracked[]; fresh: Tracked[] }
 export const surahOf = (t: CoachTake): number | null => (t.passage ? Number(t.passage.split(':')[0]) : null);
 export const versesOf = (t: CoachTake) => t.passage!.split(':')[1].split('-').map(Number) as [number, number];
 
-/** Résume une écoute pour la garder. places : "verset.mot" de chaque mot du passage. */
-export function takeWords(r: Reading, places: string[]): TakeWords {
-  const ok: TakeWords['ok'] = {}, notes: WordNote[] = [];
+/** Résume une écoute pour la garder. places : "verset.mot" de chaque mot du passage. Ce qui n'est pas corrigé n'est noté ni manqué, ni réussi. */
+export function takeWords(r: Reading, places: string[], want: Want): TakeWords {
+  const ok: TakeWords['ok'] = {}, notes: WordNote[] = [], checks = r.checks.filter(wanted(want));
   for (const w of r.heardWords) {
-    const here = r.checks.filter(c => c.word === w);
+    const here = checks.filter(c => c.word === w);
     // Une règle présente deux fois dans un mot n'est réussie que si les deux le sont.
-    ok[places[w]] = [...new Set(here.map(c => c.kind))].filter(k => here.every(c => c.kind !== k || c.ok === true)).join('') + [...'vcw'].filter(k => !here.some(c => c.kind === k)).join('');
+    ok[places[w]] = [...new Set(here.map(c => c.kind))].filter(k => here.every(c => c.kind !== k || c.ok === true)).join('') + [...(want.misread ? 'vcw' : '')].filter(k => !here.some(c => c.kind === k)).join('');
   }
-  for (const c of r.checks) {
+  for (const c of checks) {
     const sure = isFault(c);
     if (sure || isDoubt(c)) notes.push({ at: places[c.word], kind: c.kind, fault: c.fault, letter: c.letter, ratio: c.ratio, got: c.got, sure });
   }

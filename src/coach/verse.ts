@@ -8,7 +8,7 @@ import { Word, toWords, verses as textOf } from './text';
 import { decodeSound } from './useTake';
 import type { Reading } from './words/align';
 import type { Job } from './words/worker';
-import { isFault } from './words/remarks';
+import { isFault, Want, wanted } from './words/remarks';
 import type { CoachTake } from '../types/tajweed';
 
 export type Ask = (j: Omit<Job, 'id'>) => Promise<Reading>;
@@ -52,10 +52,10 @@ export async function hearTry(s: number, v: number, samples: Float32Array, r: An
   const p = passage(s, v), reading = await ask({ samples, phrases: r.phrases, ...p });
   return reading.recognised ? { sung: sung(r, reading.said, 0, p.verseEnd.length), src, reading } : null;
 }
-export const faultsOf = (t: Try) => (t.reading?.checks ?? []).filter(isFault).sort((a, b) => a.t - b.t);
+export const faultsOf = (t: Try, want: Want) => (t.reading?.checks ?? []).filter(c => wanted(want)(c) && isFault(c)).sort((a, b) => a.t - b.t);
 /** Ce que l'historique garde de cet essai : comme une récitation de ce seul verset. */
-export const tryTake = (s: number, v: number, t: Try, r: Analysis): CoachTake => ({
+export const tryTake = (s: number, v: number, t: Try, r: Analysis, want: Want): CoachTake => ({
   t: Date.now(), kind: 'passage', passage: `${s}:${v}-${v}`, breath: Math.max(...r.phrases.map(p => p.dur)), range: r.range,
-  words: takeWords(t.reading!, wordsOf(s, v).map((_, i) => `${v}.${i}`)),
+  words: takeWords(t.reading!, wordsOf(s, v).map((_, i) => `${v}.${i}`), want),
 });
 export const duoOf = (his: SheikhVerse, mine: Try): Duo | null => compare(his.sung, mine.sung);

@@ -48,12 +48,12 @@ const MicButton: React.FC<{ on: boolean; wait: boolean; text: string; start: () 
 );
 
 const Steps: React.FC<Props & { s: number }> = ({ takes, prefs, save, onDone, s }) => {
-  const [list] = useState(() => goals(takes, s)), [pick, setPick] = useState(0), { v, todo } = list[pick % list.length], words = useMemo(() => wordsOf(s, v), [s, v]);
+  const [list] = useState(() => goals(takes, s, prefs)), [pick, setPick] = useState(0), { v, todo } = list[pick % list.length], words = useMemo(() => wordsOf(s, v), [s, v]);
   const [step, setStep] = useState(0), top = useRef<HTMLDivElement>(null);
   const { ask, warm: ready } = useWords(prefs.precise, true);
   const { sheikh, model, retry } = useSheikhVerse(s, v, ask, step > 0), pair = usePair();
   const warm = useTake(r => { const f = drillFeedback(r, WARM, prefs.beat); if (f.value !== undefined) save({ t: Date.now(), kind: WARM.id, value: f.value }); });
-  const first = useVerseTry(s, v, ask, save), next = useVerseTry(s, v, ask, save);
+  const first = useVerseTry(s, v, ask, save, prefs), next = useVerseTry(s, v, ask, save, prefs);
   const one = useCompared(model, first.heard), two = useCompared(model, next.heard);
   const go = (n: number) => { pair.stop(); warm.audio.current?.pause(); setStep(n); };
   useEffect(() => { top.current?.closest('.bk-prose')?.scrollTo({ top: 0 }); }, [step]);
@@ -85,7 +85,7 @@ const Steps: React.FC<Props & { s: number }> = ({ takes, prefs, save, onDone, s 
   };
 
   const warmed = warm.result && drillFeedback(warm.result, WARM, prefs.beat), warming = warm.state === 'recording';
-  const faults = first.heard ? faultsOf(first.heard) : [], left = next.heard ? faultsOf(next.heard) : [];
+  const faults = first.heard ? faultsOf(first.heard, prefs) : [], left = next.heard ? faultsOf(next.heard, prefs) : [];
   return (
     <div ref={top} className="bk-session space-y-4">
       <Chapter title="Ma séance" back={{ to: 'Aujourd’hui', label: 'Quitter la séance', onClick: onDone }}>{info(s).tr}, verset {v}</Chapter>

@@ -19,11 +19,13 @@ export const momentIn = (ear: Ear, c: Check): Span => {
   const s = ear.spanOf(c.word, c.t);
   return s && c.t >= s.a - 0.5 && c.t <= s.b + 0.5 ? [Math.min(s.a, c.t), Math.max(s.b, c.t + 0.15)] : [Math.max(0, c.t - 0.2), c.t + 0.4];
 };
-export function titleOf({ state, known, faults, checks }: Ear) {
+export function titleOf({ state, known, faults, checks, want }: Ear) {
   return state.step === 'load' ? `Préparation… ${Math.round(state.progress * 100)} %`
     : state.step === 'listen' ? `J'écoute… ${Math.round(state.progress * 100)} %`
     : !known ? 'Votre récitation'
     : faults.length ? `${faults.length} erreur${faults.length > 1 ? 's' : ''}`
+    : !want.misread && !want.tajwid ? 'Corrections désactivées'
+    : !want.tajwid ? 'Aucune erreur de lecture'
     : checks.some(c => KIND_ORDER.includes(c.kind) && c.ok !== null) ? 'Aucune erreur entendue' : 'Règles non vérifiées';
 }
 /** Les remarques déjà reprises seules, communes à la page et au graphique. */
@@ -76,28 +78,29 @@ export const EarStatus: React.FC<{ ear: Ear; auto: boolean; onEnable: () => void
 };
 
 /** Ce qui a été écouté, et les limites de l'écoute. */
-export const ReadingNotes: React.FC<{ ear: Ear }> = ({ ear: { checks, words, heardWords, recited } }) => {
+export const ReadingNotes: React.FC<{ ear: Ear }> = ({ ear: { checks, words, heardWords, recited, want } }) => {
   const kinds = KIND_ORDER.map(k => ({ k, all: checks.filter(c => c.kind === k && c.ok !== null) })).filter(x => x.all.length);
   const stops = stopMadds(checks), unmeasured = checks.filter(isUnmeasured).length, missed = words.filter((w, i) => recited(w) && !heardWords.has(i) && !checks.some(c => c.word === i && c.kind === 'w')).length, misread = checks.filter(c => isMisread(c) && isFault(c)).length;
   return (
     <section className="space-y-3">
       <h3 className="font-display text-xl">Ce que le coach a écouté</h3>
-      {kinds.length > 0 && (
+      {(kinds.length > 0 || want.misread) && (
         <ul className="text-sm text-muted space-y-1">
-          <li>Lecture : mots, lettres et voyelles comparés au verset, {misread ? `${misread} à revoir` : 'rien à signaler'}</li>
+          {want.misread && <li>Lecture : mots, lettres et voyelles comparés au verset, {misread ? `${misread} à revoir` : 'rien à signaler'}</li>}
           {kinds.map(({ k, all }) => {
             const bad = all.filter(isFault).length;
             return <li key={k}>{RULES[KIND_RULES[k]![0]].n} : {all.length} endroit{all.length > 1 ? 's' : ''} écouté{all.length > 1 ? 's' : ''}, {bad ? `${bad} à revoir` : 'rien à signaler'}</li>;
           })}
         </ul>
       )}
+      {!(want.misread && want.tajwid) && <p className="text-sm text-muted">{want.misread ? 'Les règles de tajwid ne sont' : want.tajwid ? 'Les erreurs de lecture ne sont' : 'Les erreurs de lecture et les règles de tajwid ne sont'} pas corrigées : c'est votre choix dans les réglages.</p>}
       <p className="text-sm text-muted">
         {stops.length > 1 && `Vos madds de l'arrêt durent à peu près ${stops.join(', ')} temps, dans l'ordre du passage${new Set(stops).size > 1 ? ' : choisissez une longueur et gardez-la' : ''}. `}
         {unmeasured > 0 && `${unmeasured} madd${unmeasured > 1 ? 's' : ''} allongé${unmeasured > 1 ? 's' : ''} n'${unmeasured > 1 ? 'ont' : 'a'} pas pu être mesuré${unmeasured > 1 ? 's' : ''} : récitez un verset de plus, le coach a besoin de vos madds naturels pour connaître votre rythme. `}
         {missed > 0 && `${missed} mot${missed > 1 ? 's' : ''} de ces versets ${missed > 1 ? "n'ont" : "n'a"} pas été reconnu${missed > 1 ? 's' : ''}. `}
-        {kinds.length > 0 && 'Le coach peut se tromper : réécoutez avant de corriger. '}
+        {(kinds.length > 0 || want.misread) && 'Le coach peut se tromper : réécoutez avant de corriger. '}
         {kinds.some(x => x.k === 'k') && "Il laisse passer beaucoup d'ikhfâ' mal faits. "}
-        « À vérifier » : ce dont le coach n'est pas sûr, surtout des lettres proches, l'emphase, les chaddas, l'izhâr et les arrêts.
+        {(want.misread || want.tajwid) && `« À vérifier » : ce dont le coach n'est pas sûr, surtout ${want.misread ? `des lettres proches${want.tajwid ? ', ' : ''}` : ''}${want.tajwid ? "l'emphase, les chaddas, l'izhâr et les arrêts" : ''}.`}
       </p>
     </section>
   );

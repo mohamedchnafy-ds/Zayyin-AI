@@ -3,6 +3,7 @@ import { useReciter } from './reciters';
 import type { Take } from './useTake';
 import { useTake } from './useTake';
 import { Ask, duoOf, hearTry, modelOf, SheikhVerse, sheikhVerse, Try, tryTake } from './verse';
+import type { Want } from './words/remarks';
 import type { CoachTake } from '../types/tajweed';
 
 export type Model = { step: 'load' } | { step: 'ready'; verse: SheikhVerse } | { step: 'failed'; network: boolean };
@@ -21,7 +22,7 @@ export function useSheikhVerse(s: number, v: number, ask: Ask, on = true) {
 }
 
 /** Une prise d'un seul verset, écoutée aussitôt. */
-export function useVerseTry(s: number, v: number, ask: Ask, save: (t: CoachTake) => void): { take: Take; heard: Try | null; state: 'idle' | 'recording' | 'wait' | 'done' | 'other' | 'failed'; start: () => void; reset: () => void } {
+export function useVerseTry(s: number, v: number, ask: Ask, save: (t: CoachTake) => void, want: Want): { take: Take; heard: Try | null; state: 'idle' | 'recording' | 'wait' | 'done' | 'other' | 'failed'; start: () => void; reset: () => void } {
   const [heard, setHeard] = useState<Try | null>(null), [bad, setBad] = useState<'other' | 'failed' | null>(null), turn = useRef(0);
   useEffect(() => () => { turn.current++; }, []);
   const take = useTake(async r => {
@@ -31,7 +32,7 @@ export function useVerseTry(s: number, v: number, ask: Ask, save: (t: CoachTake)
       const t = await hearTry(s, v, samples, r, audio.src, ask);
       if (mine !== turn.current) return;
       if (!t) { setBad('other'); return; }
-      setHeard(t); save(tryTake(s, v, t, r));
+      setHeard(t); save(tryTake(s, v, t, r, want));
     } catch { if (mine === turn.current) setBad('failed'); }
   });
   const reset = () => { turn.current++; setHeard(null); setBad(null); take.reset(); };

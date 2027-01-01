@@ -132,6 +132,12 @@ export const Settings: React.FC<{
           </div>
         </Group>
 
+        <Group title="Ce que l'app corrige">
+          <Toggle label="Erreurs de lecture" note="Mot sauté ou changé, lettre ou voyelle fausse." on={prefs.misread} set={misread => setPrefs({ misread })} />
+          <Toggle label="Règles de tajwid" note="Madd, ghunna, qalqala, idghâm, ikhfâ'…" on={prefs.tajwid} set={tajwid => setPrefs({ tajwid })} />
+          {!prefs.misread && !prefs.tajwid && <p className="px-[18px] py-3 text-[13px] text-muted">Rien ne sera corrigé. L'app suit seulement vos mots.</p>}
+        </Group>
+
         <Group title="Pendant la récitation">
           <Toggle label="Montrer mes erreurs pendant que je récite" note={firstUse ? `Premier usage : ${prefs.precise ? PRECISE_MB : LIGHT_MB} Mo à télécharger, mieux vaut être en Wi-Fi.` : undefined}
             on={prefs.words && prefs.live} set={on => setPrefs(on ? { words: true, live: true } : { live: false })} />

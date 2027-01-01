@@ -112,6 +112,7 @@ export const Recite: React.FC<{
   /** La page regardée après la prise : la tourner n'efface pas les corrections. */
   const [looked, setLooked] = useState<number | null>(null);
   useEffect(() => { setOpened(null); setTouched(false); setBoard(false); setDuo(false); setRedone(new Map()); setTold(false); setLooked(null); setDrill(null); }, [result, key]);
+  useEffect(() => { setOpened(null); }, [prefs.misread, prefs.tajwid]);
   const onRedone = (c: WordCheck, v: 'ok' | 'miss' | 'unclear') => setRedone(m => new Map(m).set(c, v));
   
   const verses = useMemo(() => all.filter(v => v[0] >= from && v[0] <= to).map(v => ({ n: v[0], words: toWords(v) })), [all, from, to]);
@@ -122,7 +123,7 @@ export const Recite: React.FC<{
   }, [verses]);
   const direct = prefs.words && prefs.live, counter = useRef<HoldEar>(null);
   const ear = useReading({
-    take, surahNumber: surah, verses, auto: prefs.words, direct, precise: prefs.precise, onPlace,
+    take, surahNumber: surah, verses, auto: prefs.words, direct, precise: prefs.precise, misread: prefs.misread, tajwid: prefs.tajwid, onPlace,
     onHeard: (w, [a, b]) => { if (latest.current) update({ ...latest.current, passage: `${surah}:${a}-${b}`, words: w }); },
   });
 
@@ -342,7 +343,7 @@ export const Recite: React.FC<{
             </>
           )}
           </div>
-          {!!result && ear.known && !checking && !remarks.length && <span className="zy-perfect"><Burst /></span>}
+          {!!result && ear.known && !checking && !remarks.length && (ear.want.misread || ear.want.tajwid) && <span className="zy-perfect"><Burst /></span>}
           <SealButton state={recording ? 'on' : take.state === 'analysing' ? 'wait' : 'idle'} label={recording ? 'Terminer' : result ? 'Réciter à nouveau' : 'Réciter'} level={take.level} onClick={recording ? take.stop : start} />
         </div>
       </section>
