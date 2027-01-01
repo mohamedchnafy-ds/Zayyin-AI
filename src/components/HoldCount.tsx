@@ -5,7 +5,7 @@ import type { HoldEar } from '../coach/hold';
 import type { Held } from '../coach/text';
 import type { Check } from '../coach/words/align';
 
-const LENGTH = 7, SHOW = 1.3, STAY = 900; // temps sur le trait ; temps à partir duquel on montre ; millisecondes où la longueur reste lisible
+const SHOW = 1.3, STAY = 900; // temps à partir duquel on montre ; millisecondes où la longueur reste lisible
 const WIDE = 104, NARROW = 46; // pixels : la barre sous un mot court reste lisible ; sur la page, elle cache le moins possible la ligne d'après
 
 /** Combien de temps dure un son tenu, en secondes, à l'endroit où l'écoute a reconnu la règle. */
@@ -26,8 +26,8 @@ const shownWord = (id: string) => document.querySelector<HTMLElement>(`.bk-lens 
 
 /**
  * Pendant la récitation, combien de temps tenir, et où on en est.
- * Dès que la voix arrive au mot, une barre vide montre la durée à atteindre, sous le mot et dans la marge ; elle se remplit tant que le son est tenu.
- * Si le mot n'est pas suivi, le trait d'or s'allonge seul, et le nom de la règle suit quand l'écoute l'a reconnue.
+ * Dès que la voix arrive au mot, une barre vide montre la durée à atteindre sous le mot ; elle se remplit tant que le son est tenu.
+ * En haut, le nom de la règle et le nombre de temps, sans barre. Si le mot n'est pas suivi, le nombre compte seul, et le nom de la règle suit quand l'écoute l'a reconnue.
  */
 export const HoldCount: React.FC<{
   ear: RefObject<HoldEar | null>; on: boolean; beat: number; held: Check[]; nameOf: (c: Check) => string;
@@ -35,7 +35,7 @@ export const HoldCount: React.FC<{
   at: number; holds: (word: number) => Held[]; idOf: (word: number) => string; ruleName: (rule: string) => string;
   /** Posé sur la page, il s'écrit à l'encre. */ paper?: boolean;
 }> = ({ ear, on, beat, held, nameOf, at, holds, idOf, ruleName, paper }) => {
-  const told = useRef<Check | null>(null), line = useRef<HTMLElement>(null), count = useRef<HTMLOutputElement>(null), under = useRef<HTMLDivElement>(null);
+  const told = useRef<Check | null>(null), count = useRef<HTMLOutputElement>(null), under = useRef<HTMLDivElement>(null);
   const [last, setLast] = useState<{ key: string; name: string; beats: number } | null>(null);
   const [aim, setAim] = useState<Pick<Aim, 'goal' | 'state'> | null>(null);
   const now = useRef({ at, holds, idOf });
@@ -47,8 +47,8 @@ export const HoldCount: React.FC<{
     let frame = 0, top = 0, until = 0, ended: HoldEar['past'][number] | undefined, shown = '', word: HTMLElement | null = null;
     const loop = (t: number) => {
       frame = requestAnimationFrame(loop);
-      const e = ear.current, i = line.current, o = count.current, u = under.current, w = now.current;
-      if (!e || !i || !o || !u) return;
+      const e = ear.current, o = count.current, u = under.current, w = now.current;
+      if (!e || !o || !u) return;
       const a = goals.step(w.at, w.holds, e, beat, t / 1000), key = a ? `${a.goal.word}.${a.goal.k}.${a.state}` : '';
       if (key !== shown) { shown = key; setAim(a && { goal: a.goal, state: a.state }); word = a && shownWord(w.idOf(a.goal.word)); }
       let fill = 0, n = 0, show = false;
@@ -61,13 +61,12 @@ export const HoldCount: React.FC<{
         // Le son arrive par morceaux : la fin exacte d'un son tenu n'est connue qu'une fois qu'il est fini.
         const held = ((fresh && done ? done.s : 0) || e.now || 0) / beat;
         if (held >= SHOW) { top = held; until = t + STAY; }
-        if (t < until) { n = top; fill = Math.min(1, top / LENGTH); show = true; } else top = 0;
+        if (t < until) { n = top; show = true; } else top = 0;
       }
       const reached = !!a && n >= a.goal.lo - 0.25;
-      for (const bar of [i, u.querySelector<HTMLElement>('i')!]) {
-        // Elle se remplit en douceur et se vide d'un coup.
-        bar.style.transition = fill ? '' : 'none'; bar.style.transform = `scaleX(${fill})`; bar.toggleAttribute('data-reached', reached);
-      }
+      // Elle se remplit en douceur et se vide d'un coup.
+      const bar = u.querySelector<HTMLElement>('i')!;
+      bar.style.transition = fill ? '' : 'none'; bar.style.transform = `scaleX(${fill})`; bar.toggleAttribute('data-reached', reached);
       if (show) o.textContent = String(Math.round(n));
       o.toggleAttribute('data-off', !show); o.toggleAttribute('data-reached', reached);
 
@@ -95,20 +94,17 @@ export const HoldCount: React.FC<{
     if (!s) return;
     told.current = c; setLast({ key, name: nameOf(c), beats: Math.max(1, Math.round(s / beat)) });
   }, [key, on]);
-  const goal = aim?.goal, size = goal ? room(goal) : LENGTH, marks = goal ? steps(goal) : [1, 2, 3, 4, 5, 6];
-  const ticks = (
-    <>
-      {goal && <u style={{ right: `${(goal.lo / size) * 100}%`, left: `${100 - (Math.max(goal.hi, goal.lo + 0.35) / size) * 100}%` }} />}
-      {marks.map(k => <span key={k} style={{ right: `${(k / size) * 100}%` }}>{goal && <b>{k}</b>}</span>)}
-    </>
-  );
+  const goal = aim?.goal, size = goal ? room(goal) : 1;
   return (
     <div className={`bk-count ${on ? 'bk-on' : ''} ${paper ? 'zy-paper' : ''}`} data-aim={aim?.state} aria-hidden="true">
       <p>{goal ? <span key={`${goal.word}.${goal.k}`} className="zy-soft">{ruleName(goal.rule)} <b>{asked(goal)}</b></span>
         : at < 0 && last && <span key={last.key} className="zy-soft">{last.name} <b>{last.beats}</b></span>}</p>
-      <div>{ticks}<i ref={line} /></div>
       <output ref={count} data-off="" />
-      {on && createPortal(<div ref={under} className="bk-hold zy-paper" data-aim={aim?.state} data-off="" aria-hidden="true">{ticks}<i /></div>, document.body)}
+      {on && createPortal(<div ref={under} className="bk-hold zy-paper" data-aim={aim?.state} data-off="" aria-hidden="true">
+        {goal && <u style={{ right: `${(goal.lo / size) * 100}%`, left: `${100 - (Math.max(goal.hi, goal.lo + 0.35) / size) * 100}%` }} />}
+        {goal && steps(goal).map(k => <span key={k} style={{ right: `${(k / size) * 100}%` }}><b>{k}</b></span>)}
+        <i />
+      </div>, document.body)}
     </div>
   );
 };
