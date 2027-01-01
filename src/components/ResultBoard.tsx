@@ -26,7 +26,7 @@ export function titleOf({ state, known, faults, checks, want }: Ear) {
     : faults.length ? `${faults.length} erreur${faults.length > 1 ? 's' : ''}`
     : !want.misread && !want.tajwid ? 'Corrections désactivées'
     : !want.tajwid ? 'Aucune erreur de lecture'
-    : checks.some(c => KIND_ORDER.includes(c.kind) && c.ok !== null) ? 'Aucune erreur entendue' : 'Règles non vérifiées';
+    : checks.some(c => KIND_ORDER.includes(c.kind) && c.ok !== null) ? (want.misread ? 'Aucune erreur entendue' : 'Aucune erreur de tajwid') : 'Règles non vérifiées';
 }
 /** Les remarques déjà reprises seules, communes à la page et au graphique. */
 export type Redone = Map<Check, Verdict>;
