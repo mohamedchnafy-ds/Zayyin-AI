@@ -15,6 +15,8 @@ export class Recall {
   hold: Hold | null = null;
   /** Les mots repris pendant cette prise, et combien de fois. */
   readonly redone = new Map<number, number>();
+  /** L'erreur qui a arrêté la récitation sur chacun, la première fois. */
+  readonly first = new Map<number, Check>();
   /** Ceux qui n'ont pas encore été réussis. */
   readonly left = new Set<number>();
   private round = 0;
@@ -27,6 +29,7 @@ export class Recall {
 
   private miss(word: number, fault: Check): Turn {
     const was = this.hold?.word === word ? this.hold : null, tries = (was?.tries ?? 0) + 1;
+    if (!this.first.has(word)) this.first.set(word, fault);
     // Le mot entier est déjà écrit, et l'app ne l'entend toujours pas : elle peut se tromper, on n'insiste pas.
     if (was?.help === 3) { this.redone.set(word, tries); return this.release('let'); }
     const help = Math.max(was?.help ?? 0, tries < this.after ? 0 : Math.min(3, tries - this.after + 1)) as Help;

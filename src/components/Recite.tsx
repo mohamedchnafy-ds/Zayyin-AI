@@ -131,18 +131,27 @@ export const Recite: React.FC<{
   const recall = fromMemory(prefs);
   const ear = useReading({
     take, surahNumber: surah, verses, auto: prefs.words, direct, precise: prefs.precise, misread: prefs.misread, tajwid: prefs.tajwid, recall, onPlace,
-    onHeard: (w, [a, b]) => { if (latest.current) update({ ...latest.current, passage: `${surah}:${a}-${b}`, words: w }); },
+    onHeard: (w, [a, b]) => {
+      const t = latest.current;
+      if (!t) return;
+      const redone = stops().map(({ word, fault: c, tries, found }) => ({ at: `${ear.words[word].n}.${ear.words[word].i}`, kind: c.kind, letter: c.letter, got: c.got, sure: true, tries, found }));
+      update({ ...t, passage: `${surah}:${a}-${b}`, words: redone.length ? { ...w, redone } : w });
+    },
   });
 
   const memory = useRecall({ on: recall, strict: prefs.strict, sound: prefs.chime, after: prefs.after, take, ear, place: key }), { hold } = memory;
+  /** Les arrêts de cette prise ; aucun si elle n'a pas été récitée de mémoire. */
+  const stops = () => (recall ? memory.stops().filter(x => ear.words[x.word]) : []);
 
   // Sa voix est gardée sur chaque mot manqué, et sur un mot déjà manqué qu'il réussit : il pourra s'entendre progresser.
   useEffect(() => {
     const t = latest.current, sound = take.samples.current;
     if (!ear.known || !t?.words || !sound) return;
     const before = [...takes.filter(x => x.t !== t.t), t];
-    void keepVoice(sound, t.t, [...new Set([...ear.heardWords, ...ear.faults.map(f => f.word)])].flatMap(i => {
-      const w = ear.words[i], at = `${w.n}.${w.i}`, c = ear.faults.find(f => f.word === i), s = ear.spanOf(i);
+    void keepVoice(sound, t.t, [...new Set([...ear.heardWords, ...ear.faults.map(f => f.word), ...stops().map(x => x.word)])].flatMap(i => {
+      const w = ear.words[i], at = `${w.n}.${w.i}`, c = ear.faults.find(f => f.word === i) ?? ear.doubts.find(d => d.word === i), s = ear.spanOf(i), stop = stops().find(x => x.word === i)?.fault;
+      // L'erreur qui l'a arrêté, et non la reprise réussie ensuite : c'est elle que l'historique raconte.
+      if (stop) return [{ word: `${surah}:${at}`, span: [stop.t - 0.3, stop.t + 1.5] as [number, number] }];
       if (!c && (!s || pastOf(before, surah, at).past[0]?.t !== t.t)) return [];
       return [{ word: `${surah}:${at}`, span: c ? momentIn(ear, c) : [s!.a, s!.b] as [number, number] }];
     }));

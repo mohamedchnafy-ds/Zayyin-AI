@@ -278,6 +278,7 @@ body { background: var(--zy-desk); }
 /* Les erreurs passées d'un mot : des lignes de carnet, chacune avec sa voix */
 .bk-past { padding: 4px 0 2px; border-bottom: 1px solid var(--zy-edge); }
 .bk-past h3 { font: 700 18px/1.2 var(--zy-font); }
+.bk-sum { padding: 4px 0 8px; color: var(--zy-text-2); }
 .bk-past li { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
 .bk-past li + li { border-top: 1px solid var(--zy-edge); }
 .bk-past li > div { flex: 1; min-width: 0; line-height: 1.3; }

@@ -82,8 +82,8 @@ export const Correction: React.FC<{
     const [a, b] = c ? momentIn(ear, c) : [said!.a, said!.b];
     take.play(Math.max(0, a - 0.4), 1, b + 0.4);
   };
-  const past = <WordHistory takes={takes} s={surahNumber} n={target.n} i={target.i} now={now} />;
-  const told = c && remark(c), title = c ? nameIn(ear, c) : ear.heardWords.has(word) ? 'Rien à signaler' : 'Mot non reconnu';
+  const past = <WordHistory takes={takes} s={surahNumber} n={target.n} i={target.i} now={c && now} />;
+  const told = c && remark(c), stopped = !c && takes.find(t => t.t === now)?.words?.redone?.find(x => x.at === `${target.n}.${target.i}`), title = c ? nameIn(ear, c) : stopped ? (stopped.found ? 'Bien repris' : 'Mot à revoir') : ear.heardWords.has(word) ? 'Rien à signaler' : 'Mot non reconnu';
 
   // Reprendre le mot se passe dans la même note : la page et le mot restent dessous.
   if (c && retrying) return <WordRetry c={c} ear={ear} surahNumber={surahNumber} before={take} span={momentIn(ear, c)} save={save} panel={panel} onBack={() => setRetrying(false)} onClose={close} onVerdict={v => onRedone(c, v)} />;

@@ -1,5 +1,5 @@
 /* Historique des récitations : ce qui a été manqué, puis corrigé, d'une prise à l'autre. */
-import type { CoachTake, TakeWords, WordNote } from '../types/tajweed';
+import type { CoachTake, RedoneNote, TakeWords, WordNote } from '../types/tajweed';
 import type { Kind, Reading } from './words/align';
 import { isDoubt, isFault, Want, wanted } from './words/remarks';
 import { toWords, verses as textOf, Word } from './text';
@@ -29,7 +29,8 @@ export function takeWords(r: Reading, places: string[], want: Want): TakeWords {
 }
 
 function outcome(w: TakeWords, at: string, kind: Kind): Outcome {
-  if (w.notes.some(n => n.sure && n.at === at && n.kind === kind)) return 'miss';
+  // Un mot repris pendant la prise n'était pas encore su : il reste à revoir jusqu'à la prochaine fois.
+  if ([...w.notes, ...(w.redone ?? [])].some(n => n.sure && n.at === at && n.kind === kind)) return 'miss';
   return w.ok[at]?.includes(kind) ? 'ok' : 'none';
 }
 
@@ -39,7 +40,7 @@ const place = (at: string) => { const [v, w] = at.split('.').map(Number); return
 export function track(takes: CoachTake[], n: number, retries: CoachTake[] = []): Tracked[] {
   const heard = takes.filter(t => surahOf(t) === n && t.words).sort((a, b) => a.t - b.t);
   const missed = new Map<string, [string, Kind]>();
-  heard.forEach(t => t.words!.notes.forEach(x => { if (x.sure) missed.set(`${x.at}${x.kind}`, [x.at, x.kind]); }));
+  heard.forEach(t => [...t.words!.notes, ...(t.words!.redone ?? [])].forEach(x => { if (x.sure) missed.set(`${x.at}${x.kind}`, [x.at, x.kind]); }));
   return [...missed.values()].map(([at, kind]) => {
     const verse = Math.floor(Number(at));
     const on = heard.filter(t => { const [a, b] = versesOf(t); return verse >= a && verse <= b; }), outcomes = on.map(t => outcome(t.words!, at, kind));
@@ -63,17 +64,17 @@ export function changeSince(takes: CoachTake[], current: CoachTake): Change | nu
   };
 }
 
-/** Une fois où ce mot a été manqué, ou réussi après l'avoir été ; notes : les erreurs, aucune si le mot est réussi. */
-export interface Past { t: number; alone: boolean; notes: WordNote[] }
+/** Une fois où ce mot a été manqué, ou réussi après l'avoir été ; notes : les erreurs, puis les doutes ; aucune si le mot est réussi. redone : il a arrêté la récitation. */
+export interface Past { t: number; alone: boolean; notes: WordNote[]; redone?: RedoneNote }
 /** L'histoire d'un mot, la plus récente d'abord, repris seul compris. heard : le nombre de récitations où il a été reconnu. */
 export function pastOf(takes: CoachTake[], n: number, at: string): { past: Past[]; heard: number } {
   const past: Past[] = [], missed = new Set<Kind>();
   let heard = 0;
   for (const t of takes.filter(t => t.words && (surahOf(t) === n || t.word === `${n}:${at}`)).sort((a, b) => a.t - b.t)) {
-    const w = t.words!, notes = w.notes.filter(x => x.sure && x.at === at), alone = !!t.word;
-    if (!alone && at in w.ok) heard++;
-    notes.forEach(x => missed.add(x.kind));
-    if (notes.length || [...missed].some(k => w.ok[at]?.includes(k))) past.push({ t: t.t, alone, notes });
+    const w = t.words!, notes = w.notes.filter(x => x.at === at).sort((a, b) => Number(b.sure) - Number(a.sure)), redone = w.redone?.find(x => x.at === at), alone = !!t.word;
+    if (!alone && (at in w.ok || notes.length || redone)) heard++;
+    for (const x of [...notes, ...(redone ? [redone] : [])]) if (x.sure) missed.add(x.kind);
+    if (notes.length || redone || [...missed].some(k => w.ok[at]?.includes(k))) past.push({ t: t.t, alone, notes, redone });
   }
   return { past: past.reverse(), heard };
 }

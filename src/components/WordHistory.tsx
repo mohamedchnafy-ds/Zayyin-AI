@@ -51,19 +51,25 @@ export const HearWord: React.FC<{ word: string; t?: number }> = ({ word, t }) =>
 export const WordHistory: React.FC<{ takes: CoachTake[]; s: number; n: number; i: number; now?: number }> = ({ takes, s, n, i, now }) => {
   const at = `${n}.${i}`, { past, heard } = pastOf(takes, s, at), rows = past.filter(p => p.t !== now);
   const { clips, playing, toggle } = useClips(`${s}:${at}`), [all, setAll] = useState(false), box = useRef<HTMLElement>(null);
-  if (!rows.length) return heard && now === undefined ? <p className="text-muted">Aucune erreur entendue sur ce mot, en {heard} récitation{heard > 1 ? 's' : ''}.</p> : null;
+  const misses = past.filter(p => p.redone || p.notes.some(x => x.sure)).length, times = (k: number) => `${k} fois`;
+  const sum = !heard ? "L'app n'a pas encore entendu ce mot. Récitez son verset pour commencer." : `Récité ${times(heard)}, ${misses ? `manqué ${times(misses)}` : 'aucune erreur'}.`;
+  if (!rows.length) return <section className="bk-past" aria-label="Mon historique sur ce mot"><h3>Mon historique sur ce mot</h3><p className="bk-sum">{sum}</p></section>;
   const { word, next } = wordAt(s, at), hidden = rows.length - FIRST;
   return (
-    <section ref={box} className="bk-past" aria-label="Mes erreurs sur ce mot">
-      <h3>Mes erreurs sur ce mot</h3>
+    <section ref={box} className="bk-past" aria-label="Mon historique sur ce mot">
+      <h3>Mon historique sur ce mot</h3>
+      <p className="bk-sum">{sum}</p>
       <ul>
-        {rows.slice(0, all ? undefined : FIRST).map(({ t, alone, notes }) => {
+        {rows.slice(0, all ? undefined : FIRST)
+          .map(({ t, alone, notes: all, redone }) => {
+          const sure = all.filter(x => x.sure), notes = sure.length ? sure : redone ? [redone] : all, doubt = notes.length > 0 && !notes[0].sure;
           const names = [...new Set(notes.map(x => RULES[ruleFor(x.kind, word, next) ?? '']?.n ?? doubtName(x)).filter(Boolean))].join(', '), day = dayTime(t);
           return (
             <li key={t}>
               <div>
-                <b className={notes.length ? 'text-bad' : 'text-good'}>{notes.length ? names : 'Réussi'}</b><small>{day}{alone ? ', mot repris seul' : ''}</small>
+                <b className={doubt || (redone && !sure.length) ? 'text-gilt' : notes.length ? 'text-bad' : 'text-good'}>{notes.length ? names : 'Réussi'}</b><small>{day}{alone ? ', mot repris seul' : doubt ? ', à vérifier' : ''}</small>
                 {notes.length ? <p>{remark(notes[0]).heard}</p> : null}
+                {redone && <p className="text-muted">De mémoire, manqué {redone.tries} fois{redone.found ? ', puis réussi.' : '.'}</p>}
               </div>
               {clips.has(t) ? <button className="bk-hear" aria-label={`${playing === t ? 'Arrêter' : 'Me réécouter'}, ${day}`} onClick={() => toggle(t)}>{playing === t ? <Pause /> : <Play />}</button> : <small className="bk-mute">Sans son</small>}
             </li>

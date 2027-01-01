@@ -100,7 +100,7 @@ const MyVoice: React.FC<{ prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void }>
   const { clips, bytes } = size, mb = bytes / 1e6;
   return (
     <Group title="Ma voix">
-      <Toggle label="Garder ma voix sur mes erreurs" note="De courts extraits, sur cet appareil seulement, à réécouter en touchant le mot sur la page." on={prefs.voice} set={voice => setPrefs({ voice })} />
+      <Toggle label="Garder ma voix sur mes erreurs" note="De courts extraits des mots manqués ou à vérifier, sur cet appareil seulement, à réécouter en touchant le mot sur la page." on={prefs.voice} set={voice => setPrefs({ voice })} />
       {clips > 0 && <div className="flex flex-wrap items-center justify-between gap-3 px-[18px] py-3">
         <span className="text-muted">{clips} extrait{clips > 1 ? 's' : ''}, {mb < 1 ? 'moins de 1' : Math.round(mb)} Mo</span>
         <button className={`btn btn-secondary ${sure ? '!text-bad' : ''}`} onBlur={() => setSure(false)} onClick={() => { if (sure) void clearVoice(); setSure(!sure); }}>{sure ? 'Effacer pour toujours ?' : 'Tout effacer'}</button>

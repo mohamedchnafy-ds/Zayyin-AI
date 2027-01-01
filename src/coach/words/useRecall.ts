@@ -26,7 +26,9 @@ export function useRecall({ on, strict, sound, after, take, ear, place }: { on: 
   }, [going]);
   // Une prise, ou un autre passage que la récitation a fait trouver : on repart de rien.
   useEffect(() => { if (going) { setRedone(new Map()); setLeft(new Set()); } }, [going, place]);
-  useEffect(() => { shown.current = new Set(); coach.current = going ? new Recall(after, w => latest.current.resume(w)) : null; }, [going, place, after]);
+  /** La dernière prise de mémoire : elle sert encore au résultat, une fois finie. */
+  const past = useRef<Recall>(null);
+  useEffect(() => { shown.current = new Set(); coach.current = going ? past.current = new Recall(after, w => latest.current.resume(w)) : null; }, [going, place, after]);
 
   const heard = going && ear.live?.step === 'live' ? ear.live.reading : null;
   useEffect(() => {
@@ -68,6 +70,8 @@ export function useRecall({ on, strict, sound, after, take, ear, place }: { on: 
   if (hint && done(hint.word)) setHint(null);
   return {
     hold, cheer, redone, left, done, shown: shown.current.size,
+    /** Les mots qui ont arrêté la récitation, chacun avec sa première erreur, pour l'historique. */
+    stops: () => [...(past.current?.first ?? [])].map(([word, fault]) => ({ word, fault, tries: past.current!.redone.get(word) ?? 1, found: !past.current!.left.has(word) })),
     /** L'aide donnée sur ce mot. */
     helpOn: (w: number): Help => (hold?.word === w ? hold.help : hint?.word === w ? hint.help : 0),
     hinted: hint,
