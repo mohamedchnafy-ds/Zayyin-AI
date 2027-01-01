@@ -1,6 +1,7 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Drill, FAMILY_COLOR } from '../coach/rules';
 import { BASMALA_GLYPHS, glyphFont, GlyphLine, glyphLines, glyphsOf, Palette, paletteStyle, Piece, titleGlyph, usePageFont, useTitleFont } from '../coach/mushaf';
+import type { Veil } from '../services/prefs';
 import { Burst } from '../design/alive';
 import { Motion, project, rubber, Trail } from '../design/motion';
 import { arabicNumber, BASMALA, fragment, hasText, info, verses, loadPage, PAGE_COUNT, PageLine, pageLines, pageParts, pageOf, PageWord, Word } from '../coach/text';
@@ -39,7 +40,7 @@ const MAX_ZOOM = 3; // au plus, à deux doigts
 const SLOP = 8; // pixels avant qu'un appui devienne un geste
 
 /** ink : souligné à la plume, comme par un professeur. now : le mot qu'on récite ; said : déjà dit, dans ce verset. */
-export interface Seen { ink?: boolean; dim?: boolean; lit?: boolean; now?: boolean; said?: boolean; out?: boolean; /** Caché : il n'a pas encore été dit. */ hid?: boolean; /** Ce qu'on en souffle. */ hint?: string; /** Le mot que l'on reprend, et le nombre d'essais manqués. */ held?: number; /** Repris et réussi à l'instant. */ found?: boolean; label?: string; style?: React.CSSProperties }
+export interface Seen { ink?: boolean; dim?: boolean; lit?: boolean; now?: boolean; said?: boolean; out?: boolean; /** Caché : il n'a pas encore été dit. */ hid?: boolean; /** Ce qu'on en souffle. */ hint?: string; /** La façon dont il est caché, quand il ne l'est pas tout à fait. */ veil?: Veil; /** Le mot que l'on reprend, et le nombre d'essais manqués. */ held?: number; /** Repris et réussi à l'instant. */ found?: boolean; label?: string; style?: React.CSSProperties }
 export type Look = (w: PageWord) => Seen;
 interface Fit { own: boolean; font: number; row: number; width: number; short: boolean[]; squeeze: number[] }
 const NEIGHBOUR: Look = () => ({});
@@ -47,7 +48,7 @@ const nothing = () => undefined;
 
 /** Un mot du mushaf, avec ce qu'on en dit. glyph : son signe ; sans lui, il est écrit dans la police de l'app. */
 export const MushafWord: React.FC<{ w: PageWord; glyph?: string; seen: Seen; plain: boolean; onWord?: (w: PageWord) => void }> = ({ w, glyph, seen, plain, onWord = nothing }) => (
-  <span role="button" tabIndex={0} data-id={wordId(w.s, w.n, w.i)} data-tries={seen.held ? seen.held % 2 : undefined} aria-label={seen.hid ? 'Mot caché' : seen.label ?? (glyph ? w.word.parts.map(p => p.t).join('') : undefined)} style={seen.style} onClick={() => onWord(w)}
+  <span role="button" tabIndex={0} data-id={wordId(w.s, w.n, w.i)} data-tries={seen.held ? seen.held % 2 : undefined} data-veil={seen.hid ? seen.veil : undefined} aria-label={seen.hid ? 'Mot caché' : seen.label ?? (glyph ? w.word.parts.map(p => p.t).join('') : undefined)} style={seen.style} onClick={() => onWord(w)}
     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onWord(w); } }}
     className={`zy-word rounded-md ${seen.lit ? 'zy-lit' : ''} ${seen.now ? 'zy-now' : seen.said ? 'zy-said' : ''} ${seen.dim ? 'opacity-40' : ''} ${seen.ink ? 'zy-inked' : ''} ${seen.hid ? 'bk-hid' : ''} ${seen.held ? 'bk-held' : ''}`}>
     {glyph ? <Ink palette={PALETTE[seen.style?.color ?? ''] ?? (plain ? 'ink' : 'tajwid')}>{glyph}</Ink>

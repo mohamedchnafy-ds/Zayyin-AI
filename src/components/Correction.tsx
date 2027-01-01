@@ -12,7 +12,9 @@ import type { CoachTake } from '../types/tajweed';
 import { IconButton } from '../design/components';
 import { FaultyWord } from './CoachHistory';
 import { RuleCard, SheikhVerse } from './CoachParts';
+import { Hold } from '../design/hold';
 import { Glass, Panel } from './Glass';
+import { ReplayMenu } from './Menus';
 import type { Prefs } from '../services/prefs';
 import { heldRule, HOLD, HoldMadd } from './HoldMadd';
 import { Arabic, Written } from './MushafPage';
@@ -81,7 +83,7 @@ export const Correction: React.FC<{
   const go = (i: number) => { take.audio.current?.pause(); onOpen({ word: list[i].word, c: list[i] }); };
   const hear = () => {
     const [a, b] = c ? momentIn(ear, c) : [said!.a, said!.b];
-    take.play(Math.max(0, a - 0.4), 1, b + 0.4);
+    take.play(Math.max(0, a - 0.4), prefs.replay, b + 0.4);
   };
   const past = <WordHistory takes={takes} s={surahNumber} n={target.n} i={target.i} now={c && now} />;
   const told = c && remark(c), stopped = !c && takes.find(t => t.t === now)?.words?.redone?.find(x => x.at === `${target.n}.${target.i}`), title = c ? nameIn(ear, c) : stopped ? (stopped.found ? 'Bien repris' : 'Mot à revoir') : ear.heardWords.has(word) ? 'Rien à signaler' : 'Mot non reconnu';
@@ -120,7 +122,7 @@ export const Correction: React.FC<{
       </div>
       <div className="zy-glass-acts">
         {sure && <button className="btn btn-primary" onClick={() => { take.audio.current?.pause(); setRetrying(true); }}>{done ? <Tick className="w-5 h-5" /> : <RotateCcw className="w-5 h-5" />}{done ? 'Réussi' : 'Reprendre'}</button>}
-        {(c || said) && <button className="btn btn-secondary" onClick={hear}><Play className="w-5 h-5" />Moi</button>}
+        {(c || said) && <Hold title="Me réécouter" menu={<ReplayMenu />}><button className="btn btn-secondary" onClick={hear}><Play className="w-5 h-5" />Moi</button></Hold>}
         <SheikhVerse s={surahNumber} v={target.n} short />
       </div>
       {c && list.length > 1 && (

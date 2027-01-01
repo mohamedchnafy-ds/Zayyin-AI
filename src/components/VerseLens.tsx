@@ -13,7 +13,7 @@ const EASE = 'cubic-bezier(0.22, 0.8, 0.24, 1)';
 
 type Place = 'past' | 'now' | 'next' | 'later';
 /** Un verset, avec les signes de sa page. */
-const Verse: React.FC<{ s: number; v: PassageVerse; place: Place; plain: boolean; look: Look }> = ({ s, v, place, plain, look }) => {
+export const Verse: React.FC<{ s: number; v: PassageVerse; place: Place; plain: boolean; look: Look }> = ({ s, v, place, plain, look }) => {
   const page = pageOf(s, v.n), own = usePageFont(page, false);
   if (own === null) return null;
   const word = (i: number, glyph?: string) => {

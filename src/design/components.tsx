@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronRight, LucideIcon, X } from 'lucide-react';
 import { SwapIcon, VoiceHalo } from './alive';
 import { useDrawer } from './drawer';
+import { Hold } from './hold';
 import { ink, middle, wave } from './lively';
 import './design.css';
 import './livre.css';
@@ -51,6 +52,13 @@ export const Fleuron: React.FC = () => (
 
 /** Une table des matières : chaque ligne s'ouvre. */
 export const Toc: React.FC<React.PropsWithChildren> = ({ children }) => <ul className="bk-toc">{React.Children.map(children, c => c && <li>{c}</li>)}</ul>;
+/** Une partie du livre dans la table : son ornement, son titre, puis ses lignes. */
+export const Part: React.FC<React.PropsWithChildren<{ n: string; title: string }>> = ({ n, title, children }) => (
+  <section className="bk-part" aria-label={title}>
+    <h2><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="8" width="24" height="24" /><rect x="8" y="8" width="24" height="24" transform="rotate(45 20 20)" /><text x="20" y="24.500" textAnchor="middle">{n}</text></svg><span>{title}</span></h2>
+    <Toc>{children}</Toc>
+  </section>
+);
 /** Une ligne de la table, des points de conduite, puis le numéro de page ou ce qui est travaillé. */
 export const Entry: React.FC<{ title: string; name?: string; text?: string; side?: React.ReactNode; onClick: () => void }> = ({ title, name, text, side, onClick }) => (
   <button aria-label={name} onClick={onClick}>
@@ -59,7 +67,7 @@ export const Entry: React.FC<{ title: string; name?: string; text?: string; side
   </button>
 );
 
-export interface Ribbon<T extends string> { id: T; label: string; /** Ce qui attend dans cette partie. */ badge?: number }
+export interface Ribbon<T extends string> { id: T; label: string; /** Ce qui attend dans cette partie. */ badge?: number; /** Ce que propose l'appui long. */ menu?: React.ReactNode }
 /**
  * Les rubans cousus au livre : un par partie. Celui de la page ouverte est tiré.
  * away : ils se rangent partout, ou seulement sur téléphone, pour laisser la place à la page.
@@ -67,7 +75,7 @@ export interface Ribbon<T extends string> { id: T; label: string; /** Ce qui att
 export function Ribbons<T extends string>({ ribbons, value, away, onChange }: { ribbons: Ribbon<T>[]; value: T; away?: 'all' | 'phone'; onChange: (id: T) => void }) {
   return (
     <nav className={`bk-ribbons ${away ? `zy-away-${away}` : ''}`} aria-label="Parties du livre" style={{ '--n': ribbons.length, '--at': ribbons.findIndex(r => r.id === value) } as React.CSSProperties}>
-      {ribbons.map(r => <button key={r.id} aria-current={r.id === value ? 'page' : undefined} onClick={() => onChange(r.id)}><span>{r.label}{r.badge ? <i className="bk-wait"><span className="sr-only">, à revoir : </span>{r.badge}</i> : null}</span></button>)}
+      {ribbons.map(r => <Hold key={r.id} title={r.label} menu={r.menu} off={!r.menu}><button aria-current={r.id === value ? 'page' : undefined} onClick={() => onChange(r.id)}><span>{r.label}{r.badge ? <i className="bk-wait"><span className="sr-only">, à revoir : </span>{r.badge}</i> : null}</span></button></Hold>)}
       <i className="bk-pearl" aria-hidden="true" />
     </nav>
   );

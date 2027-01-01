@@ -4,6 +4,9 @@ import { FAMILY_COLOR, RULES } from '../coach/rules';
 import type { Stat } from '../coach/feedback';
 import { playVerses } from '../coach/player';
 import { useReciter } from '../coach/reciters';
+import { Hold } from '../design/hold';
+import { usePrefs } from '../services/prefs';
+import { SheikhMenu } from './Menus';
 
 /** Les cours restent dans Tajwīd Mastery. */
 const COURSE = 'https://mohamedchnafy-ds.github.io/tajweed/';
@@ -29,18 +32,19 @@ export const RuleCard: React.FC<{ id: string; beginner: boolean; /** Le nom et l
 
 /** Un seul verset, par le cheikh choisi. */
 export const SheikhVerse: React.FC<{ s: number; v: number; short?: boolean }> = ({ s, v, short }) => {
-  const sheikh = useReciter(), halt = useRef<() => void>(undefined);
+  const sheikh = useReciter(), { prefs } = usePrefs(), speed = useRef(1), halt = useRef<() => void>(undefined);
   const [playing, setPlaying] = useState(false), [failed, setFailed] = useState(false);
   useEffect(() => () => { halt.current?.(); setFailed(false); }, [sheikh, s, v]);
+  speed.current = prefs.speed;
   const toggle = () => {
     if (playing) { halt.current?.(); return; }
     setFailed(false);
-    halt.current = playVerses(n => sheikh.clip(s, n), v, v, n => setPlaying(n !== null), () => setFailed(true));
+    halt.current = playVerses(n => sheikh.clip(s, n), v, v, n => setPlaying(n !== null), () => setFailed(true), undefined, () => ({ speed: speed.current, repeat: 1, gap: false }));
   };
   return (
-    <button className={`btn btn-secondary ${short ? '!px-3' : ''}`} onClick={toggle}>
+    <Hold title="Cheikh à écouter" menu={<SheikhMenu />}><button className={`btn btn-secondary ${short ? '!px-3' : ''}`} onClick={toggle}>
       {playing ? <Pause className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}{failed ? 'Écoute indisponible' : playing ? 'Pause' : short ? sheikh.short : `${sheikh.short}, verset ${v}`}
-    </button>
+    </button></Hold>
   );
 };
 

@@ -4,7 +4,7 @@ import { RECITERS } from '../coach/reciters';
 import { FAMILY_COLOR, RULES } from '../coach/rules';
 import { furthest, info, loadPage, PAGE_COUNT, toPageEnd, verses } from '../coach/text';
 import type { Take } from '../coach/useTake';
-import { LIGHT_MB, LISTENING, PRECISE_MB, type Paper, type Prefs } from '../services/prefs';
+import { LIGHT_MB, LISTENING, PRECISE_MB, type Gloss, type Paper, type Prefs } from '../services/prefs';
 import { clearVoice, onVoice, voiceSize } from '../services/voice';
 import { ImportButton } from './Recorder';
 import { Segmented, Sheet } from '../design/components';
@@ -12,6 +12,7 @@ import { COVERS, coverOf } from '../design/covers';
 import { BEATS, nearBeat } from './HoldMadd';
 import { previewChime } from '../coach/chime';
 import { Follow } from './Follow';
+import { REPLAYS, SPEEDS, TIMES, VeilPicture, VEILS } from './Menus';
 import { Logo } from './ui';
 
 const Toggle: React.FC<{ label: string; note?: string; on: boolean; set: (on: boolean) => void }> = ({ label, note, on, set }) => (
@@ -41,6 +42,7 @@ const PageJump: React.FC<{ page: number; goPage: (p: number) => Promise<boolean>
 };
 
 const SELECT = 'field';
+const SENSES: { id: Gloss; label: string }[] = [{ id: 'deux', label: 'Les deux' }, { id: 'mots', label: 'Mot à mot' }, { id: 'verset', label: 'Le verset' }];
 const AFTER = [2, 3, 5].map(n => ({ id: String(n), label: `${n} essais` }));
 const PAPERS: { id: Paper; label: string }[] = [{ id: 'auto', label: 'Automatique' }, { id: 'jour', label: 'Jour' }, { id: 'nuit', label: 'Nuit' }];
 
@@ -101,6 +103,7 @@ const MyVoice: React.FC<{ prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void }>
   return (
     <Group title="Ma voix">
       <Toggle label="Garder ma voix sur mes erreurs" note="De courts extraits des mots manqués ou à vérifier, sur cet appareil seulement, à réécouter en touchant le mot sur la page." on={prefs.voice} set={voice => setPrefs({ voice })} />
+      <div className="px-[18px] py-3 space-y-2"><p>Vitesse quand je me réécoute</p><Segmented label="Vitesse quand je me réécoute" options={REPLAYS} value={String(prefs.replay)} onChange={v => setPrefs({ replay: +v })} /></div>
       {clips > 0 && <div className="flex flex-wrap items-center justify-between gap-3 px-[18px] py-3">
         <span className="text-muted">{clips} extrait{clips > 1 ? 's' : ''}, {mb < 1 ? 'moins de 1' : Math.round(mb)} Mo</span>
         <button className={`btn btn-secondary ${sure ? '!text-bad' : ''}`} onBlur={() => setSure(false)} onClick={() => { if (sure) void clearVoice(); setSure(!sure); }}>{sure ? 'Effacer pour toujours ?' : 'Tout effacer'}</button>
@@ -125,6 +128,14 @@ export const Settings: React.FC<{
           {prefs.strict && <div className="px-[18px] py-3 space-y-2"><p className="leading-snug">Me souffler la première lettre après<span className="block text-[13px] text-muted">Ensuite vient le début du mot, puis le mot entier.</span></p><Segmented label="Me souffler la première lettre après" options={AFTER} value={String(prefs.after)} onChange={n => setPrefs({ after: +n })} /></div>}
         </Group>
 
+        <Group title="Ce que je cache">
+          <div className="divide-y divide-line" role="radiogroup" aria-label="Ce que « Cacher » cache">
+            {VEILS.map(v => <label key={v.id} className="flex items-center justify-between gap-4 px-[18px] py-3 min-h-[52px] cursor-pointer"><span className="leading-snug flex-1">{v.name}<span className="block text-[13px] text-muted">{v.text}</span></span><VeilPicture veil={v.id} />
+              <input type="radio" name="veil" className="w-5 h-5 accent-[var(--zy-gold)]" checked={prefs.veil === v.id} onChange={() => setPrefs({ veil: v.id })} /></label>)}
+          </div>
+          {prefs.veil === 'alterne' && <Toggle label="Cacher les autres mots" note="Les mots cachés et les mots montrés s'échangent." on={prefs.odd} set={odd => setPrefs({ odd })} />}
+        </Group>
+
         <Group title="Suivre ma récitation">
           <Toggle label="Agrandir le verset que je récite" note="Il reprend sa place sur la page quand vous terminez." on={prefs.lens} set={lens => setPrefs({ lens })} />
           <Follow value={prefs.guide} onChange={guide => setPrefs({ guide })} />
@@ -139,6 +150,9 @@ export const Settings: React.FC<{
               </label>
             ))}
           </div>
+          <div className="px-[18px] py-3 space-y-2"><p>Vitesse</p><Segmented label="Vitesse du cheikh" options={SPEEDS} value={String(prefs.speed)} onChange={v => setPrefs({ speed: +v })} /></div>
+          <div className="px-[18px] py-3 space-y-2"><p>Chaque verset</p><Segmented label="Combien de fois chaque verset" options={TIMES} value={String(prefs.repeat)} onChange={v => setPrefs({ repeat: +v })} /></div>
+          <Toggle label="Me laisser répéter" note="Le cheikh se tait après chaque verset, le temps que vous le redisiez." on={prefs.gap} set={gap => setPrefs({ gap })} />
         </Group>
 
         <Group title="Ce que l'app corrige">
@@ -169,6 +183,7 @@ export const Settings: React.FC<{
               <Segmented label="Papier" options={PAPERS} value={prefs.paper} onChange={paper => setPrefs({ paper })} />
             </div>
             <Toggle label="Couleurs du tajwid" on={prefs.colors} set={colors => setPrefs({ colors })} />
+            <div className="px-[18px] py-3 space-y-2"><p>Le sens, en français</p><Segmented label="Ce que montre le sens" options={SENSES} value={prefs.gloss} onChange={gloss => setPrefs({ gloss })} /></div>
             <Toggle label="Expliquer les règles depuis le début" on={prefs.beginner} set={beginner => setPrefs({ beginner })} />
           </div>
         </Group>

@@ -14,6 +14,9 @@ import type { Check } from '../coach/words/align';
 import { isFault, shortBeats } from '../coach/words/remarks';
 import type { Ear } from '../coach/words/useReading';
 import { IconButton } from '../design/components';
+import { Hold } from '../design/hold';
+import { usePrefs } from '../services/prefs';
+import { ReplayMenu, SheikhMenu } from './Menus';
 import type { CoachTake } from '../types/tajweed';
 import { SinceLast } from './CoachHistory';
 import { SelfCheck, Stats } from './CoachParts';
@@ -25,7 +28,7 @@ export const VoicePanel: React.FC<{
   take: Take; result: Analysis; ear: Ear; surahNumber: number; current: CoachTake; takes: CoachTake[]; rules: { id: string; verses: number[] }[]; panel: Panel;
   onClose: () => void; /** Une erreur touchée sur la ligne s'explique comme sur la page. */ onPin: (c: Check) => void; onSelf: (rule: string, ok: boolean) => void; openDrill: (id: string) => void; /** Poser sa mélodie sur celle du cheikh. */ onDuo: () => void;
 }> = ({ take, result, ear, surahNumber, current, takes, rules, panel, onClose, onPin, onSelf, openDrill, onDuo }) => {
-  const { words, faults, doubts, known } = ear, [view, setView] = useState<Span | null>(null), [more, setMore] = useState(false);
+  const { prefs } = usePrefs(), { words, faults, doubts, known } = ear, [view, setView] = useState<Span | null>(null), [more, setMore] = useState(false);
   const [first, last] = current.passage!.split(':')[1].split('-').map(Number);
   const sheikh = modelOf(useReciter(), surahNumber), feedback = passageFeedback(result, known ? cutsIn(ear.said, words, result.phrases) : 0), warning = soundWarning(result);
   const change = useMemo(() => (current.words ? changeSince(takes, current) : null), [takes, current]);
@@ -85,9 +88,9 @@ export const VoicePanel: React.FC<{
         </div>
       </div>
       <div className="zy-glass-acts">
-        <button className="btn btn-primary" onClick={() => { if (take.isPlaying) take.audio.current?.pause(); else take.play(from()); }}>{take.isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}{take.isPlaying ? 'Pause' : 'Réécouter'}</button>
+        <Hold title="Me réécouter" menu={<ReplayMenu />}><button className="btn btn-primary" onClick={() => { if (take.isPlaying) take.audio.current?.pause(); else take.play(from(), prefs.replay); }}>{take.isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}{take.isPlaying ? 'Pause' : 'Réécouter'}</button></Hold>
         <button className="btn btn-secondary" onClick={() => take.play(from(), 0.5)}><Snail className="w-5 h-5" />Au ralenti</button>
-        {ear.said.length > 0 && <button className="btn btn-secondary" aria-label={`Comparer ma mélodie à celle d’${sheikh.short}`} onClick={onDuo}><Headphones className="w-5 h-5" />{sheikh.short}</button>}
+        {ear.said.length > 0 && <Hold title="Comparer ma voix à" menu={<SheikhMenu compare />}><button className="btn btn-secondary" aria-label={`Comparer ma mélodie à celle d’${sheikh.short}`} onClick={onDuo}><Headphones className="w-5 h-5" />{sheikh.short}</button></Hold>}
       </div>
     </Glass>
   );

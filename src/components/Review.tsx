@@ -11,7 +11,10 @@ import { useWords } from '../coach/words/useWords';
 import { Burst } from '../design/alive';
 import { Chapter, Fleuron } from '../design/components';
 import { ink } from '../design/lively';
-import type { Prefs } from '../services/prefs';
+import { type Prefs, veiled } from '../services/prefs';
+import { Hold } from '../design/hold';
+import { HideMenu, MicMenu } from './Menus';
+import { opening } from './Memory';
 import { keepVoice } from '../services/voice';
 import type { CoachTake } from '../types/tajweed';
 import { SheikhVerse } from './CoachParts';
@@ -113,13 +116,13 @@ const One: React.FC<{ due: Due; prefs: Prefs; save: (t: CoachTake) => void; ask:
       <div className="bk-recall" data-own>
         {before.length > 0 && !heard && <p className="ar bk-before-verse" dir="rtl" lang="ar"><Written s={s} n={v - 1} from={from} to={before.length - 1} palette="ink">{before.slice(from).map((w, i) => <React.Fragment key={i}>{i > 0 && ' '}<Arabic word={w} plain /></React.Fragment>)}</Written> <span className="text-gilt">﴿{arabicNumber(v - 1)}﴾</span></p>}
         <p className="ar" dir="rtl" lang="ar" aria-label={hidden && !heard ? `Verset caché, ${words.length} mots` : undefined}>{words.map((w, i) => {
-          const hid = hidden && !heard && i >= hints, bad = wrong.has(i);
-          return <React.Fragment key={i}>{i > 0 && ' '}<span className={`zy-word ${hid ? 'bk-hid' : ''} ${bad ? 'bk-missed' : ''}`}><span aria-hidden={hid || undefined}><Written s={s} n={v} from={i} palette={bad ? 'gold' : heard ? 'ink' : 'tajwid'}><Arabic word={w} plain={!!heard} /></Written></span></span></React.Fragment>;
+          const veil = hidden && !heard && i >= hints && veiled(prefs.veil, prefs.odd, i, words.length), hid = veil, bad = wrong.has(i);
+          return <React.Fragment key={i}>{i > 0 && ' '}<span data-veil={hid ? prefs.veil : undefined} className={`zy-word ${hid ? 'bk-hid' : ''} ${bad ? 'bk-missed' : ''}`}><span aria-hidden={hid || undefined}><Written s={s} n={v} from={i} palette={bad ? 'gold' : heard ? 'ink' : 'tajwid'}><Arabic word={w} plain={!!heard} /></Written></span>{hid && prefs.veil === 'lettre' && <b className="ar bk-hint" aria-hidden="true">{opening(w, 1)}</b>}</span></React.Fragment>;
         })}</p>
       </div>
       {!heard && !wait && <div className="bk-acts bk-inline !mt-1">
         {hidden && hints < words.length && <button className="btn btn-secondary" onClick={() => setHints(hints + 1)}><Lightbulb className="w-4 h-4" />{hints ? 'Le mot suivant' : 'Un indice'}</button>}
-        <button className="btn btn-secondary" onClick={() => { setHidden(!hidden); setHints(0); }}>{hidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}{hidden ? 'Montrer' : 'Cacher'}</button>
+        <Hold title="Ce que je cache" menu={<HideMenu on={hidden} set={on => { setHidden(on); setHints(0); }} />}><button className="btn btn-secondary" onClick={() => { setHidden(!hidden); setHints(0); }}>{hidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}{hidden ? 'Montrer' : 'Cacher'}</button></Hold>
       </div>}
 
       {recording && <VoiceLine take={t.take} height={90} />}
@@ -137,7 +140,7 @@ const One: React.FC<{ due: Due; prefs: Prefs; save: (t: CoachTake) => void; ask:
 
       <div className="bk-acts">
         {recording ? <button className="btn btn-stage" onClick={t.take.stop}><Square className="w-5 h-5 fill-current" />Terminer</button>
-          : !heard ? <><button className="btn btn-stage" disabled={wait} onClick={again}><Mic className="w-5 h-5" />Réciter</button>{!wait && <><SheikhVerse s={s} v={v} short /><button className="btn btn-secondary" onClick={onNext}>Passer</button></>}</>
+          : !heard ? <><Hold title="Ma récitation" menu={<MicMenu />} off={wait}><button className="btn btn-stage" disabled={wait} onClick={again}><Mic className="w-5 h-5" />Réciter</button></Hold>{!wait && <><SheikhVerse s={s} v={v} short /><button className="btn btn-secondary" onClick={onNext}>Passer</button></>}</>
           : <><button className={`btn ${ok ? 'btn-secondary' : 'btn-stage'}`} onClick={again}><RotateCcw className="w-4 h-4" />Redire</button><button className={`btn ${ok ? 'btn-primary' : 'btn-secondary'}`} onClick={onNext}>{last ? 'Finir' : 'Suivant'}<ArrowRight className="w-4 h-4" /></button></>}
       </div>
     </div>

@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Headphones, Mic, Pause, Play, RotateCcw, Snail, Square, Upload } from 'lucide-react';
 import { playVerses } from '../coach/player';
 import { useReciter } from '../coach/reciters';
+import { Hold } from '../design/hold';
+import { usePrefs } from '../services/prefs';
+import { ListenMenu, ReplayMenu } from './Menus';
 import type { Take } from '../coach/useTake';
 import { VoiceLine } from '../coach/VoiceLine';
 import { VoiceHalo } from '../design/alive';
@@ -23,7 +26,7 @@ export const endOf = ({ result }: Take) => (result ? Math.max(0, (result.phrases
 
 /** Panneau d'enregistrement d'un exercice. bare : les boutons sont ailleurs, au bas de la note. */
 export const Recorder: React.FC<{ take: Take; beat?: number; slowTail?: boolean; bare?: boolean; startLabel: string }> = ({ take, beat, slowTail, bare, startLabel }) => {
-  const { state, result, seconds } = take, recording = state === 'recording';
+  const { prefs: { replay } } = usePrefs(), { state, result, seconds } = take, recording = state === 'recording';
   const light = 'btn btn-stage-quiet';
   const clock = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
   return (
@@ -46,7 +49,7 @@ export const Recorder: React.FC<{ take: Take; beat?: number; slowTail?: boolean;
           {recording ? <Square className="w-4 h-4 fill-current" /> : result ? <RotateCcw className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           {recording ? 'Terminer' : result ? 'Recommencer' : startLabel}
         </button>}
-        {result && !bare && <button className={light} onClick={() => take.play()}>{take.isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}{take.isPlaying ? 'Pause' : 'Tout écouter'}</button>}
+        {result && !bare && <Hold title="Me réécouter" menu={<ReplayMenu />}><button className={light} onClick={() => take.play(undefined, replay)}>{take.isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}{take.isPlaying ? 'Pause' : 'Tout écouter'}</button></Hold>}
         {result && !bare && <button className={light} onClick={() => take.play(slowTail ? endOf(take) : 0, 0.5)}><Snail className="w-4 h-4" />Au ralenti</button>}
         {!recording && !bare && <ImportButton take={take} className={light} />}
       </div>
@@ -56,8 +59,9 @@ export const Recorder: React.FC<{ take: Take; beat?: number; slowTail?: boolean;
 };
 
 /** Écoute du cheikh choisi, verset après verset. */
-export const Sheikh: React.FC<{ s: number; from: number; to: number; stopWhen: boolean; icon?: boolean; onVerse?: (v: number | null) => void }> = ({ s, from, to, stopWhen, icon, onVerse }) => {
-  const { short, clip } = useReciter();
+export const Sheikh: React.FC<{ s: number; from: number; to: number; stopWhen: boolean; icon?: boolean; onVerse?: (v: number | null) => void; /** Pour lancer l'écoute d'ailleurs, à partir d'un verset. */ play?: React.RefObject<((from: number, to: number) => void) | null>; onAll?: () => void }> = ({ s, from, to, stopWhen, icon, onVerse, play, onAll }) => {
+  const { short, clip } = useReciter(), { prefs } = usePrefs(), how = useRef(prefs);
+  how.current = prefs;
   const halt = useRef<() => void>(undefined);
   const [now, setNow] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
@@ -65,16 +69,17 @@ export const Sheikh: React.FC<{ s: number; from: number; to: number; stopWhen: b
   useEffect(() => stop, [s, from, to, short]);
   useEffect(() => { if (stopWhen) stop(); }, [stopWhen]);
   useEffect(() => onVerse?.(now), [now]);
-  const start = () => { setFailed(false); halt.current = playVerses(v => clip(s, v), from, to, setNow, () => setFailed(true)); };
+  const start = (a = from, b = to) => { stop(); setFailed(false); halt.current = playVerses(v => clip(s, v), a, b, setNow, () => setFailed(true), undefined, () => how.current); };
+  if (play) play.current = start;
   if (icon) return (
-    <ToolButton icon={now ? Pause : Headphones} text={now ? 'Arrêter' : failed ? 'Réessayer' : 'Écouter'} on={!!now} disabled={stopWhen} onClick={now ? stop : start}
-      label={now ? `Arrêter ${short}, verset ${now}` : failed ? 'Écoute indisponible, réessayer' : `Écouter ${short}`} />
+    <Hold title="Écouter" menu={<ListenMenu onAll={onAll} />} off={stopWhen}><ToolButton icon={now ? Pause : Headphones} text={now ? 'Arrêter' : failed ? 'Réessayer' : 'Écouter'} on={!!now} disabled={stopWhen} onClick={now ? stop : () => start()}
+      label={now ? `Arrêter ${short}, verset ${now}` : failed ? 'Écoute indisponible, réessayer' : `Écouter ${short}`} /></Hold>
   );
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button className="btn btn-secondary" disabled={stopWhen} onClick={now ? stop : start}>
+      <Hold title="Écouter" menu={<ListenMenu />} off={stopWhen}><button className="btn btn-secondary" disabled={stopWhen} onClick={now ? stop : () => start()}>
         {now ? <Pause className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}{now ? `Verset ${now}` : `Écouter ${short}`}
-      </button>
+      </button></Hold>
       {failed && <span className="text-sm text-muted">Écoute indisponible sans connexion.</span>}
     </div>
   );

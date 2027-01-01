@@ -40,9 +40,11 @@ export function useReading({ take, surahNumber, verses, auto, direct, precise, m
     surah: surahNumber, verseEnd: words.map(w => w.end),
     first: versesOf(surahNumber).filter(v => v[0] < verses[0].n).reduce((n, v) => n + v[1].split(' ').length, 0),
   });
+  /** Les mots pour lesquels on a écouté : passé à un autre passage, le résultat d'avant ne vaut plus rien. */
+  const heardIn = useRef(words);
   const start = () => {
     const samples = take.samples.current, result = take.result;
-    if (samples && result) { setUnreachable(false); listen({ samples, phrases: result.phrases, anywhere: true, recall, ...passage() }); }
+    if (samples && result) { setUnreachable(false); heardIn.current = words; listen({ samples, phrases: result.phrases, anywhere: true, recall, ...passage() }); }
   };
   /** Juge un mot repris seul, avec le rythme mesuré dans la prise entière. */
   const retry = async (c: Check, samples: Float32Array, phrases: Phrase[]) => {
@@ -61,7 +63,7 @@ export function useReading({ take, surahNumber, verses, auto, direct, precise, m
   const latestRetry = useRef(retry);
   useEffect(() => { if (take.result && auto) latest.current(); else reset(); }, [take.result, auto, reset]);
 
-  const reading = state.step === 'done' ? state.reading : null;
+  const reading = state.step === 'done' && (donePlace || heardIn.current === words) ? state.reading : null;
   latestRetry.current = retry;
   const known = !!reading && reading.recognised;
   const heard = useRef(onHeard);

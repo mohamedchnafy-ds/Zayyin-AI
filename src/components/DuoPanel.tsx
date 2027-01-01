@@ -12,7 +12,9 @@ import { VoiceLine } from '../coach/VoiceLine';
 import type { Ear } from '../coach/words/useReading';
 import type { CoachTake } from '../types/tajweed';
 import { DuoAdvice, DuoChart, score } from './DuoView';
+import { Hold } from '../design/hold';
 import { Glass, GlassTop, Panel } from './Glass';
+import { SheikhMenu } from './Menus';
 
 const span = (t: Try): Clip => { const w = t.sung.words.filter(x => x !== null); return { src: t.src, from: Math.max(0, w[0][0] - 0.25), to: w[w.length - 1][1] + 0.35 }; };
 /** Un seul mot, un peu élargi : on l'entend mal coupé trop près. */
@@ -68,7 +70,7 @@ export const DuoPanel: React.FC<{ take: Take; ear: Ear; surahNumber: number; pan
         </div>
       </div>
       <div className="zy-glass-acts">
-        {!recording && <button className="btn btn-primary" disabled={!duo || again.state === 'wait'} onClick={pair.on ? pair.stop : both}>{pair.on ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}{pair.on ? (pair.on.at ? 'Vous' : 'Lui') : 'Lui, puis moi'}</button>}
+        {!recording && <Hold title="Comparer ma voix à" menu={<SheikhMenu compare />}><button className="btn btn-primary" disabled={!duo || again.state === 'wait'} onClick={pair.on ? pair.stop : both}>{pair.on ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}{pair.on ? (pair.on.at ? 'Vous' : 'Lui') : 'Lui, puis moi'}</button></Hold>}
         <button className="btn btn-stage" disabled={again.state === 'wait'} onClick={recording ? again.take.stop : () => { pair.stop(); again.start(); }}>{recording ? <Square className="w-5 h-5 fill-current" /> : <Mic className="w-5 h-5" />}{recording ? 'Terminer' : 'Redire le verset'}</button>
       </div>
     </Glass>

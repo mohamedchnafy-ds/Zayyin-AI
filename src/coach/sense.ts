@@ -48,9 +48,9 @@ export function pieceWords([s, v, from, count, own]: Piece): PieceWord[] {
 }
 export const loadPair = ([a, b]: Pair) => Promise.all([loadText(a[0]), loadText(b[0])]);
 
-const bare = (t: string) => t.replace(/[ٱأإآ]/g, 'ا').replace(/[ىۦ]/g, 'ي').replace(/ة/g, 'ت').replace(/[^\u0621-\u064a]/g, '').replace(/(.)\1+/g, '$1');
+export const bare = (t: string) => t.replace(/[ٱأإآ]/g, 'ا').replace(/[ىۦ]/g, 'ي').replace(/ة/g, 'ت').replace(/[^\u0621-\u064a]/g, '').replace(/(.)\1+/g, '$1');
 /** Part des lettres communes, dans l'ordre. */
-function alike(a: string, b: string): number {
+export function alike(a: string, b: string): number {
   let row = Array(b.length + 1).fill(0) as number[];
   for (const c of a) row = row.reduce<number[]>((r, _, j) => { if (j) r.push(b[j - 1] === c ? row[j - 1] + 1 : Math.max(row[j], r[j - 1])); return r; }, [0]);
   return (2 * row[b.length]) / Math.max(1, a.length + b.length);

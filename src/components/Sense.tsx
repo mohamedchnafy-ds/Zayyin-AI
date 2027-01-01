@@ -3,6 +3,7 @@ import { ChevronDown, Languages, X } from 'lucide-react';
 import { loadPair, Pair, pairsAt, Piece, pieceWords, senseAt, slidInto, useSense, useSimilar } from '../coach/sense';
 import { arabicNumber, info, pageLines, pageParts, PageWord, toWords, verses } from '../coach/text';
 import { IconButton } from '../design/components';
+import { usePrefs } from '../services/prefs';
 import { Glass, GlassTop, Panel } from './Glass';
 import { Arabic, Written } from './MushafPage';
 
@@ -20,21 +21,22 @@ export const WordSense: React.FC<{ s: number; n: number; i: number; onVerse?: ()
 const NOTE = /\[\d+\]/g;
 /** Un verset mot à mot, puis sa traduction. */
 export const VerseSense: React.FC<{ s: number; n: number; onWord?: (i: number) => void }> = ({ s, n, onWord }) => {
-  const sense = useSense(s);
+  const sense = useSense(s), { prefs: { gloss } } = usePrefs();
   if (!sense) return <p className="text-muted py-3" role="status">{sense === null ? "La traduction n'a pas pu se charger. Vérifiez votre connexion." : 'Je charge la traduction…'}</p>;
   const [text, mots] = sense[n - 1], words = toWords(verses(s)[n - 1]);
   // Deux mots traduits ensemble restent ensemble.
   const groups = words.reduce<number[][]>((g, _, i) => { if (mots[i] === null) g[g.length - 1].push(i); else g.push([i]); return g; }, []);
   return (
     <div className="bk-verse">
-      <div className="bk-gloss" dir="rtl">
+      {gloss === 'verset' && <p className="ar bk-whole" dir="rtl" lang="ar">{words.map((w, i) => <React.Fragment key={i}>{i > 0 && ' '}<Written s={s} n={n} from={i}><Arabic word={w} /></Written></React.Fragment>)} <span className="text-gilt">﴿{arabicNumber(n)}﴾</span></p>}
+      {gloss !== 'verset' && <div className="bk-gloss" dir="rtl">
         {groups.map(g => {
           const body = <><span className="ar" lang="ar"><Written s={s} n={n} from={g[0]} to={g[g.length - 1]}>{g.map((i, k) => <React.Fragment key={i}>{k > 0 && ' '}<Arabic word={words[i]} /></React.Fragment>)}</Written></span><small lang="fr" dir="ltr"><Gloss text={mots[g[0]]!} /></small></>;
           return onWord ? <button key={g[0]} onClick={() => onWord(g[0])}>{body}</button> : <span key={g[0]}>{body}</span>;
         })}
         <span className="bk-nth text-gilt" aria-hidden="true">﴿{arabicNumber(n)}﴾</span>
-      </div>
-      <p className="bk-says" lang="fr">{text.replace(NOTE, '')}</p>
+      </div>}
+      {gloss !== 'mots' && <p className="bk-says" lang="fr">{text.replace(NOTE, '')}</p>}
     </div>
   );
 };

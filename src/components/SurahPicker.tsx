@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, RotateCcw, Search } from 'lucide-react';
 import { findSurahs, hasText, info, loadPage, loadText, pageOf } from '../coach/text';
 import { Sheet } from '../design/components';
+import { Hold } from '../design/hold';
 import { SurahTitle } from './MushafPage';
 import { Logo } from './ui';
 
@@ -62,14 +63,14 @@ export const SurahSheet: React.FC<{ value: number; onPick: (n: number) => void; 
 };
 
 /** Le nom de la sourate ouverte, en grand au milieu de l'en-tête ; il ouvre la liste. place : ce qui est écrit dessous. */
-export const SurahPicker: React.FC<{ value: number; place: React.ReactNode; disabled?: boolean; onPick: (n: number) => void }> = ({ value, place, disabled, onPick }) => {
+export const SurahPicker: React.FC<{ value: number; place: React.ReactNode; disabled?: boolean; onPick: (n: number) => void; /** Ce que l'appui long propose. */ menu: React.ReactNode }> = ({ value, place, disabled, onPick, menu }) => {
   const [open, setOpen] = useState(false), now = info(value);
   return (
     <>
-      <button disabled={disabled} aria-haspopup="dialog" onClick={() => setOpen(true)} className="zy-surah zy-press">
+      <Hold title="Aller à" menu={menu} off={disabled}><button disabled={disabled} aria-haspopup="dialog" onClick={() => setOpen(true)} className="zy-surah zy-press">
         <span><b key={`b${value}`} className="zy-arrive">{now.tr}</b><i key={`i${value}`} className="zy-arrive" lang="ar" dir="rtl"><SurahTitle n={value} /></i><ChevronDown className="w-4 h-4 text-muted" strokeWidth={2.4} aria-hidden="true" /></span>
         <small key={typeof place === 'string' ? place.replace(/\d+ %/, '') : ''} className="zy-soft">{place}</small>
-      </button>
+      </button></Hold>
       {open && <SurahSheet value={value} onPick={onPick} onClose={() => setOpen(false)} />}
     </>
   );

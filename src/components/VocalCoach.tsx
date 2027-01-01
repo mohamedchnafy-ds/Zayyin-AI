@@ -1,12 +1,14 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Archive, AudioLines, CalendarCheck, Layers, Mic, NotebookPen, Search, Settings as Gear, Sun, Target, Timer, TrendingUp } from 'lucide-react';
 import { DRILLS, Drill, PRIORITY, RULES } from '../coach/rules';
+import type { Game } from '../coach/quiz';
 import { agendaOf } from '../coach/review';
-import { loadPage, pageOf, pageParts, toPageEnd } from '../coach/text';
+import { info, loadPage, pageOf, pageParts, toPageEnd } from '../coach/text';
 import { tintInks } from '../coach/mushaf';
 import { fr } from '../coach/feedback';
 import { ReciterContext } from '../coach/reciters';
-import { loadPrefs, Prefs, storePrefs } from '../services/prefs';
+import { loadPrefs, Prefs, PrefsContext, storePrefs } from '../services/prefs';
 import { saveTake } from '../services/storage';
 import { CoachTake } from '../types/tajweed';
 import { Book, BookPage } from './Book';
@@ -16,24 +18,28 @@ import { DrillView } from './DrillView';
 import { useDark, useSpread } from './MushafPage';
 import { Recite } from './Recite';
 import { Contents, Today } from './Home';
-import { Review, ReviewPlan } from './Review';
+import { Games, Quiz, WeakPoints } from './Quiz';
+import { agendaLine, Review, ReviewPlan } from './Review';
 import { Session, SessionPlan } from './Session';
 import { Settings } from './Settings';
 import { SurahSheet, WithText } from './SurahPicker';
 import { Count, Spark } from '../design/alive';
 import { applySkin, skinOf } from '../design/skin';
+import { Act } from '../design/hold';
 import { Chapter, Fleuron, Ribbon, Ribbons, Toc } from '../design/components';
 
 type Parts = 'home' | 'quran' | 'drills' | 'book';
 const RIBBONS: Ribbon<Parts>[] = [{ id: 'home', label: 'Sommaire' }, { id: 'quran', label: 'Mushaf' }, { id: 'drills', label: 'Exercices' }, { id: 'book', label: 'Carnet' }];
 const FIRST: Record<Exclude<Parts, 'quran'>, string> = { home: 'sommaire', drills: 'voix', book: 'carnet' };
-const partOf = (at: string): Parts => (at === 'quran' ? 'quran' : at === 'sommaire' || at === 'jour' || at === 'seance' || at === 'revision' ? 'home' : at === 'carnet' || at === 'progres' || at.startsWith('sourate') ? 'book' : 'drills');
+const partOf = (at: string): Parts => (at === 'quran' ? 'quran' : at === 'sommaire' || at === 'jour' || ['seance', 'revision', 'defis', 'faibles', 'defi'].includes(at) ? 'home' : at === 'carnet' || at === 'progres' || at.startsWith('sourate') ? 'book' : 'drills');
+/** Les écrans qui prennent toute la place : le mushaf, et un défi en cours. */
+const whole = (at: string) => at === 'quran' || at === 'defi';
 const LEFT = 700; // millisecondes : une page ouverte exprès quitte le livre une fois la feuille tournée
 
 export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[]) => void; onBackup: () => void; onShut: () => void }> = ({ takes, setTakes, onBackup, onShut }) => {
   // L'app s'ouvre sur la page du Coran, choix de Mohamed ; at : la page ouverte, « quran » pour le mushaf.
   const [at, setAt] = useState('quran'), [busy, setBusy] = useState(false), wide = useSpread();
-  const [drill, setDrill] = useState<Drill | null>(null), [opened, setOpened] = useState<number | null>(null), [session, setSession] = useState(false), [review, setReview] = useState(false);
+  const [drill, setDrill] = useState<Drill | null>(null), [opened, setOpened] = useState<number | null>(null), [session, setSession] = useState(false), [review, setReview] = useState(false), [game, setGame] = useState<Game>('faible');
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
   const [sheet, setSheet] = useState<'surahs' | 'settings' | null>(null);
   const [sweep, setSweep] = useState(0);
@@ -46,11 +52,12 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
   });
   const save = (t: CoachTake) => setTakes(saveTake(t));
   /** Entre le mushaf et le reste du livre, une feuille passe. */
-  const go = (id: string) => { if ((id === 'quran') !== (at === 'quran')) setSweep(n => n + 1); setAt(id); };
+  const go = (id: string) => { if (whole(id) !== whole(at)) setSweep(n => n + 1); setAt(id); };
   const openDrill = (id: string) => { const d = DRILLS.find(x => x.id === id); if (d) { setDrill(d); go(`exercice-${id}`); } };
   const openSurah = (n: number) => { setOpened(n); go(`sourate-${n}`); };
   const openSession = () => { setSession(true); go('seance'); };
   const openReview = () => { setReview(true); go('revision'); };
+  const play = (g: Game) => { setGame(g); go('defi'); };
   const agenda = useMemo(() => agendaOf(takes, prefs), [takes, prefs.misread, prefs.tajwid, at]);
   const open = (surah: number, from: number, to: number) => { setPrefs({ surah, from, to }); go('quran'); };
 
@@ -70,9 +77,9 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
   useEffect(() => { if (at === 'sommaire') void loadPage(page).catch(() => undefined); }, [at, page]);
   const recite = () => { begin.current = true; flushSync(() => go('quran')); };
 
-  const voice: BookPage = { id: 'voix', folio: 'iii', body: <DrillList g="voix" openDrill={openDrill} /> }, lengths: BookPage = { id: 'durees', folio: 'iv', body: <DrillList g="tajwid" openDrill={openDrill} /> };
+  const voice: BookPage = { id: 'voix', folio: 'v', body: <DrillList g="voix" openDrill={openDrill} /> }, lengths: BookPage = { id: 'durees', folio: 'vi', body: <DrillList g="tajwid" openDrill={openDrill} /> };
   const work: BookPage | null = drill && { id: drillId!, body: <DrillView key={drill.id} drill={drill} prefs={prefs} setPrefs={setPrefs} save={save} onBack={() => go(drill.g === 'voix' ? 'voix' : 'durees')} /> };
-  const book: BookPage = { id: 'carnet', folio: 'v', body: <History takes={takes} onOpen={openSurah} onBackup={onBackup} recite={open} /> }, progress: BookPage = { id: 'progres', folio: 'vi', body: <Progress takes={takes} openDrill={openDrill} /> };
+  const book: BookPage = { id: 'carnet', folio: 'vii', body: <History takes={takes} onOpen={openSurah} onBackup={onBackup} recite={open} /> }, progress: BookPage = { id: 'progres', folio: 'viii', body: <Progress takes={takes} openDrill={openDrill} /> };
   const past: BookPage | null = opened ? { id: surahId as string, body: <SurahPage n={opened} takes={takes} onBack={() => go('carnet')} openDrill={openDrill} recite={open} /> } : null;
   // Sur une double page, l'exercice prend la page de gauche, en face de sa liste.
   const pages: BookPage[] = [
@@ -80,22 +87,42 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
     { id: 'jour', folio: 'ii', body: <Today takes={takes} agenda={agenda} onReview={openReview} onSession={openSession} onDrill={openDrill} /> },
     ...(review ? [{ id: 'revision', body: <Review takes={takes} prefs={prefs} save={save} onDone={() => go('jour')} onRecite={recite} /> }, ...(wide ? [{ id: 'retour', body: <ReviewPlan /> }] : [])] : []),
     ...(session ? [{ id: 'seance', body: <Session takes={takes} prefs={prefs} save={save} onDone={() => go('jour')} /> }, ...(wide ? [{ id: 'garde', body: <SessionPlan /> }] : [])] : []),
+    { id: 'defis', folio: 'iii', body: <Games takes={takes} onPlay={play} /> },
+    { id: 'faibles', folio: 'iv', body: <WeakPoints takes={takes} onPlay={play} onOpen={(s, n) => { void loadPage(pageOf(s, n)).then(() => { setPrefs(toPageEnd(s, n)); go('quran'); }, () => undefined); }} /> },
     ...(!work ? [voice, lengths] : wide ? [drill!.g === 'voix' ? voice : lengths, work] : drill!.g === 'voix' ? [voice, work, lengths] : [voice, lengths, work]),
     ...(!past ? [book, progress] : wide ? [book, past] : [book, past, progress]),
   ];
 
+  // Un appui long sur un ruban, ou sur le sommaire du mushaf : aller droit au but.
+  const s = prefs.surah, contents = (
+    <>
+      <Act icon={CalendarCheck} name="Ma révision du jour" text={agendaLine(agenda)} onClick={openReview} />
+      <Act icon={Layers} name="Mes points faibles" text="Un défi de cinq cartes" onClick={() => play('faible')} />
+      <Act icon={AudioLines} name="Ma séance de 5 minutes" onClick={openSession} />
+      <Act icon={Sun} name="Aujourd’hui" onClick={() => go('jour')} />
+      <Act icon={NotebookPen} name="Mon carnet" onClick={() => go('carnet')} />
+    </>
+  );
+  const menus: Record<Parts, React.ReactNode> = {
+    home: contents,
+    quran: <><Act icon={Mic} name="Réciter" text={info(s).tr} onClick={recite} /><Act icon={Search} name="Choisir une sourate" onClick={() => setSheet('surahs')} /><Act icon={Gear} name="Réglages" onClick={() => setSheet('settings')} /></>,
+    drills: <>{DRILLS.filter(d => d.g === 'voix').slice(0, 4).map(d => <Act key={d.id} icon={AudioLines} name={d.n} onClick={() => openDrill(d.id)} />)}<Act icon={Timer} name="Régler les durées" onClick={() => go('durees')} /></>,
+    book: <><Act icon={TrendingUp} name="Mes progrès" onClick={() => go('progres')} /><Act icon={Target} name="Mes mots difficiles" onClick={() => go('faibles')} /><Act icon={Archive} name="Sauvegarder ou retrouver" onClick={onBackup} /></>,
+  };
+  const context = useMemo(() => ({ prefs, setPrefs }), [prefs]);
+
   return (
-    <ReciterContext value={prefs.reciter}>
-      {at === 'quran' ? (
+    <PrefsContext value={context}><ReciterContext value={prefs.reciter}>
+      {at === 'defi' ? <Quiz key={game} game={game} takes={takes} prefs={prefs} save={save} onDone={() => go('defis')} onBusy={setBusy} /> : at === 'quran' ? (
         <WithText surahs={pageParts(page).map(p => p.s)} label={`la page ${page}`}>
-          <Recite prefs={prefs} setPrefs={setPrefs} takes={takes} save={save} onHome={() => go('sommaire')} onBackup={onBackup} onShut={onShut} due={agenda.today.length} onBusy={setBusy} begin={begin} />
+          <Recite prefs={prefs} setPrefs={setPrefs} takes={takes} save={save} onHome={() => go('sommaire')} contents={contents} onBackup={onBackup} onShut={onShut} due={agenda.today.length} onBusy={setBusy} begin={begin} />
         </WithText>
       ) : <Book pages={pages} at={at} onTurn={setAt} onShut={onShut} />}
       {sweep > 0 && <div key={sweep} className="bk-sweep" aria-hidden="true"><i /><b /></div>}
-      <Ribbons ribbons={RIBBONS.map(r => (r.id === 'home' && agenda.today.length ? { ...r, badge: agenda.today.length } : r))} value={partOf(at)} away={busy ? 'all' : at === 'quran' ? 'phone' : undefined} onChange={id => go(id === 'quran' ? id : FIRST[id])} />
+      <Ribbons ribbons={RIBBONS.map(r => ({ ...r, menu: menus[r.id], badge: r.id === 'home' && agenda.today.length ? agenda.today.length : undefined }))} value={partOf(at)} away={busy ? 'all' : whole(at) ? 'phone' : undefined} onChange={id => go(id === 'quran' ? id : FIRST[id])} />
       {sheet === 'surahs' && <SurahSheet value={prefs.surah} onClose={() => setSheet(null)} onPick={n => { setPrefs(toPageEnd(n, 1)); go('quran'); }} />}
       {sheet === 'settings' && <Settings onClose={() => setSheet(null)} prefs={prefs} setPrefs={setPrefs} firstUse={!takes.some(t => t.words)} onBackup={onBackup} onShut={onShut} />}
-    </ReciterContext>
+    </ReciterContext></PrefsContext>
   );
 };
 

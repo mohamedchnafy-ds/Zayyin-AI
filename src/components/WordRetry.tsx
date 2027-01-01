@@ -11,7 +11,10 @@ import { keepVoice } from '../services/voice';
 import type { CoachTake } from '../types/tajweed';
 import { FaultyWord } from './CoachHistory';
 import { SheikhVerse } from './CoachParts';
+import { Hold } from '../design/hold';
+import { usePrefs } from '../services/prefs';
 import { Glass, GlassTop, Panel } from './Glass';
+import { ReplayMenu } from './Menus';
 import { DrawnCheck } from '../design/alive';
 
 const LONGEST = 15, QUIET = 1.3, SPOKEN = 0.4; // secondes : durée maximale, silence qui termine, voix attendue avant
@@ -27,7 +30,7 @@ export function finished(pitches: number[]) {
 export const WordRetry: React.FC<{
   c: Check; ear: Ear; surahNumber: number; before: Take; span: [number, number]; panel: Panel; /** Revenir à l'explication du mot. */ onBack: () => void; onClose: () => void; onVerdict: (v: Verdict) => void; save: (t: CoachTake) => void;
 }> = ({ c, ear, surahNumber, before, span, panel, onBack, onClose, onVerdict, save }) => {
-  const { words, ruleOf, retry } = ear, target = words[c.word], rule = ruleOf(c);
+  const { prefs: { replay } } = usePrefs(), { words, ruleOf, retry } = ear, target = words[c.word], rule = ruleOf(c);
   const [from, to] = around(words.map(w => w.end), c.word);
   const [tries, setTries] = useState<Verdict[]>([]);
   const [last, setLast] = useState<{ verdict: Verdict; check?: Check } | 'failed' | null>(null);
@@ -94,8 +97,8 @@ export const WordRetry: React.FC<{
           {recording ? <Square className="w-5 h-5 fill-current" /> : <Mic className="w-5 h-5" />}{recording ? 'Terminer' : tries.length ? 'Redire' : 'Dire ce mot'}
         </button>
         {!recording && <>
-          <button className="btn btn-secondary" onClick={() => before.play(Math.max(0, span[0] - 0.4), 1, span[1] + 0.4)}><Play className="w-5 h-5" />Avant</button>
-          {take.result && <button className="btn btn-secondary" onClick={() => take.play(0)}><Play className="w-5 h-5" />Après</button>}
+          <Hold title="Me réécouter" menu={<ReplayMenu />}><button className="btn btn-secondary" onClick={() => before.play(Math.max(0, span[0] - 0.4), replay, span[1] + 0.4)}><Play className="w-5 h-5" />Avant</button></Hold>
+          {take.result && <Hold title="Me réécouter" menu={<ReplayMenu />}><button className="btn btn-secondary" onClick={() => take.play(0, replay)}><Play className="w-5 h-5" />Après</button></Hold>}
           <SheikhVerse s={surahNumber} v={target.n} short />
         </>}
       </div>

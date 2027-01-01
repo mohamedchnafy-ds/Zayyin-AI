@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { fr } from '../coach/feedback';
 import type { Duo, Place, Remark, Sung } from '../coach/melody';
 import type { Pair } from '../coach/usePair';
 import type { Word } from '../coach/text';
+import { Hold } from '../design/hold';
+import { SheikhMenu } from './Menus';
 import { spelled } from './ResultBoard';
 
 const HEIGHT = 190, TOP = 14, FOOT = 34, ROOM = 40; // pixels ; ROOM : place minimale d'un mot
@@ -54,7 +57,7 @@ export const DuoChart: React.FC<{ duo: Duo; words: Word[]; his: Sung; mine: Sung
 
   return (
     <figure className="bk-duo">
-      <figcaption><span className="bk-his">{name}</span><span className="bk-mine">Vous</span></figcaption>
+      <figcaption><Hold tap title="Comparer ma voix à" menu={<SheikhMenu compare />}><button className="bk-his" aria-label={`${name}, changer de cheikh`}>{name}<ChevronDown className="w-4 h-4 inline" aria-hidden="true" /></button></Hold><span className="bk-mine">Vous</span></figcaption>
       <div ref={box} className="bk-duo-box" data-own style={{ height: HEIGHT }}>
         {room > 0 && (
           <svg width={w} height={HEIGHT} role="group" aria-label={`Votre mélodie posée sur celle d’${name}, du grave en bas à l'aigu en haut`}>
