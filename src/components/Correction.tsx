@@ -6,6 +6,7 @@ import type { Take } from '../coach/useTake';
 import type { Check } from '../coach/words/align';
 import { isFault, remark, shortBeats } from '../coach/words/remarks';
 import type { Verdict } from '../coach/words/retry';
+import { Spoken } from '../design/lively';
 import type { Ear } from '../coach/words/useReading';
 import type { CoachTake } from '../types/tajweed';
 import { IconButton } from '../design/components';
@@ -98,8 +99,8 @@ export const Correction: React.FC<{
           {told ? (
             <>
               {sure && c && 'stz'.includes(c.kind) && !Number.isNaN(c.ratio) && <Beats got={shortBeats(c)} want={c.kind === 'z' ? 6 : 5} />}
-              <p>{told.heard}</p>
-              <p className="zy-glass-fix"><b>{told.fix}</b></p>
+              <p><Spoken text={told.heard} delay={120} /></p>
+              <p className="zy-glass-fix"><b><Spoken text={told.fix} delay={300} /></b></p>
               {!sure && <p className="text-muted">Je n'en suis pas certain : réécoutez-vous avant de corriger.</p>}
               {rule && beginner && <p className="text-muted">{RULES[rule].simple}</p>}
             </>

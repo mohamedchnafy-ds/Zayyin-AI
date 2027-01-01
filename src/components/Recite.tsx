@@ -30,6 +30,8 @@ import { VerseLens } from './VerseLens';
 import { VoicePanel } from './VoicePanel';
 import { Burst, Count, VoiceGlow } from '../design/alive';
 import { SealButton, ToolButton } from '../design/components';
+import { Gather, write } from '../design/lively';
+import { OPENING } from './Cover';
 
 const MISSED = { color: 'var(--bad)', '--ink-line': 'var(--bad)', background: 'color-mix(in srgb, var(--bad) 14%, transparent)' } as React.CSSProperties;
 
@@ -191,7 +193,8 @@ export const Recite: React.FC<{
     setFailed(false); setLooked(p);
     return true;
   };
-  const turn = (step: number) => { setPicked(null); setBoard(false); setDuo(false); setDrill(null); if (!result) return goPage(wanted.current + step); setOpened(null); return lookAt(page + step); };
+  const byHand = useRef(false);
+  const turn = (step: number) => { byHand.current = true; setPicked(null); setBoard(false); setDuo(false); setDrill(null); if (!result) return goPage(wanted.current + step); setOpened(null); return lookAt(page + step); };
   const away = !!result && (page < home || page > pageOf(surah, to));
   /** Une nouvelle prise, sur la page que l'on regarde. Le micro s'ouvre dans le geste même : Safari l'exige. */
   const start = () => { if (away) flushSync(() => choosePage(page)); void latestTake.current.start(); };
@@ -219,6 +222,11 @@ export const Recite: React.FC<{
   const marks = new Map<string, WordCheck>(), rank = new Map<string, number>();
   remarks.forEach(c => { const id = idOf(c.word); if (!marks.has(id) || (redone.get(marks.get(id)!) === 'ok' && redone.get(c) !== 'ok')) marks.set(id, c); if (!rank.has(id)) rank.set(id, rank.size); });
   const openId = opened && ear.words[opened.word] ? idOf(opened.word) : picked ? wordId(picked.s, picked.n, picked.i) : null, spokenId = result && spokenWord >= 0 && ear.words[spokenWord] ? idOf(spokenWord) : null;
+  const ids = useMemo(() => ear.words.map(w => wordId(surah, w.n, w.i)), [ear.words, surah]);
+  // Les mots suivis pendant la prise : leur lumière rejoint le sceau quand l'app réécoute.
+  const followed = useRef<[number, number] | null>(null);
+  if (recording && ear.at >= 0) followed.current = followed.current ? [Math.min(followed.current[0], ear.at), Math.max(followed.current[1], ear.at)] : [ear.at, ear.at];
+  useEffect(() => { if (recording) followed.current = null; }, [recording, key]);
   const look = (w: PageWord) => {
     const id = wordId(w.s, w.n, w.i), wrong = missed.get(id), mark = marks.get(id);
     if (result) return {
@@ -291,6 +299,17 @@ export const Recite: React.FC<{
   );
 
   const notice = take.error ?? (failed ? "Cette page n'a pas pu se charger. Vérifiez votre connexion." : null);
+  // La page s'écrit quand le livre s'ouvre, et quand on va à une autre page sans la tourner.
+  useEffect(() => {
+    const now = () => write(document.querySelector('.zy-read [data-page]'));
+    window.addEventListener(OPENING, now);
+    return () => window.removeEventListener(OPENING, now);
+  }, []);
+  useLayoutEffect(() => {
+    const hand = byHand.current;
+    byHand.current = false;
+    if (!hand && !recording && !sheikhAt) document.querySelectorAll('.zy-read [data-page]').forEach(write);
+  }, [page]);
   const good = remarks.filter(c => redone.get(c) === 'ok').length, checking = !!result && (ear.state.step === 'load' || ear.state.step === 'listen');
   const status = !!result && !told && (ear.state.step === 'idle' || ear.state.step === 'error' || ear.unrecognised || ear.twin);
   // Le verset agrandi laisse son haut libre : sur téléphone le compteur s'y pose, sans prendre de place à la page. Sinon sa ligne reste gardée.
@@ -309,6 +328,7 @@ export const Recite: React.FC<{
           <button className="zy-turn zy-turn-prev" aria-label="Page précédente" disabled={busy || page <= leaf} onClick={() => void turn(-leaf)}><ChevronRight className="w-6 h-6" /></button>
         </>}
       </main>
+      {(take.state === 'analysing' || checking) && <Gather words={followed.current ? ids.slice(followed.current[0], followed.current[1] + 1) : ids} />}
       {recording && <VoiceGlow level={take.level} />}
       <section aria-label={recording ? 'Enregistrement' : 'Commandes'} inert={over} className="zy-dock">
         {notice && !hushed && <p role="alert" className="zy-notice"><span>{notice}</span><button aria-label="Fermer le message" onClick={() => setHushed(true)}><X className="w-5 h-5" /></button></p>}

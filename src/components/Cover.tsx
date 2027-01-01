@@ -3,6 +3,8 @@ import { coverOf } from '../design/covers';
 import { still } from '../design/motion';
 import { loadPrefs } from '../services/prefs';
 
+/** La couverture commence à tourner : la page dessous peut s'écrire. */
+export const OPENING = 'zayyin-ouverture';
 const OPEN = 850; // millisecondes : la couverture tourne, puis s'efface
 const REST: [number, number] = [0.28, 0.12]; // la lampe des images : en haut à gauche
 const chosen = () => { const p = loadPrefs(); return coverOf(p.cover, p.tint); };
@@ -20,7 +22,7 @@ export const Cover: React.FC<{ shut: boolean; onOpened: () => void }> = ({ shut,
   useEffect(() => {
     if (state === 'gone' || (state === 'shut' && (shut || !ready))) return;
     const wait = state === 'closing' ? 30 : state === 'shut' ? (still() ? 300 : 900) : still() ? 250 : OPEN;
-    const t = setTimeout(() => { if (state === 'opening') { setState('gone'); onOpened(); } else setState(state === 'closing' ? 'shut' : 'opening'); }, wait);
+    const t = setTimeout(() => { if (state === 'opening') { setState('gone'); onOpened(); } else { if (state === 'shut') dispatchEvent(new Event(OPENING)); setState(state === 'closing' ? 'shut' : 'opening'); } }, wait);
     return () => clearTimeout(t);
   }, [state, shut, ready]);
   // Refermer : la couverture part ouverte, puis se rabat.
@@ -51,7 +53,7 @@ export const Cover: React.FC<{ shut: boolean; onOpened: () => void }> = ({ shut,
   }, [shut, state === 'shut', cover]);
 
   if (state === 'gone') return null;
-  const open = () => { if (state === 'shut' && !dragged.current) setState('opening'); };
+  const open = () => { if (state === 'shut' && !dragged.current) { dispatchEvent(new Event(OPENING)); setState('opening'); } };
   const move = (e: React.PointerEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     if (from.current && Math.hypot(e.clientX - from.current[0], e.clientY - from.current[1]) > 10) dragged.current = true;

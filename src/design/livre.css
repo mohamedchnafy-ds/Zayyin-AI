@@ -401,3 +401,27 @@ body { background: var(--zy-desk); }
   .zy-read .zy-surah > span { height: 29px; }
   .zy-read .zy-surah small { line-height: 16px; }
 }
+
+/* ---------- L'or qui circule (lively.tsx) ---------- */
+.lv-wave, .lv-dot, .lv-fly { position: fixed; z-index: 40; pointer-events: none; }
+.lv-wave { border-radius: 50%; border: 3px solid #d9a63a; box-shadow: 0 0 20px rgba(227, 179, 74, 0.55), inset 0 0 20px rgba(227, 179, 74, 0.35); }
+.lv-dot { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle, #fff3c9, #e3b34a 55%, #c08a1e); box-shadow: 0 0 12px 3px color-mix(in srgb, #e3b34a 60%, transparent); }
+.lv-fly { white-space: nowrap; color: var(--zy-text); }
+.lv-word { display: inline-block; animation: lv-word 0.42s var(--zy-out) backwards; }
+@keyframes lv-word { from { opacity: 0; transform: translateY(0.4em); filter: blur(4px); } }
+.zy-glass > .lv-trace { position: absolute; z-index: 2; top: 1px; left: 1px; width: calc(100% - 2px); height: calc(100% - 2px); overflow: visible; pointer-events: none; opacity: 0; animation: lv-fade 1.5s ease-in; }
+.lv-trace rect { fill: none; stroke: #d3a135; stroke-width: 2; stroke-dasharray: 1; animation: lv-trace 0.95s 0.1s cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+@keyframes lv-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes lv-fade { 0%, 65% { opacity: 1; } }
+
+/* Une perle d'or va d'un ruban à l'autre */
+.bk-pearl { position: absolute; top: 40px; left: calc((100% + 8px) / var(--n) * (var(--at) + 0.5) - 8px); width: 8px; height: 8px; rotate: 45deg; background: #f0cf7e; box-shadow: 0 0 9px #f0cf7e; pointer-events: none; transition: left 0.55s var(--zy-spring); }
+
+/* Au repos, un reflet fait le tour du sceau, puis s'arrête */
+.zy-seal-gleam rect { transform-box: view-box; fill: none; stroke: #f3cf73; stroke-width: 5; stroke-dasharray: 0.16 0.84; opacity: 0; animation: lv-gleam 2s 0.9s ease-in-out 2; }
+@keyframes lv-gleam { 0% { stroke-dashoffset: 1; opacity: 0; } 15%, 80% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+/* Le nom arabe de la sourate s'écrit, de droite à gauche */
+.zy-surah i.zy-arrive { animation: lv-write 0.9s 0.12s cubic-bezier(0.35, 0.1, 0.3, 1) backwards; }
+@keyframes lv-write { from { clip-path: inset(-40% -6% -40% 106%); opacity: 0; } 30% { opacity: 1; } to { clip-path: inset(-40% -6% -40% -6%); } }
+@media (prefers-reduced-motion: reduce) { .lv-trace { display: none; } .zy .bk-pearl { transition: none; } }

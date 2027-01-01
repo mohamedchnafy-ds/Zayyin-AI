@@ -12,6 +12,7 @@ import { VoiceLine } from '../coach/VoiceLine';
 import { doubtName, remark, ruleFor } from '../coach/words/remarks';
 import { useWords } from '../coach/words/useWords';
 import { Chapter, Fleuron } from '../design/components';
+import { ink } from '../design/lively';
 import type { Prefs } from '../services/prefs';
 import type { CoachTake } from '../types/tajweed';
 import { SheikhVerse } from './CoachParts';
@@ -56,7 +57,7 @@ const Steps: React.FC<Props & { s: number }> = ({ takes, prefs, save, onDone, s 
   const first = useVerseTry(s, v, ask, save, prefs), next = useVerseTry(s, v, ask, save, prefs);
   const one = useCompared(model, first.heard), two = useCompared(model, next.heard);
   const go = (n: number) => { pair.stop(); warm.audio.current?.pause(); setStep(n); };
-  useEffect(() => { top.current?.closest('.bk-prose')?.scrollTo({ top: 0 }); }, [step]);
+  useEffect(() => { top.current?.closest('.bk-prose')?.scrollTo({ top: 0 }); return step ? ink(top.current, { skip: 2 }) : undefined; }, [step]);
   // Une étape s'ouvre d'elle-même quand le coach a fini d'écouter.
   useEffect(() => { if (step === 1 && first.heard) go(2); }, [first.heard]);
   useEffect(() => { if (step === 2 && next.heard) go(3); }, [next.heard]);

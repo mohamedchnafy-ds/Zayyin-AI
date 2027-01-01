@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronRight, LucideIcon, X } from 'lucide-react';
 import { SwapIcon, VoiceHalo } from './alive';
 import { useDrawer } from './drawer';
+import { ink, middle, wave } from './lively';
 import './design.css';
 import './livre.css';
 
@@ -65,8 +66,9 @@ export interface Ribbon<T extends string> { id: T; label: string }
  */
 export function Ribbons<T extends string>({ ribbons, value, away, onChange }: { ribbons: Ribbon<T>[]; value: T; away?: 'all' | 'phone'; onChange: (id: T) => void }) {
   return (
-    <nav className={`bk-ribbons ${away ? `zy-away-${away}` : ''}`} aria-label="Parties du livre">
+    <nav className={`bk-ribbons ${away ? `zy-away-${away}` : ''}`} aria-label="Parties du livre" style={{ '--n': ribbons.length, '--at': ribbons.findIndex(r => r.id === value) } as React.CSSProperties}>
       {ribbons.map(r => <button key={r.id} aria-current={r.id === value ? 'page' : undefined} onClick={() => onChange(r.id)}><span>{r.label}</span></button>)}
+      <i className="bk-pearl" aria-hidden="true" />
     </nav>
   );
 }
@@ -84,6 +86,7 @@ export const Sheet: React.FC<React.PropsWithChildren<{ title: string; subtitle?:
   const veil = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), close = useRef(onClose);
   useDrawer('sheet', veil, box, onClose);
   close.current = onClose;
+  useEffect(() => ink(box.current!.querySelector('[data-scroll]'), { delay: 110 }), []);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null, key = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
     box.current?.focus({ preventScroll: true });
@@ -109,14 +112,19 @@ export const ToolButton: React.FC<{ icon: LucideIcon; text: string; label: strin
 );
 
 /** Le sceau de cire et son micro, toujours au même endroit : il lance la récitation, puis l'arrête. */
-export const SealButton: React.FC<{ state: 'idle' | 'on' | 'wait'; label: string; level: React.RefObject<number>; onClick: () => void }> = ({ state, label, level, onClick }) => (
-  <button className={`zy-seal zy-seal-${state} zy-press`} aria-label={label} disabled={state === 'wait'} onClick={onClick}>
+export const SealButton: React.FC<{ state: 'idle' | 'on' | 'wait'; label: string; level: React.RefObject<number>; onClick: () => void }> = ({ state, label, level, onClick }) => {
+  const seal = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (state === 'on' && seal.current) { const at = middle(seal.current); wave(...at, { size: 560 }); wave(...at, { size: 900, delay: 160 }); } }, [state]);
+  return (
+  <button ref={seal} className={`zy-seal zy-seal-${state} zy-press`} aria-label={label} disabled={state === 'wait'} onClick={onClick}>
     {state === 'on' && <><VoiceHalo level={level} /><i className="zy-ripple" aria-hidden="true" /></>}
     <svg viewBox="0 0 100 100" aria-hidden="true">
+      {state === 'idle' && <g className="zy-seal-gleam"><rect pathLength="1" x="17" y="17" width="66" height="66" rx="9" /><rect pathLength="1" x="17" y="17" width="66" height="66" rx="9" transform="rotate(45 50 50)" /></g>}
       <g className="zy-seal-star"><rect x="17" y="17" width="66" height="66" rx="9" /><rect x="17" y="17" width="66" height="66" rx="9" transform="rotate(45 50 50)" /></g>
       <rect className="zy-seal-mic" x="41.5" y="25" width="17" height="31" rx="8.5" />
       <path pathLength="1" d="M33 46.5a17 17 0 0 0 34 0" /><path pathLength="1" d="M50 63.5V74" />
       <rect className="zy-seal-stop" x="37" y="37" width="26" height="26" rx="5" />
     </svg>
   </button>
-);
+  );
+};

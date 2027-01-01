@@ -3,6 +3,7 @@ import { ChevronLeft, X } from 'lucide-react';
 import { useSmoothHeight } from '../design/alive';
 import { IconButton } from '../design/components';
 import { useDrawer } from '../design/drawer';
+import { Trace, useArrival } from '../design/lively';
 
 /** Reçoit la plaque ouverte, ou rien : la page glisse pour que le mot expliqué reste visible au-dessus. */
 export type Panel = (el: HTMLElement | null) => void;
@@ -12,6 +13,7 @@ export const Glass: React.FC<React.PropsWithChildren<{ label: string; color?: st
   const close = useRef(onClose), own = useRef<HTMLElement>(null);
   useDrawer('glass', own, own, onClose);
   useSmoothHeight(own, content);
+  useArrival(own);
   close.current = onClose;
   useLayoutEffect(() => { panel?.(own.current); return () => panel?.(null); }, []);
   useEffect(() => {
@@ -19,7 +21,7 @@ export const Glass: React.FC<React.PropsWithChildren<{ label: string; color?: st
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, []);
-  return <section ref={own} className="zy-glass zy-paper" role="dialog" aria-label={label} style={color ? { '--zy-tone': color } as React.CSSProperties : undefined}><i className="zy-grab" aria-hidden="true" />{children}</section>;
+  return <section ref={own} className="zy-glass zy-paper" role="dialog" aria-label={label} style={color ? { '--zy-tone': color } as React.CSSProperties : undefined}><i className="zy-grab" aria-hidden="true" />{children}<Trace /></section>;
 };
 
 /** L'en-tête d'une plaque ouverte depuis une autre : la flèche y ramène, la croix ferme tout. */

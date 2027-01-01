@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ink } from '../design/lively';
 import { Motion, project, rubber, Trail } from '../design/motion';
 import { leaf, useSpread } from './MushafPage';
 
@@ -20,8 +21,9 @@ export const Book: React.FC<{ pages: BookPage[]; at: string; onTurn: (id: string
   /** Pendant un saut de plusieurs pages, la feuille qui tourne reste celle que l'on quitte. */
   const [ghost, setGhost] = useState<{ unit: number; side: number } | null>(null);
   const turn = (step: number) => { const i = (unit + step) * (wide ? 2 : 1); if (unit + step < 0) onShut(); else if (pages[i]) onTurn(pages[i].id); };
-  const now = useRef({ unit, last, wide, turn });
-  now.current = { unit, last, wide, turn };
+  const next = (step: number) => pages[(unit + step) * (wide ? 2 : 1)]?.id ?? '';
+  const now = useRef({ unit, last, wide, turn, next });
+  now.current = { unit, last, wide, turn, next };
 
   const spring = useRef<Motion<'x'>>(null!);
   spring.current ??= new Motion({ x: 0 }, ({ x }) => {
@@ -32,6 +34,16 @@ export const Book: React.FC<{ pages: BookPage[]; at: string; onTurn: (id: string
   });
   useEffect(() => () => spring.current.stop(), []);
   const held = useRef<{ x: number; y: number; from: number } | null>(null);
+
+  // Une page ouverte d'une touche vient à l'encre ; tournée au doigt, elle était déjà sous les yeux.
+  const byHand = useRef('');
+  useLayoutEffect(() => {
+    const hand = byHand.current === at;
+    byHand.current = '';
+    if (hand) return;
+    const stop = [...box.current!.querySelectorAll('[data-written] .bk-prose')].map(p => ink(p, { delay: 160 }));
+    return () => stop.forEach(f => f());
+  }, [wide ? unit : at]);
 
   const shown = useRef({ id: pages[index].id, unit, wide });
   useLayoutEffect(() => {
@@ -77,7 +89,7 @@ export const Book: React.FC<{ pages: BookPage[]; at: string; onTurn: (id: string
       if (!moved) return;
       const w = el.clientWidth, x = m.at.x, v = e.type === 'pointerup' ? trail.speed().x : 0, end = x + project(v), rest = { response: TURN, velocity: { x: v }, onRest: () => setGhost(null) };
       const far = e.type === 'pointerup' && Math.abs(end) > w / 2 && end * x > 0, side = Math.sign(x);
-      if (far && can(x)) { m.go({ x: side * w }, rest); now.current.turn(side); return; }
+      if (far && can(x)) { m.go({ x: side * w }, rest); byHand.current = now.current.next(side); now.current.turn(side); return; }
       m.go({ x: 0 }, rest);
       if (far && x < 0 && now.current.unit === 0) now.current.turn(-1);
     };

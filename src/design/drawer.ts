@@ -1,4 +1,5 @@
 import { RefObject, useLayoutEffect, useRef } from 'react';
+import { touched } from './lively';
 import { Motion, project, rubber, still, Trail } from './motion';
 
 const SLOP = 8;
@@ -20,7 +21,7 @@ function painter(kind: Kind, root: HTMLElement, panel: HTMLElement) {
       if (behind) behind.style.transform = p < 1 ? `scale(${1 - 0.05 * Math.min(1, 1 - p)})` : '';
       return;
     }
-    panel.style.transform = p || m !== 1 ? `translateY(calc(${p} * (100% + 24px))) scale(${0.93 + 0.07 * m})` : '';
+    panel.style.transform = p || m !== 1 ? `translateY(calc(${p} * (100% + 24px))) scale(${0.8 + 0.2 * m})` : '';
     panel.style.opacity = m === 1 ? '' : String(Math.max(0, Math.min(1, m)));
     panel.style.setProperty('--zy-form', String(Math.max(0, Math.min(1, m))));
   };
@@ -38,8 +39,11 @@ export function useDrawer(kind: Kind, root: RefObject<HTMLElement | null>, panel
     const el = panel.current!, all = root.current!, parent = all.parentElement!, body = el.querySelector<HTMLElement>('[data-scroll]');
     const paint = painter(kind, all, el), sheet = kind === 'sheet';
     const move = new Motion<'p' | 'm'>({ p: 0, m: 1 }, paint, ['p', 'm']);
+    // Une plaque sort de l'endroit touché, et y retourne.
+    const spot = !sheet && touched();
+    if (spot) { const r = el.getBoundingClientRect(); el.style.transformOrigin = `${Math.max(0, Math.min(r.width, spot.x - r.left))}px ${Math.max(-r.height, Math.min(r.height, spot.y - r.top))}px`; }
     if (still()) { paint(move.at); all.animate([{ opacity: 0 }, { opacity: 1 }], 200); }
-    else if (sheet || performance.now() - glassLeft > 60) { move.set(sheet ? { p: 1 } : { p: 0.22, m: 0 }); move.go({ p: 0, m: 1 }, { response: sheet ? 0.42 : 0.38 }); }
+    else if (sheet || performance.now() - glassLeft > 60) { move.set(sheet ? { p: 1 } : { p: 0.1, m: 0 }); move.go({ p: 0, m: 1 }, { response: sheet ? 0.42 : 0.38 }); }
 
     // Un contenu qui tient en entier se tire lui aussi ; un contenu long défile.
     const fits = () => { if (body) body.style.touchAction = body.scrollHeight > body.clientHeight + 1 ? 'pan-y' : 'none'; };
@@ -108,7 +112,7 @@ export function useDrawer(kind: Kind, root: RefObject<HTMLElement | null>, panel
         if (still()) { if (sheet) painter(kind, ghost, part)({ p: 1, m: 1 }), part.style.transform = part.style.opacity = ''; ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.finally(() => ghost.remove()); return; }
         const out = new Motion<'p' | 'm'>(at, painter(kind, ghost, part), ['p', 'm']);
         // Jetée, elle continue à la vitesse du doigt ; fermée par un bouton, elle repart par où elle est venue.
-        out.go(sheet || thrown !== null ? { p: 1 } : { p: 0.22, m: 0 }, { response: sheet ? 0.36 : 0.32, velocity: thrown !== null ? { p: thrown } : v, onRest: () => ghost.remove() });
+        out.go(sheet || thrown !== null ? { p: 1 } : { p: 0.1, m: 0 }, { response: sheet ? 0.36 : 0.32, velocity: thrown !== null ? { p: thrown } : v, onRest: () => ghost.remove() });
       });
     };
   }, []);
