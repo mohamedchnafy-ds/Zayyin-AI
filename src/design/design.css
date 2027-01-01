@@ -137,7 +137,7 @@
 .zy-seg button[aria-pressed="true"] { color: var(--zy-on-strong); }
 
 /* Feuille et message bref */
-.zy-veil { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; background: rgb(8 14 40 / calc(0.55 * var(--zy-dim, 1))); }
+.zy-veil { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; background: rgb(var(--sk-veil) / calc(0.55 * var(--zy-dim, 1))); }
 @keyframes zy-fade { from { opacity: 0; } }
 @keyframes zy-draw { from { stroke-dashoffset: var(--from, 1); } }
 .zy.zy-sheet { min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 560px; max-height: 88dvh; overflow: hidden; background: var(--zy-card); border: 1px solid var(--zy-border); border-bottom: 0; border-radius: var(--zy-r-sheet) var(--zy-r-sheet) 0 0; outline: none; }

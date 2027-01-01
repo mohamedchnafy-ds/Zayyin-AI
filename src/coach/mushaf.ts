@@ -6,6 +6,8 @@
 import { useEffect, useState } from 'react';
 import data from './quran/glyphs.json';
 import titles from '../design/fonts/titres.woff2?url&no-inline';
+import { Skin, skinOf } from '../design/skin';
+import { loadPrefs } from '../services/prefs';
 import { loadPage, pageLines, pageOf, PageLine, PageWord } from './text';
 
 const files = import.meta.glob<string>('/node_modules/@tlawat/mushaf-fonts-qpc-v4-tajweed/fonts/*', { query: '?url&no-inline', import: 'default', eager: true });
@@ -42,10 +44,13 @@ export const titleGlyph = (surah: number) => String.fromCharCode(0xf100 + surah 
 /* Les encres. Une palette ne lit pas les variables CSS : elle est écrite pour chaque papier.
    madd, nez, qal : vives et loin de l'encre, car un trait aussi fin paraît plus sombre qu'il n'est. Le madd est orange pour ne pas se confondre avec le rouge des erreurs. */
 type Ink = 'none' | 'ink' | 'mut' | 'madd' | 'nez' | 'qal' | 'bad' | 'good' | 'gold' | 'ring' | 'petal' | 'fill';
-const INKS: Record<'jour' | 'nuit', Record<Ink, string>> = {
-  jour: { none: '#0000', ink: '#1d1a16', mut: '#9a8f7b', madd: '#e04e00', nez: '#009440', qal: '#0a74f0', bad: '#b3202a', good: '#0c6b43', gold: '#8a6414', ring: '#1b3a86', petal: '#b88a2b', fill: '#f5e6bd' },
-  nuit: { none: '#0000', ink: '#f4ebd2', mut: '#8089a3', madd: '#ff8a3d', nez: '#2fdc7f', qal: '#45a9ff', bad: '#ff8f86', good: '#79d8a4', gold: '#f0c75a', ring: '#c79a3c', petal: '#c79a3c', fill: '#222d50' },
+const INKS = {
+  jour: { none: '#0000', ink: '#1d1a16', mut: '#9a8f7b', madd: '#e04e00', nez: '#009440', qal: '#0a74f0', bad: '#b3202a', good: '#0c6b43', gold: '#8a6414', petal: '#b88a2b', fill: '#f5e6bd' },
+  nuit: { none: '#0000', ink: '#f4ebd2', madd: '#ff8a3d', nez: '#2fdc7f', qal: '#45a9ff', bad: '#ff8f86', good: '#79d8a4', gold: '#f0c75a', ring: '#c79a3c', petal: '#c79a3c' },
 };
+/** Le médaillon des versets suit la couverture, comme le cadre. */
+let skin = skinOf(loadPrefs().cover, loadPrefs().tint);
+const inks = (paper: 'jour' | 'nuit'): Record<Ink, string> => (paper === 'jour' ? { ...INKS.jour, ring: skin.t3 } : { ...INKS.nuit, mut: skin.n8, fill: skin.n5 });
 /** Rang de chaque couleur dans la police : 0 et 7 l'encre (7, les lettres emphatiques), 1, 2 et 15 les lettres muettes, 3, 4, 5 et 9 les madds, 6 le nez, 8 la qalqala, 10 à 13 la rosace du verset. 14 encadre des voyelles pour l'étude : ce cadre n'est pas dans le mushaf imprimé, on ne le montre pas. */
 const TAJWID: Ink[] = ['ink', 'mut', 'mut', 'madd', 'madd', 'madd', 'nez', 'ink', 'qal', 'madd', 'ring', 'petal', 'fill', 'ink', 'ink', 'mut'];
 const PLAIN = ['ink', 'bad', 'good', 'gold', 'madd', 'nez', 'qal', 'mut'] as const;
@@ -54,21 +59,34 @@ const RULED: Ink[] = ['madd', 'nez', 'qal'];
 const inkOf = (p: Palette | 'vif', ink: Ink, i: number): Ink => (p === 'vif' ? (RULED.includes(ink) ? ink : 'none') : p === 'tajwid' || (i > 9 && i < 14) ? ink : p);
 export type Palette = 'tajwid' | (typeof PLAIN)[number];
 export const paletteStyle = (p: Palette) => ({ fontPalette: `var(--p-${p})` }) as React.CSSProperties;
-document.head.append(Object.assign(document.createElement('style'), {
-  textContent: (['jour', 'nuit'] as const).map(paper => `${paper === 'jour' ? ':root' : ':root[data-paper="nuit"]'}{${['tajwid', 'vif', ...PLAIN].map(p => `--p-${p}:--${paper}-${p}`).join(';')}}`).join('')
-    + `@font-face{font-family:"mushaf titres";src:url("${titles}") format("woff2")}`,
-}));
+const sheet = (css = '') => document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
+sheet(`@font-face{font-family:"mushaf titres";src:url("${titles}") format("woff2")}`);
 
 const family = (page: number) => `mushaf ${page}`;
 export const glyphFont = (page: number) => `"${family(page)}"`;
 const loads = new Map<string, Promise<void>>(), ready = new Set<string>();
 function declare(page: number) {
-  const f = glyphFont(page), css = [`@font-face{font-family:${f};src:url("${urls[page]}");font-display:block}`];
+  sheet(`@font-face{font-family:${glyphFont(page)};src:url("${urls[page]}");font-display:block}`);
+  palettes.append(paletteCss(page));
+}
+/** Une teinte a ses propres noms de palette : en changer redessine les lettres à coup sûr. */
+const named = (paper: string, p: string) => `--${paper}-${p}-${skin.t3.slice(1)}-${skin.n5.slice(1)}`;
+function paletteCss(page: number) {
+  const f = glyphFont(page), css: string[] = [];
   for (const paper of ['jour', 'nuit'] as const) for (const p of ['tajwid', 'vif', ...PLAIN] as const) {
-    const c = INKS[paper];
-    css.push(`@font-palette-values --${paper}-${p}{font-family:${f};override-colors:${TAJWID.map((ink, i) => `${i} ${i === 14 ? '#0000' : c[inkOf(p, ink, i)]}`).join(',')}}`);
+    const c = inks(paper);
+    css.push(`@font-palette-values ${named(paper, p)}{font-family:${f};override-colors:${TAJWID.map((ink, i) => `${i} ${i === 14 ? '#0000' : c[inkOf(p, ink, i)]}`).join(',')}}`);
   }
-  document.head.append(Object.assign(document.createElement('style'), { textContent: css.join('') }));
+  return css.join('');
+}
+const names = () => (['jour', 'nuit'] as const).map(paper => `${paper === 'jour' ? ':root' : ':root[data-paper="nuit"]'}{${['tajwid', 'vif', ...PLAIN].map(p => `--p-${p}:${named(paper, p)}`).join(';')}}`).join('');
+const chosen = sheet(names()), palettes = sheet();
+/** Réécrit les palettes des pages déjà ouvertes quand la couverture change. */
+export function tintInks(next: Skin) {
+  if (next.t3 === skin.t3 && next.n5 === skin.n5) return;
+  skin = next;
+  palettes.textContent = [...declared].map(paletteCss).join('');
+  chosen.textContent = names();
 }
 function load(name: string, sample: string, before?: () => void) {
   let p = loads.get(name);

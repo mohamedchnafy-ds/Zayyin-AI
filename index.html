@@ -6,9 +6,15 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Zayyin AI" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#17317a" />
+    <meta name="theme-color" content="#660014" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <!-- Les couleurs de la couverture choisie, avant le premier affichage (src/design/skin.ts) -->
+    <script>
+      let skin = '--sk-t0:#400008;--sk-t2:#660014;--sk-n0:#0e0505;--sk-n1:#20090a;--sk-n3:#331314';
+      try { skin = localStorage.zayyin_skin || skin; } catch { /* stockage indisponible */ }
+      document.documentElement.style.cssText = skin;
+    </script>
     <title>Zayyin AI, tajwid et voix</title>
 
     <!-- Polices : Amiri Quran (texte coranique), Amiri, Alegreya (pages du livre), Alegreya Sans (commandes) ; l'écriture du mushaf est dans l'app -->

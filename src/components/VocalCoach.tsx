@@ -1,7 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { DRILLS, Drill, PRIORITY, RULES } from '../coach/rules';
 import { loadPage, pageOf, pageParts, toPageEnd } from '../coach/text';
+import { tintInks } from '../coach/mushaf';
 import { fr } from '../coach/feedback';
 import { ReciterContext } from '../coach/reciters';
 import { loadPrefs, Prefs, storePrefs } from '../services/prefs';
@@ -18,6 +19,7 @@ import { Session, SessionPlan } from './Session';
 import { Settings } from './Settings';
 import { SurahSheet, WithText } from './SurahPicker';
 import { Count, Spark } from '../design/alive';
+import { applySkin, skinOf } from '../design/skin';
 import { Chapter, Fleuron, Ribbon, Ribbons, Toc } from '../design/components';
 
 type Parts = 'home' | 'quran' | 'drills' | 'book';
@@ -56,7 +58,8 @@ export const VocalCoach: React.FC<{ takes: CoachTake[]; setTakes: (t: CoachTake[
   }, [at, drillId, surahId, wide]);
 
   const dark = useDark(), paper = prefs.paper === 'auto' ? (dark ? 'nuit' : 'jour') : prefs.paper;
-  useLayoutEffect(() => { document.documentElement.dataset.paper = paper; }, [paper]);
+  const skin = useMemo(() => skinOf(prefs.cover, prefs.tint), [prefs.cover, prefs.tint]);
+  useLayoutEffect(() => { document.documentElement.dataset.paper = paper; applySkin(skin, paper === 'nuit'); tintInks(skin); }, [paper, skin]);
 
   const page = pageOf(prefs.surah, prefs.from);
   // La page est prête avant qu'on touche « Réciter » : le micro s'ouvre alors dans le geste même, ce que Safari exige.

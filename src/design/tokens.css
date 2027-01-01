@@ -1,6 +1,7 @@
 /*
- * Système visuel « livre » de Zayyin AI : un mushaf relié, posé sur une table bleu lapis.
+ * Système visuel « livre » de Zayyin AI : un mushaf relié, posé sur une table.
  * Trois matières : le papier (:root et tout ce qui est posé dessus), le papier de nuit, et la table (.zy-desk).
+ * --sk-* : la toile (t) et le papier de nuit (n), calculés par skin.ts d'après la teinte de la couverture choisie.
  * Toute couleur, taille ou forme d'un composant vient d'ici ; aucune valeur en dur ailleurs.
  */
 :root, .zy-paper {
@@ -13,7 +14,7 @@
   --zy-off: #eddfb9;
   --zy-track: #e2d2a8;
   --zy-switch-off: #8d8168;
-  --zy-chip: rgba(27, 58, 134, 0.08);
+  --zy-chip: color-mix(in srgb, var(--sk-t3) 8%, transparent);
   --zy-border: rgba(140, 105, 40, 0.3);
   --zy-bar: rgba(255, 251, 239, 0.93);
   --zy-glass: #fffdf4;
@@ -27,12 +28,12 @@
   --zy-text-2: #403829;
   --zy-text-3: #685c47;
 
-  /* L'action, à l'encre bleue ; l'or pour la voix */
-  --zy-strong: #1b3a86;
+  /* L'action, à l'encre de la couverture ; l'or pour la voix */
+  --zy-strong: var(--sk-t3);
   --zy-on-strong: #fff8e6;
   --zy-gold: #8a6414;
   --zy-on-gold: #fff8e6;
-  --zy-gold-link: #1b3a86;
+  --zy-gold-link: var(--sk-t3);
   --zy-gold-hero: #8a6414;
   --zy-gold-soft: #f6e5b4;
   --zy-lit: #f3dc9a;
@@ -49,19 +50,19 @@
   --zy-float: 0 12px 34px rgba(40, 26, 4, 0.3);
 }
 :root[data-paper="nuit"], :root[data-paper="nuit"] .zy-paper {
-  --zy-bg: #141d38;
-  --zy-card: #1b2648;
-  --zy-page: #141d38;
+  --zy-bg: var(--sk-n3);
+  --zy-card: var(--sk-n4);
+  --zy-page: var(--sk-n3);
   --zy-edge: rgba(199, 154, 60, 0.5);
-  --zy-inset: #222e55;
-  --zy-off: #2a3761;
-  --zy-track: #33416d;
-  --zy-switch-off: #7681a3;
+  --zy-inset: var(--sk-n5);
+  --zy-off: var(--sk-n6);
+  --zy-track: var(--sk-n7);
+  --zy-switch-off: var(--sk-n8);
   --zy-chip: rgba(244, 235, 210, 0.1);
   --zy-border: rgba(199, 154, 60, 0.32);
-  --zy-bar: rgba(24, 34, 66, 0.93);
-  --zy-glass: #1c274a;
-  --zy-chrome: rgba(20, 29, 56, 0.88);
+  --zy-bar: color-mix(in srgb, var(--sk-n4) 93%, transparent);
+  --zy-glass: var(--sk-n4);
+  --zy-chrome: color-mix(in srgb, var(--sk-n3) 88%, transparent);
   --zy-hair: rgba(244, 235, 210, 0.13);
   --zy-glass-edge: inset 0 0 0 1px rgba(199, 154, 60, 0.45);
   --zy-grip: rgba(244, 235, 210, 0.3);
@@ -69,12 +70,12 @@
   --zy-text-2: #ddd3b8;
   --zy-text-3: #b3ab98;
   --zy-strong: #e2bd68;
-  --zy-on-strong: #141d38;
+  --zy-on-strong: var(--sk-n3);
   --zy-gold: #e2bd68;
-  --zy-on-gold: #141d38;
+  --zy-on-gold: var(--sk-n3);
   --zy-gold-link: #eed08a;
   --zy-gold-hero: #e2bd68;
-  --zy-gold-soft: #3a3a45;
+  --zy-gold-soft: color-mix(in srgb, #e2bd68 18%, var(--sk-n4));
   --zy-lit: #54471f;
   --zy-doing: #79d8a4;
   --zy-review: #f0c75a;
@@ -88,18 +89,18 @@
 }
 .zy-desk {
   --zy-card: rgba(255, 255, 255, 0.07);
-  --zy-inset: #20397c;
+  --zy-inset: var(--sk-t3);
   --zy-off: rgba(255, 255, 255, 0.14);
   --zy-chip: rgba(255, 255, 255, 0.12);
   --zy-border: rgba(244, 217, 140, 0.26);
-  --zy-chrome: rgba(15, 35, 92, 0.86);
+  --zy-chrome: color-mix(in srgb, var(--sk-t1) 86%, transparent);
   --zy-text: #f8efd6;
   --zy-text-2: #e9e0c5;
-  --zy-text-3: #c3c8dd;
+  --zy-text-3: #d3cbb6;
   --zy-strong: #f0cf7e;
-  --zy-on-strong: #14224f;
+  --zy-on-strong: var(--sk-t1);
   --zy-gold: #f0cf7e;
-  --zy-on-gold: #14224f;
+  --zy-on-gold: var(--sk-t1);
   --zy-gold-link: #f0cf7e;
   --zy-gold-hero: #f0cf7e;
   --zy-gold-soft: rgba(240, 207, 126, 0.18);
@@ -113,8 +114,8 @@
 }
 
 :root {
-  --zy-desk: #17317a;
-  --zy-desk-2: #0b1c4c;
+  --zy-desk: var(--sk-t2);
+  --zy-desk-2: var(--sk-t0);
   --zy-wax: #a51d2a;
   --zy-on-wax: #fdeee2;
 
