@@ -14,8 +14,11 @@ type Annotation = [number, number, string];
 export type Verse = [number, string, Annotation[], [number, string][]?];
 /** count : nombre de versets. */
 export interface SurahInfo { n: number; ar: string; tr: string; fr: string; count: number }
-/** stop : signe d'arrêt du mushaf, à la fin du mot. */
-export interface Word { parts: { t: string; fam: Family | null }[]; rules: string[]; stop?: string }
+/** Un son à tenir, et ses temps : de lo à hi. */
+export interface Held { rule: string; lo: number; hi: number }
+const HELD: Record<string, [number, number]> = { madd_munfasil: [4, 5], madd_muttasil: [4, 5], madd_6: [6, 6], madd_246: [2, 6], ghunnah: [2, 2], ikhfa: [2, 2], ikhfa_shafawi: [2, 2], iqlab: [2, 2], idghaam_ghunnah: [2, 2], idghaam_shafawi: [2, 2] };
+/** holds : ce qui se tient dans ce mot, dans l'ordre où on le dit. stop : signe d'arrêt du mushaf, à la fin du mot. */
+export interface Word { parts: { t: string; fam: Family | null }[]; rules: string[]; holds: Held[]; stop?: string }
 
 export const SURAHS: SurahInfo[] = index;
 export const info = (n: number) => SURAHS[n - 1] ?? SURAHS[0];
@@ -130,8 +133,9 @@ export function toWords([, text, notes, stops]: Verse): Word[] {
     }
     const end = at + w.length;
     const rules = [...new Set(notes.filter(([a, b]) => a < end && b > at).map(x => x[2]))].sort((x, y) => rank(x) - rank(y));
+    const holds = notes.filter(([a, , r]) => a >= at && a < end && HELD[r]).sort((x, y) => x[0] - y[0]).map(([, , r]) => ({ rule: r, lo: HELD[r][0], hi: HELD[r][1] }));
     at = end + 1;
-    return { parts, rules, stop: stops?.find(x => x[0] === k)?.[1] };
+    return { parts, rules, holds, stop: stops?.find(x => x[0] === k)?.[1] };
   });
 }
 

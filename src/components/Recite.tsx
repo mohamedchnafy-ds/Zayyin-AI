@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { flushSync } from 'react-dom';
 import { AudioLines, ChevronLeft, ChevronRight, TableOfContents, Palette, Pause, Play, Settings as Gear, X } from 'lucide-react';
 import { Drill, DRILLS, FAMILY_COLOR, PRIORITY, RULES } from '../coach/rules';
-import { hizbOf, info, juzOf, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
+import { Held, hizbOf, info, juzOf, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
 import { passageFeedback } from '../coach/feedback';
 import { Take, useTake } from '../coach/useTake';
 import type { Check as WordCheck } from '../coach/words/align';
@@ -37,7 +37,7 @@ const MISSED = { color: 'var(--bad)', '--ink-line': 'var(--bad)', background: 'c
 
 /** Sur la page corrigée : le mot est repris à l'encre rouge et souligné à la plume ; redit et réussi, il passe au vert. */
 const markStyle = (color: string, open: boolean) => ({ color, '--ink-line': color, background: open ? `color-mix(in srgb, ${color} 18%, transparent)` : undefined }) as React.CSSProperties;
-const NONE: WordCheck[] = [];
+const NONE: WordCheck[] = [], NO_HOLDS: Held[] = [];
 const HESITATE = 1500; // millisecondes
 const TOUCHED: React.CSSProperties = { background: 'var(--zy-lit)' };
 
@@ -314,7 +314,8 @@ export const Recite: React.FC<{
   const status = !!result && !told && (ear.state.step === 'idle' || ear.state.step === 'error' || ear.unrecognised || ear.twin);
   // Le verset agrandi laisse son haut libre : sur téléphone le compteur s'y pose, sans prendre de place à la page. Sinon sa ligne reste gardée.
   const floating = leaf === 1 && prefs.lens && direct;
-  const count = prefs.count && <HoldCount paper={floating} ear={counter} on={recording} beat={prefs.beat} held={heard?.held ?? NONE} nameOf={c => { const r = ear.ruleOf(c); return r ? RULES[r].n : doubtName(c); }} />;
+  const count = prefs.count && <HoldCount paper={floating} ear={counter} on={recording} beat={prefs.beat} held={heard?.held ?? NONE} nameOf={c => { const r = ear.ruleOf(c); return r ? RULES[r].n : doubtName(c); }}
+    at={ear.at} holds={w => ear.words[w]?.word.holds ?? NO_HOLDS} idOf={w => wordId(surah, ear.words[w].n, ear.words[w].i)} ruleName={r => RULES[r].n} />;
   return (
     <div className={`zy-read zy-desk ${zoomed || over ? 'zy-under' : ''}`}>
       {recording ? <header className="zy-band"><div><div className="zy-live"><LiveNote ear={direct ? ear : null} surah={surah} /></div></div></header> : header}
