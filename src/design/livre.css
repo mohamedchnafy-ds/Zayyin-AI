@@ -484,3 +484,45 @@ body { background: var(--zy-desk); }
 .bk-helpers .btn { pointer-events: auto; gap: 7px; min-height: 44px; padding-inline: 15px; color: var(--zy-text); background: var(--zy-inset); border: 1px solid var(--zy-border); box-shadow: var(--zy-float); animation: zy-arrive 0.4s var(--zy-out) backwards; }
 .bk-helpers .bk-offer { color: var(--zy-gold); border-color: currentColor; }
 @media (prefers-reduced-motion: reduce) { .zy-word.bk-held, .bk-held::before, .bk-cheer svg, .bk-again > i svg { animation: none !important; } .bk-hint { animation-name: zy-fade; } .zy .bk-thread { transition: none; } }
+
+/* ---------- Comprendre mot à mot, versets semblables (Sense.tsx) ---------- */
+.bk-sense { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font: 400 21px/1.25 var(--zy-font); color: var(--zy-strong); border-bottom: 1px solid var(--zy-edge); padding-bottom: 6px; }
+.bk-sense button { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 44px; font: var(--zy-t-small); color: var(--zy-gold-link); }
+.bk-added { color: var(--zy-text-3); }
+.zy-glass-body.bk-tall { flex: 1 1 auto; }
+.bk-tall h3 { font: 700 20px/1.25 var(--zy-font); color: var(--zy-strong); margin-top: 10px; }
+.bk-verse { padding: 10px 0 14px; }
+[data-verse] + [data-verse] { border-top: 1px solid var(--zy-edge); }
+.bk-gloss { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-start; }
+.bk-gloss > :is(button, span:not(.bk-nth)) { display: grid; justify-items: center; max-width: 9.5em; border-radius: 4px; }
+.bk-gloss > button:active { background: var(--zy-lit); }
+.bk-gloss .ar { font-size: 29px; line-height: 1.75; white-space: nowrap; }
+.bk-gloss small { font: 500 14.5px/1.22 var(--zy-font); color: var(--zy-text-2); text-align: center; text-wrap: balance; }
+.bk-nth { align-self: flex-start; font-size: 17px; line-height: 50px; }
+.bk-says { margin-top: 12px; padding-left: 12px; border-left: 3px solid color-mix(in srgb, var(--zy-gold) 55%, transparent); font: italic 400 18px/1.35 var(--zy-font); color: var(--zy-text); }
+.bk-source { padding: 10px 0 14px; font: var(--zy-t-small); color: var(--zy-text-3); }
+
+.bk-similar { display: grid; gap: 6px; padding: 4px 0 8px; }
+.bk-similar h3 { font: 700 19px/1.25 var(--zy-font); color: var(--zy-gold); }
+.bk-similar > div { padding: 8px 12px 4px; border-radius: 4px; background: color-mix(in srgb, var(--zy-gold) 7%, transparent); }
+.bk-similar > div + div { margin-top: 2px; }
+.bk-similar small { font: var(--zy-t-small); color: var(--zy-text-2); }
+.bk-similar .ar { font-size: 27px; line-height: 1.9; }
+.bk-own { padding: 0 0.1em; border-radius: 0.2em; background: color-mix(in srgb, var(--zy-gold) 17%, transparent); color: var(--zy-gold); }
+
+/* ---------- La révision du jour (Review.tsx) ---------- */
+.bk-due li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--zy-hair); }
+.bk-due small { flex-shrink: 0; font: italic 400 1.02rem/1.25 var(--zy-font); color: var(--zy-text-2); }
+.bk-due small.text-good { color: var(--good); } .bk-due small.text-gilt { color: var(--zy-gold); }
+.bk-path .bk-known { border-color: var(--good); }
+.bk-recall { text-align: center; }
+.bk-recall > .ar { font-size: 32px; line-height: 1.95; }
+.bk-recall > .bk-before-verse { font-size: 22px; line-height: 1.8; color: var(--zy-text-3); opacity: 0.75; }
+.bk-recall .zy-word { display: inline-block; cursor: default; }
+.bk-recall .bk-missed { border-radius: 0.2em; background: color-mix(in srgb, var(--zy-gold) 17%, transparent); color: var(--zy-gold); }
+.bk-recall ~ .bk-faults .ar { color: var(--zy-gold); }
+.bk-wait { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font: 700 12px/1 "Alegreya Sans", sans-serif; font-style: normal; color: #2a1c02; background: #e9c25f; }
+.bk-ribbons button { position: relative; }
+.bk-ribbons .bk-wait { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 11px; }
+.zy-band .btn { position: relative; }
+.zy-band .bk-wait { position: absolute; top: 1px; right: 0; }

@@ -59,7 +59,7 @@ export const Entry: React.FC<{ title: string; name?: string; text?: string; side
   </button>
 );
 
-export interface Ribbon<T extends string> { id: T; label: string }
+export interface Ribbon<T extends string> { id: T; label: string; /** Ce qui attend dans cette partie. */ badge?: number }
 /**
  * Les rubans cousus au livre : un par partie. Celui de la page ouverte est tiré.
  * away : ils se rangent partout, ou seulement sur téléphone, pour laisser la place à la page.
@@ -67,7 +67,7 @@ export interface Ribbon<T extends string> { id: T; label: string }
 export function Ribbons<T extends string>({ ribbons, value, away, onChange }: { ribbons: Ribbon<T>[]; value: T; away?: 'all' | 'phone'; onChange: (id: T) => void }) {
   return (
     <nav className={`bk-ribbons ${away ? `zy-away-${away}` : ''}`} aria-label="Parties du livre" style={{ '--n': ribbons.length, '--at': ribbons.findIndex(r => r.id === value) } as React.CSSProperties}>
-      {ribbons.map(r => <button key={r.id} aria-current={r.id === value ? 'page' : undefined} onClick={() => onChange(r.id)}><span>{r.label}</span></button>)}
+      {ribbons.map(r => <button key={r.id} aria-current={r.id === value ? 'page' : undefined} onClick={() => onChange(r.id)}><span>{r.label}{r.badge ? <i className="bk-wait"><span className="sr-only">, à revoir : </span>{r.badge}</i> : null}</span></button>)}
       <i className="bk-pearl" aria-hidden="true" />
     </nav>
   );

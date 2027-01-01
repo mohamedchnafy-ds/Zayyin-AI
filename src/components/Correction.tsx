@@ -17,6 +17,7 @@ import type { Prefs } from '../services/prefs';
 import { heldRule, HOLD, HoldMadd } from './HoldMadd';
 import { Arabic, Written } from './MushafPage';
 import { colorIn, momentIn, nameIn, Redone, spelled } from './ResultBoard';
+import { Similar, WordSense } from './Sense';
 import { WordHistory } from './WordHistory';
 import { WordRetry } from './WordRetry';
 
@@ -44,15 +45,15 @@ const Holding: React.FC<{ rule: string; prefs: Prefs; setPrefs: (p: Partial<Pref
 
 /** Un mot sans correction : le même panneau, avec ses règles et de quoi réciter à partir de lui. */
 export const WordInfo: React.FC<{
-  word: PageWord; takes: CoachTake[]; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; beginner: boolean; panel: Panel; onClose: () => void; onRecite: (alone: boolean) => void; openDrill: (id: string) => void;
-}> = ({ word: { s, n, i, word }, takes, prefs, setPrefs, beginner, panel, onClose, onRecite, openDrill }) => { const held = heldRule(word.rules); return (
+  word: PageWord; takes: CoachTake[]; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; beginner: boolean; panel: Panel; onClose: () => void; onRecite: (alone: boolean) => void; onSense: () => void; openDrill: (id: string) => void;
+}> = ({ word: { s, n, i, word }, takes, prefs, setPrefs, beginner, panel, onClose, onRecite, onSense, openDrill }) => { const held = heldRule(word.rules); return (
   <Glass label={`${spelled(word)}, verset ${n}`} onClose={onClose} panel={panel} content={spelled(word) + n}>
     <header>
       <div><h2>Verset {n}</h2><p>{info(s).tr}</p></div>
       <p className="ar" dir="rtl" lang="ar"><Written s={s} n={n} from={i}><Arabic word={word} /></Written></p>
       <IconButton icon={X} label="Fermer" onClick={onClose} />
     </header>
-    <div key={spelled(word) + n} className="zy-glass-body" data-scroll><div className="zy-glass-text"><WordHistory takes={takes} s={s} n={n} i={i} /><Rules word={word} beginner={beginner} openDrill={openDrill} />{held && <Holding key={n + spelled(word)} rule={held} prefs={prefs} setPrefs={setPrefs} />}</div></div>
+    <div key={spelled(word) + n} className="zy-glass-body" data-scroll><div className="zy-glass-text"><WordSense s={s} n={n} i={i} onVerse={onSense} /><WordHistory takes={takes} s={s} n={n} i={i} /><Similar s={s} n={n} word={{ i }} /><Rules word={word} beginner={beginner} openDrill={openDrill} />{held && <Holding key={n + spelled(word)} rule={held} prefs={prefs} setPrefs={setPrefs} />}</div></div>
     <div className="zy-glass-acts">
       <button className="btn btn-primary" onClick={() => onRecite(false)}><Flag className="w-5 h-5" />Partir d'ici</button>
       <button className="btn btn-secondary" onClick={() => onRecite(true)}><Target className="w-5 h-5" />Ce verset seul</button>
@@ -64,8 +65,8 @@ export const WordInfo: React.FC<{
 /** L'explication d'un mot, au-dessus de la page : ce qui a été entendu, le bon geste, puis le mot suivant. */
 export const Correction: React.FC<{
   ear: Ear; take: Take; /** La prise expliquée ici, et toutes celles d'avant. */ now?: number; takes: CoachTake[]; surahNumber: number; opened: Opened; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; beginner: boolean; redone: Redone; panel: Panel;
-  onOpen: (o: Opened | null) => void; onRedone: (c: Check, v: Verdict) => void; openDrill: (id: string) => void; save: (t: CoachTake) => void;
-}> = ({ ear, take, now, takes, surahNumber, opened, prefs, setPrefs, beginner, redone, panel, onOpen, onRedone, openDrill, save }) => {
+  onOpen: (o: Opened | null) => void; onRedone: (c: Check, v: Verdict) => void; openDrill: (id: string) => void; save: (t: CoachTake) => void; onSense: () => void;
+}> = ({ ear, take, now, onSense, takes, surahNumber, opened, prefs, setPrefs, beginner, redone, panel, onOpen, onRedone, openDrill, save }) => {
   const { words, ruleOf, spanOf } = ear, { word, c } = opened, target = words[word];
   const list = inOrder(ear), at = c ? list.indexOf(c) : -1, last = at === list.length - 1;
   const rule = c ? ruleOf(c) ?? (c.kind === 'a' ? 'madd_246' : null) : null, sure = !!c && isFault(c), said = spanOf(word), done = !!c && redone.get(c) === 'ok';
@@ -96,6 +97,7 @@ export const Correction: React.FC<{
       </header>
       <div ref={body} className="zy-glass-body" data-scroll aria-live="polite">
         <div key={c ? at : `mot ${word}`} className={`zy-glass-text ${way.current}`}>
+          <WordSense s={surahNumber} n={target.n} i={target.i} onVerse={onSense} />
           {told ? (
             <>
               {sure && c && 'stz'.includes(c.kind) && !Number.isNaN(c.ratio) && <Beats got={shortBeats(c)} want={c.kind === 'z' ? 6 : 5} />}
@@ -104,7 +106,8 @@ export const Correction: React.FC<{
               {!sure && <p className="text-muted">Je n'en suis pas certain : réécoutez-vous avant de corriger.</p>}
               {rule && beginner && <p className="text-muted">{RULES[rule].simple}</p>}
             </>
-          ) : <>{past}<Rules word={target.word} beginner={beginner} openDrill={openDrill} /></>}
+          ) : <>{past}<Similar s={surahNumber} n={target.n} word={{ i: target.i, got: stopped ? stopped.got : undefined }} /><Rules word={target.word} beginner={beginner} openDrill={openDrill} /></>}
+          {told && c?.kind === 'w' && <Similar s={surahNumber} n={target.n} word={{ i: target.i, got: c.got }} />}
           {told && past}
           {held && <Holding key={`${word} ${at}`} rule={held} prefs={prefs} setPrefs={setPrefs} />}
           {rule && (

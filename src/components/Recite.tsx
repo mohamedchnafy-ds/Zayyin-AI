@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { AudioLines, ChevronLeft, ChevronRight, TableOfContents, Eye, EyeOff, Palette, Pause, Play, Settings as Gear, X } from 'lucide-react';
+import { AudioLines, ChevronLeft, ChevronRight, TableOfContents, Eye, EyeOff, Languages, Pause, Play, Settings as Gear, X } from 'lucide-react';
 import { Drill, DRILLS, FAMILY_COLOR, PRIORITY, RULES } from '../coach/rules';
 import { Held, hizbOf, info, juzOf, loadPage, PAGE_COUNT, pageOf, pageParts, PageWord, toPageEnd, toWords, verses as textOf } from '../coach/text';
 import { passageFeedback } from '../coach/feedback';
@@ -26,6 +26,7 @@ import { Helpers, opening, RecallNote } from './Memory';
 import { Arabic, MushafPage, SurahTitle, useSpread, wordId, Written } from './MushafPage';
 import { Sheikh } from './Recorder';
 import { colorIn, EarStatus, momentIn, nameIn, Redone, spelled, titleOf, useSpokenWord } from './ResultBoard';
+import { SensePanel } from './Sense';
 import { Settings } from './Settings';
 import { SurahPicker } from './SurahPicker';
 import { VerseLens } from './VerseLens';
@@ -76,10 +77,10 @@ const useWarmNote = (warm: WarmState, mb: number): string | null => {
 
 export const Recite: React.FC<{
   prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; takes: CoachTake[]; save: (t: CoachTake) => void;
-  onHome: () => void; onBackup: () => void; onShut: () => void; onBusy: (busy: boolean) => void;
+  onHome: () => void; onBackup: () => void; onShut: () => void; /** Versets à revoir aujourd'hui. */ due: number; onBusy: (busy: boolean) => void;
   /** Vrai quand on arrive par « Réciter » : la prise commence aussitôt. */
   begin: React.RefObject<boolean>;
-}> = ({ prefs, setPrefs, takes, save, onHome, onBackup, onShut, onBusy, begin }) => {
+}> = ({ prefs, setPrefs, takes, save, onHome, onBackup, onShut, due, onBusy, begin }) => {
   const { surah, from, to } = prefs, all = textOf(surah), key = `${surah}:${from}-${to}`;
   const [settings, setSettings] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
@@ -113,11 +114,14 @@ export const Recite: React.FC<{
   const [opened, setOpened] = useState<Opened | null>(null), [touched, setTouched] = useState(false), [board, setBoard] = useState(false), [duo, setDuo] = useState(false);
   /** Un exercice ouvert depuis un panneau s'y pose à son tour : la page, les corrections et le panneau d'avant restent. */
   const [drill, setDrill] = useState<Drill | null>(null), openDrill = (id: string) => { take.audio.current?.pause(); setDrill(DRILLS.find(d => d.id === id) ?? null); };
-  const shut = () => { take.audio.current?.pause(); setOpened(null); setPicked(null); setBoard(false); setDuo(false); setDrill(null); };
+  /** Le sens de la page, mot à mot ; il s'ouvre par-dessus le mot touché, et y ramène. */
+  const [sense, setSense] = useState<{ s: number; n: number } | null>(null);
+  const shut = () => { take.audio.current?.pause(); setSense(null); setOpened(null); setPicked(null); setBoard(false); setDuo(false); setDrill(null); };
   const [redone, setRedone] = useState<Redone>(new Map()), [told, setTold] = useState(false); // told : le message sur l'écoute a été fermé
   /** La page regardée après la prise : la tourner n'efface pas les corrections. */
   const [looked, setLooked] = useState<number | null>(null);
   useEffect(() => { setOpened(null); setTouched(false); setBoard(false); setDuo(false); setRedone(new Map()); setTold(false); setLooked(null); setDrill(null); }, [result, key]);
+  useEffect(() => { if (busy) setSense(null); }, [busy]);
   useEffect(() => { setOpened(null); }, [prefs.misread, prefs.tajwid]);
   const onRedone = (c: WordCheck, v: 'ok' | 'miss' | 'unclear') => setRedone(m => new Map(m).set(c, v));
   
@@ -218,7 +222,7 @@ export const Recite: React.FC<{
   const [zoomed, setZoomed] = useState(false);
   const leaf = useSpread() ? 2 : 1, latestTurn = useRef(turn);
   latestTurn.current = turn;
-  const covered = settings || !!picked || !!opened || board;
+  const covered = settings || !!picked || !!opened || board || !!sense;
   useEffect(() => {
     if (covered) return;
     // Le mushaf se lit de droite à gauche : la page suivante est à gauche.
@@ -267,6 +271,7 @@ export const Recite: React.FC<{
   };
   const onWord = (w: PageWord) => {
     if (busy) return;
+    setSense(null);
     setBoard(false); setDuo(false); setDrill(null);
     const i = result && ear.known && w.s === surah ? ear.words.findIndex(x => x.n === w.n && x.i === w.i) : -1;
     if (i < 0 || !ear.recited(ear.words[i])) { setOpened(null); setPicked(w); return; }
@@ -280,7 +285,7 @@ export const Recite: React.FC<{
   // Pendant qu'il réécoute sa voix, le mot entendu reste visible au-dessus du panneau, même entre deux mots.
   const lastSpoken = useRef<string | null>(null);
   if (!board || !take.isPlaying) lastSpoken.current = null; else if (spokenId) lastSpoken.current = spokenId;
-  const inView = openId ?? lastSpoken.current, over = !!openId || board;
+  const inView = openId ?? lastSpoken.current, over = !!openId || board || !!sense;
   // Le panneau couvre le bas de la page : elle glisse juste assez pour que le mot expliqué reste visible.
   const stage = useRef<HTMLElement>(null), [glass, setGlass] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -306,7 +311,7 @@ export const Recite: React.FC<{
   const header = (
     <header className={`zy-band `}>
       <div>
-        <button className="btn btn-ghost btn-icon shrink-0 zy-phone" aria-label="Sommaire" disabled={busy} onClick={onHome}><TableOfContents className="w-[22px] h-[22px]" strokeWidth={1.7} /></button>
+        <button className="btn btn-ghost btn-icon shrink-0 zy-phone" aria-label={due ? `Sommaire, ${due} à revoir aujourd'hui` : 'Sommaire'} disabled={busy} onClick={onHome}><TableOfContents className="w-[22px] h-[22px]" strokeWidth={1.7} />{due > 0 && <i className="bk-wait" aria-hidden="true">{due}</i>}</button>
         <h1><SurahPicker value={away ? mainPart(page).s : surah} disabled={busy} onPick={n => setPrefs(toPageEnd(n, 1))} place={(!result && warmNote) || (marks.size && !touched && !away && 'Touchez un mot coloré') || `Page ${page} · Juz ${juzOf(page)} · Hizb ${hizbOf(page)}`} /></h1>
         <button className="btn btn-secondary btn-icon shrink-0" aria-label="Réglages" disabled={busy} onClick={() => setSettings(true)}><Gear className="w-[21px] h-[21px]" strokeWidth={1.7} /></button>
       </div>
@@ -380,7 +385,7 @@ export const Recite: React.FC<{
             <>
               <div className="zy-tools">
                 <Sheikh s={surah} from={from} to={to} stopWhen={busy} icon onVerse={setSheikhAt} />
-                <ToolButton icon={Palette} text="Couleurs" label={prefs.colors ? 'Masquer les couleurs du tajwid' : 'Montrer les couleurs du tajwid'} on={prefs.colors} onClick={() => setPrefs({ colors: !prefs.colors })} />
+                <ToolButton icon={Languages} text="Sens" label="Comprendre la page mot à mot" disabled={busy} onClick={() => { setPicked(null); setSense({ s: surah, n: from }); }} />
                 <ToolButton icon={prefs.hide ? EyeOff : Eye} text={prefs.hide ? 'Caché' : 'Cacher'} label={prefs.hide ? 'Montrer le texte' : 'Cacher le texte pour réciter de mémoire'} on={prefs.hide} disabled={busy} onClick={() => setPrefs(prefs.hide ? { hide: false } : { hide: true, ...LISTENING })} />
               </div>
               <p className="zy-cue">{take.state === 'analysing' ? 'Analyse…' : <>Réciter<small>{direct && firstUse && ear.warm === null ? `${size} Mo à charger` : prefs.hide ? 'de mémoire' : from === to ? `verset ${from}` : `versets ${from} à ${to}`}</small></>}</p>
@@ -401,13 +406,14 @@ export const Recite: React.FC<{
         </Glass>
       )}
       {drill && over && <DrillView key={drill.id} drill={drill} prefs={prefs} setPrefs={setPrefs} save={save} panel={setGlass} onBack={() => setDrill(null)} onClose={shut} />}
-      {picked && !drill && <WordInfo word={picked} takes={takes} beginner={prefs.beginner} prefs={prefs} setPrefs={setPrefs} panel={setGlass} openDrill={openDrill} onClose={() => setPicked(null)}
+      {sense && !drill && <SensePanel page={page} at={sense} panel={setGlass} onWord={onWord} onBack={picked || opened ? () => setSense(null) : undefined} onClose={shut} />}
+      {picked && !drill && !sense && <WordInfo word={picked} onSense={() => setSense({ s: picked.s, n: picked.n })} takes={takes} beginner={prefs.beginner} prefs={prefs} setPrefs={setPrefs} panel={setGlass} openDrill={openDrill} onClose={() => setPicked(null)}
         onRecite={alone => { setPrefs(alone ? { surah: picked.s, from: picked.n, to: picked.n } : toPageEnd(picked.s, picked.n)); setPicked(null); }} />}
-      {opened && !drill && ear.known && ear.words[opened.word] && (
-        <Correction ear={ear} take={take} takes={takes} now={current?.t} surahNumber={surah} opened={opened} beginner={prefs.beginner} prefs={prefs} setPrefs={setPrefs} redone={redone} panel={setGlass} onOpen={openWord} onRedone={onRedone} openDrill={openDrill} save={save} />
+      {opened && !drill && !sense && ear.known && ear.words[opened.word] && (
+        <Correction onSense={() => setSense({ s: surah, n: ear.words[opened.word].n })} ear={ear} take={take} takes={takes} now={current?.t} surahNumber={surah} opened={opened} beginner={prefs.beginner} prefs={prefs} setPrefs={setPrefs} redone={redone} panel={setGlass} onOpen={openWord} onRedone={onRedone} openDrill={openDrill} save={save} />
       )}
-      {board && duo && !drill && result && <DuoPanel take={take} ear={ear} surahNumber={surah} panel={setGlass} onBack={() => setDuo(false)} onClose={shut} save={save} />}
-      {board && !duo && !drill && result && current && (
+      {board && duo && !sense && !drill && result && <DuoPanel take={take} ear={ear} surahNumber={surah} panel={setGlass} onBack={() => setDuo(false)} onClose={shut} save={save} />}
+      {board && !duo && !sense && !drill && result && current && (
         <VoicePanel take={take} result={result} ear={ear} surahNumber={surah} current={current} takes={takes} rules={rules} panel={setGlass} openDrill={openDrill} onDuo={() => { take.audio.current?.pause(); setDuo(true); }}
           onClose={shut} onPin={c => { take.audio.current?.pause(); setBoard(false); setTouched(true); openWord({ word: c.word, c }); }}
           onSelf={(r, ok) => update({ ...current, self: { ...current.self, [r]: ok } })} />

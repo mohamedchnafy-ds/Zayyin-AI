@@ -54,9 +54,9 @@ export default defineConfig(({ command }) => ({
           },
           // Le texte et la prononciation d'une sourate sont gardés dès qu'on l'ouvre, et l'index qui retrouve l'endroit récité.
           {
-            urlPattern: /\/assets\/(?:\d+-[^/]+\.json|search-[^/]+\.txt)$/,
+            urlPattern: /\/assets\/(?:(?:\d+|similar)-[^/]+\.json|search-[^/]+\.txt)$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'zayyin-sourates', expiration: { maxEntries: 300 }, cacheableResponse: { statuses: [200] } },
+            options: { cacheName: 'zayyin-sourates', expiration: { maxEntries: 420 }, cacheableResponse: { statuses: [200] } },
           },
           {
             urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\//,
