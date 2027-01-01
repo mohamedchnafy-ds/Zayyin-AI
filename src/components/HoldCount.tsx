@@ -100,7 +100,7 @@ export const HoldCount: React.FC<{
       <p>{goal ? <span key={`${goal.word}.${goal.k}`} className="zy-soft">{ruleName(goal.rule)} <b>{asked(goal)}</b></span>
         : at < 0 && last && <span key={last.key} className="zy-soft">{last.name} <b>{last.beats}</b></span>}</p>
       <output ref={count} data-off="" />
-      {on && createPortal(<div ref={under} className="bk-hold zy-paper" data-aim={aim?.state} data-off="" aria-hidden="true">
+      {on && createPortal(<div ref={under} className="bk-aim zy-paper" data-aim={aim?.state} data-off="" aria-hidden="true">
         {goal && <u style={{ right: `${(goal.lo / size) * 100}%`, left: `${100 - (Math.max(goal.hi, goal.lo + 0.35) / size) * 100}%` }} />}
         {goal && steps(goal).map(k => <span key={k} style={{ right: `${(k / size) * 100}%` }}><b>{k}</b></span>)}
         <i />
