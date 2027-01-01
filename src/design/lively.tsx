@@ -107,7 +107,7 @@ export const Gather: React.FC<{ words: string[] }> = ({ words }) => {
     const timer = setInterval(() => {
       const seal = document.querySelector('.zy-dock .zy-seal'), page = document.querySelector('[data-page]');
       if (!seal || !page || document.hidden || document.querySelectorAll('.lv-dot').length >= DOTS) return;
-      const shown = list.current.slice(0, 60), id = shown[(n++ * 7) % (shown.length || 1)], word = id && page.querySelector(`[data-id="${id}"]`);
+      const shown = list.current.slice(0, 60), id = shown[n++ % (shown.length || 1)], word = id && page.querySelector(`[data-id="${id}"]`);
       if (!word) return;
       const [x, y] = middle(word), [sx, sy] = middle(seal);
       if (y < 0 || y > sy) return;
